@@ -1,0 +1,31 @@
+; Untitled Horse Game — Godot 4.6 project config.
+; Landscape mobile with the Mobile renderer for Android performance.
+
+config_version=5
+
+[application]
+
+config/name="Untitled Horse Game"
+config/description="Roguelike deckbuilder horse management."
+config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+EventBus="*res://src/core/event_bus.gd"
+RunRng="*res://src/core/run_rng.gd"
+StableManager="*res://src/systems/stable_manager.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=0
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
