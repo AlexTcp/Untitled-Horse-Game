@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/home/alex/DoT/Godot_v4.6.2-stable_linux.x86_64 --headless --path /home/alex/DoT/Bus/UHTG --install-android-build-template)",
+      "Bash(/home/alex/DoT/Godot_v4.6.2-stable_linux.x86_64 --headless --editor --path /home/alex/DoT/Bus/UHTG --install-android-build-template --quit)",
+      "Bash(/home/alex/DoT/Godot_v4.6.2-stable_linux.x86_64 --help)",
+      "Bash(/home/alex/DoT/Godot_v4.6.2-stable_linux.x86_64 --headless --path /home/alex/DoT/Bus/UHTG --install-android-build-template --export-debug Android /home/alex/DoT/Bus/UHTG/build/android/uhtg-debug.apk)",
+      "Bash(convert -background none -size 512x512 /home/alex/DoT/Bus/UHTG/icon.svg /tmp/icon_preview.png)",
+      "Bash(convert -background none -size 96x96 /home/alex/DoT/Bus/UHTG/icon.svg /tmp/icon_small.png)",
+      "Read(//tmp/**)",
+      "Bash(convert -background none -size 96x96 /home/alex/DoT/Bus/UHTG/icon.svg /tmp/icon_96.png)",
+      "Bash(convert -background none -size 48x48 /home/alex/DoT/Bus/UHTG/icon.svg /tmp/icon_48.png)"
+    ]
+  }
+}

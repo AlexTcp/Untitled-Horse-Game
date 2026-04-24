@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build and run Vitreous on a connected Android device via CLI.
+# Build and run Untitled Horse Game on a connected Android device via CLI.
 #
 # Prerequisites (one-time setup):
-#   1. Godot 4.3 editor installed.
+#   1. Godot 4.6 (or later) editor installed.
 #   2. Android export template installed (Editor > Manage Export Templates).
 #   3. Android SDK + JDK paths set in Godot Editor Settings > Export > Android.
 #   4. An "Android" preset in export_presets.cfg (Project > Export > Add > Android,
@@ -11,7 +11,7 @@
 #   6. Device connected via USB with USB debugging enabled, or over adb wireless.
 #
 # Overrides via environment:
-#   GODOT=/path/to/godot.exe   Path to Godot editor binary
+#   GODOT=/path/to/godot       Path to Godot editor binary
 #   ADB=/path/to/adb           Path to adb binary
 #   PRESET="Android"           Export preset name in export_presets.cfg
 #   BUILD_MODE=debug|release   Default: debug
@@ -25,15 +25,15 @@ PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
 PRESET="${PRESET:-Android}"
 BUILD_MODE="${BUILD_MODE:-debug}"
 BUILD_DIR="$PROJECT_DIR/build/android"
-APK="$BUILD_DIR/vitreous-$BUILD_MODE.apk"
+APK="$BUILD_DIR/uhtg-$BUILD_MODE.apk"
 
 # --- Resolve godot -----------------------------------------------------------
 resolve_godot() {
     if [[ -n "${GODOT:-}" ]]; then echo "$GODOT"; return; fi
-    for c in godot Godot godot.exe \
-             "$HOME/Desktop/GDoT/Godot_v4.6.2-stable_win64.exe" \
-             "/c/Users/Acasse/Desktop/GDoT/Godot_v4.6.2-stable_win64.exe" \
-             "/c/Program Files/Godot/godot.exe"; do
+    for c in godot Godot \
+             "$HOME/DoT/Godot_v4.6.2-stable_linux.x86_64" \
+             "/opt/godot/godot" \
+             "/usr/local/bin/godot"; do
         if command -v "$c" &>/dev/null; then command -v "$c"; return; fi
         if [[ -x "$c" ]]; then echo "$c"; return; fi
     done
@@ -43,9 +43,9 @@ resolve_godot() {
 resolve_adb() {
     if [[ -n "${ADB:-}" ]]; then echo "$ADB"; return; fi
     if command -v adb &>/dev/null; then command -v adb; return; fi
-    for c in "/c/Program Files (x86)/Android/android-sdk/platform-tools/adb.exe" \
-             "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" \
-             "$HOME/AppData/Local/Android/Sdk/platform-tools/adb.exe"; do
+    for c in "$HOME/DoT/android-sdk/platform-tools/adb" \
+             "$HOME/Android/Sdk/platform-tools/adb" \
+             "/opt/android-sdk/platform-tools/adb"; do
         if [[ -x "$c" ]]; then echo "$c"; return; fi
     done
     echo ""
@@ -55,7 +55,7 @@ GODOT_BIN="$(resolve_godot)"
 ADB_BIN="$(resolve_adb)"
 
 if [[ -z "$GODOT_BIN" ]]; then
-    echo "ERROR: Godot not found. Set GODOT=/path/to/godot.exe" >&2; exit 1
+    echo "ERROR: Godot not found. Set GODOT=/path/to/godot" >&2; exit 1
 fi
 if [[ -z "$ADB_BIN" ]]; then
     echo "ERROR: adb not found. Set ADB=/path/to/adb or add platform-tools to PATH" >&2; exit 1

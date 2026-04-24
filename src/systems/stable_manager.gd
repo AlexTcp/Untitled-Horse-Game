@@ -60,7 +60,8 @@ func add_horse(hd: HorseData) -> void:
 
 
 func remove_horse(hd: HorseData, reason: StringName = &"sold") -> void:
-	if horses.erase(hd):
+	if hd in horses:
+		horses.erase(hd)
 		EventBus.horse_lost.emit(hd, reason)
 		burn_rate_changed.emit(weekly_burn())
 
@@ -72,7 +73,8 @@ func add_jockey(jd: JockeyData) -> void:
 
 
 func remove_jockey(jd: JockeyData, reason: StringName = &"fired") -> void:
-	if jockeys.erase(jd):
+	if jd in jockeys:
+		jockeys.erase(jd)
 		EventBus.jockey_lost.emit(jd, reason)
 		burn_rate_changed.emit(weekly_burn())
 

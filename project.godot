@@ -9,6 +9,8 @@ config/name="Untitled Horse Game"
 config/description="Roguelike deckbuilder horse management."
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.svg"
+run/main_scene="res://main.tscn"
+boot_splash/show_image=false
 
 [autoload]
 
