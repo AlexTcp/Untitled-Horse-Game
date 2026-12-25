@@ -71,10 +71,10 @@ Each has a present value and a hidden ceiling.
 | Attribute | What it does in the race |
 |---|---|
 | **Speed** | Top speed and the size of the anaerobic reserve |
-| **Turn of Foot** | How fast it changes speed: out of the gate, into a gap, in the stretch |
+| **Turn of Foot** | How fast it changes speed, and with that the length of its one run for home |
 | **Stamina** | The speed it can hold without spending its reserve |
 | **Gate** | How quickly and how reliably it leaves the gate |
-| **Racing Sense** | Settles, saves energy, takes openings, does what the rider asks |
+| **Racing Sense** | Relaxes until it is asked and so saves energy, takes openings, does what the rider asks |
 
 **Distance preference is not a separate number.** It follows from Speed against Stamina, because the race model spends
 energy the way horses do. The game shows it as a trip curve ("best at 6 to 7 furlongs") drawn from what you know so far.
@@ -180,8 +180,14 @@ a horse than you did, bought or claimed: a bargain has to be raced, not flipped.
 You are the trainer, so your part ends when the gate opens. Three short choices, each of which can be left to the jockey:
 
 - **Position:** go for the lead / sit just behind / settle in mid-pack / drop in and conserve.
-- **Path:** save ground on the rail / keep in the clear, for a horse that hates dirt in its face or a crowd around it.
-- **Move:** early, from the half-mile pole / on the turn / wait for the stretch.
+- **Path:** save ground on the rail, unless the rail is deep / keep in the clear, for a horse that hates dirt in its face
+  or a crowd around it.
+- **Move:** early, three furlongs from home / on the turn, two and a half / wait until little more than one. A horse has
+  one run in it. A sharp one's is short, a grinder's is long, and it is worth most when it lasts just to the wire.
+
+Each order is right for some horses and wrong for others, which `lab orderscan` keeps an eye on. Left alone, a rider gives
+an ordinary horse an ordinary trip and hardly thinks of its habits: it is the trainer who knows the horse. The page where
+orders are given repeats what the barn has found out so far, and which order follows from it.
 
 How well they are carried out depends on the rider's skill, how well the rider knows the horse, the horse's Racing Sense
 and temperament, and what the race allows. A keen horse told to drop in will fight and waste energy. The program page
@@ -194,6 +200,9 @@ speed and an energy reserve.
 - **Energy.** Each horse has a speed it can sustain (Stamina, Fitness). Going faster drains a reserve (Speed,
   Freshness), and the cost rises steeply with speed, so uneven pace is wasteful. Below a third of the reserve, top speed
   falls away. That is what tiring is; there is no "fade" roll.
+- **The run for home.** Once asked, a horse runs cheaper and faster for a while: 200 metres for the sharpest, 700 for the
+  slowest to get going. After that it flattens out. How sharp a horse is counts against its own speed and stamina, so
+  every class has its grinders.
 - **Riding.** Every few tenths of a second the jockey weighs what is left, how far is left, the plan, and where rivals
   are. Better riders judge pace better.
 - **Ground.** On a turn, a horse three paths wide really runs further. The strip next to the rail is some weeks the
@@ -207,7 +216,8 @@ hard to catch, wide trips lose, sprinters do not stay, better horses win more of
 
 ### After the race
 A result chart with margins, fractions and a trip note for each horse, and **where the race was won and lost**: the break,
-ground lost, traffic, pace, trip and surface, condition. Each is measured in lengths by the simulation as it runs.
+ground lost, traffic, dirt and company, the timing of the run, pace, trip and surface, condition. Each is measured in
+lengths by the simulation as it runs.
 
 ## 7. Rivals
 
