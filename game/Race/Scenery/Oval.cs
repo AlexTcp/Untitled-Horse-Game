@@ -30,14 +30,18 @@ public sealed class Oval
 	/// <summary>Inner edge of the innermost course.</summary>
 	public float InnerEdge => Bands.Min(b => b.From);
 
-	/// <summary>Length of the chute with some room behind the gate, or 0. It leads into the backstretch.</summary>
+	/// <summary>Length of the chute with some room behind the gate, or 0.</summary>
 	public float Chute { get; }
+
+	/// <summary>1 when the chute leads into the backstretch, -1 when it leads into the home stretch: the same place turned half round.</summary>
+	public int ChuteSide { get; }
 
 	public Oval(RacePath path, IReadOnlyList<Course> courses)
 	{
 		var raced = path.Course;
 		(Half, Radius, Width) = ((float)raced.Straight / 2, (float)raced.TurnRadius, (float)raced.Width);
 		Chute = path.Chute > 0 ? (float)path.Chute + 34 : 0;
+		ChuteSide = path.Place(0, 0).Z < 0 ? 1 : -1;
 		var bands = new List<Band> { new(raced.Surface, 0, Width) };
 		var order = courses.OrderByDescending(c => c.Furlongs).ToList();
 		var own = order.FindIndex(c => c.Surface == raced.Surface);
@@ -79,5 +83,9 @@ public sealed class Oval
 	public float Out(float x, float z) => new Vector2(Math.Max(Math.Abs(x) - Half, 0), z).Length() - Radius;
 
 	/// <summary>Whether the chute lies here.</summary>
-	public bool InChute(Vector3 at, float margin = 0) => Chute > 0 && at.X > Half && at.X < Half + Chute + margin && at.Z < -Radius + margin && at.Z > -Radius - Width - margin;
+	public bool InChute(Vector3 at, float margin = 0)
+	{
+		at *= ChuteSide;
+		return Chute > 0 && at.X > Half && at.X < Half + Chute + margin && at.Z < -Radius + margin && at.Z > -Radius - Width - margin;
+	}
 }

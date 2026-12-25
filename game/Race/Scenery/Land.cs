@@ -46,8 +46,9 @@ public sealed class Land
 			return -1.4f * Ease(-1.5f, 4, Pond(x, z));
 		var free = out_ - _oval.Edge - Lane;
 		// The chute sticks out of the oval.
-		if (_oval.Chute > 0)
-			free = Math.Min(free, new Vector2(Math.Max(0, x - _oval.Half - _oval.Chute), Math.Max(0, Math.Abs(z + _oval.Radius + _oval.Width / 2) - _oval.Width / 2 - Lane)).Length() + (x < _oval.Half ? 1000 : 0));
+		var (cx, cz) = (x * _oval.ChuteSide, z * _oval.ChuteSide);
+		if (_oval.Chute > 0 && cx > _oval.Half)
+			free = Math.Min(free, new Vector2(Math.Max(0, cx - _oval.Half - _oval.Chute - Lane), Math.Max(0, Math.Abs(cz + _oval.Radius + _oval.Width / 2) - _oval.Width / 2 - Lane)).Length());
 		if (z > 0 && Math.Abs(x - _wire) < 190)
 			free = Math.Min(free, out_ - _oval.Edge - 90);
 		if (free <= 0)

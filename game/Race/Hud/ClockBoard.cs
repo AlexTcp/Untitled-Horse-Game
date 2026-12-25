@@ -48,7 +48,10 @@ public partial class ClockBoard : PanelContainer
 		_time.Text = time >= _finish ? Units.Time(_final) : $"{(int)official / 60}:{official % 60:00.0}";
 		foreach (var (at, label) in _calls)
 			label.Modulate = new Color(1, 1, 1, time >= at ? 1 : 0.0f);
-		var left = (_show.Recording.Path.Distance - leader) / Units.Furlong;
-		_toGo.Text = time < 0 ? "In the gate" : left <= 0 ? "Final time" : left < 0.55 ? "Yards to go" : left < 1 ? "Inside the furlong" : $"{(int)Math.Ceiling(left)} furlongs to go";
+		var path = _show.Recording.Path;
+		var left = (path.Distance - leader) / Units.Furlong;
+		// A race of eight and a half begins with that, then whole furlongs count down.
+		var poles = Math.Ceiling(left) > path.Furlongs ? $"{Math.Floor(path.Furlongs)}½" : Math.Ceiling(left).ToString();
+		_toGo.Text = time < 0 ? "In the gate" : left <= 0 ? "Final time" : left <= 1 ? "Final furlong" : $"{poles} furlongs to go";
 	}
 }

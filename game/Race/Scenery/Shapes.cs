@@ -8,6 +8,7 @@ public sealed class Shapes
 {
 	private readonly List<Vector3> _points = [], _normals = [];
 	private readonly List<Color> _colors = [];
+	private readonly List<Vector2> _uvs = [];
 
 	/// <summary>What everything built here is painted with: matt, in the colours of its parts.</summary>
 	public static readonly StandardMaterial3D Paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f };
@@ -74,6 +75,27 @@ public sealed class Shapes
 		return this;
 	}
 
+	/// <summary>A round body whose girth changes on the way up: at each height a half width and a half depth.</summary>
+	public Shapes Loft(Color color, int sides, Vector3 foot, params (float Up, float Wide, float Deep)[] rings)
+	{
+		Vector3 On(int side, int ring)
+		{
+			var turn = side * Mathf.Tau / sides;
+			return foot + new Vector3(Mathf.Cos(turn) * rings[ring].Wide, rings[ring].Up, Mathf.Sin(turn) * rings[ring].Deep);
+		}
+		Vector3 Normal(int side, int ring)
+		{
+			var (low, high) = (Mathf.Max(ring - 1, 0), Mathf.Min(ring + 1, rings.Length - 1));
+			var around = On(side + 1, ring) - On(side - 1, ring);
+			return (On(side, high) - On(side, low)).Cross(around).Normalized();
+		}
+		for (var ring = 0; ring + 1 < rings.Length; ring++)
+			for (var i = 0; i < sides; i++)
+				foreach (var (side, level) in new[] { (i, ring), (i + 1, ring + 1), (i, ring + 1), (i, ring), (i + 1, ring), (i + 1, ring + 1) })
+					Add(On(side, level), Normal(side, level), color);
+		return this;
+	}
+
 	/// <summary>A ball, or part of one from <paramref name="low"/> to <paramref name="high"/> (-1 to 1 of its height).</summary>
 	public Shapes Ball(Vector3 middle, Vector3 radius, Color color, int sides = 8, int rings = 5, float low = -1, float high = 1)
 	{
@@ -85,7 +107,7 @@ public sealed class Shapes
 		}
 		for (var ring = 0; ring < rings; ring++)
 			for (var i = 0; i < sides; i++)
-				foreach (var (side, level) in new[] { (i, ring), (i, ring + 1), (i + 1, ring + 1), (i, ring), (i + 1, ring + 1), (i + 1, ring) })
+				foreach (var (side, level) in new[] { (i, ring), (i + 1, ring + 1), (i, ring + 1), (i, ring), (i + 1, ring), (i + 1, ring + 1) })
 				{
 					var at = On(side, level);
 					Add(middle + at * radius, (at / radius).Normalized(), color);
@@ -93,11 +115,20 @@ public sealed class Shapes
 		return this;
 	}
 
-	private void Add(Vector3 point, Vector3 normal, Color color)
+	/// <summary>A square whose corners only the shader knows: it finds them by UV, from 0 to 1.</summary>
+	public Shapes Quad(Color color)
+	{
+		foreach (var corner in new[] { Vector2.Zero, new Vector2(1, 0), Vector2.One, Vector2.Zero, Vector2.One, new Vector2(0, 1) })
+			Add(Vector3.Zero, Vector3.Up, color, corner);
+		return this;
+	}
+
+	private void Add(Vector3 point, Vector3 normal, Color color, Vector2 uv = default)
 	{
 		_points.Add(point);
 		_normals.Add(normal);
 		_colors.Add(color);
+		_uvs.Add(uv);
 	}
 
 	public ArrayMesh Build(Material material = null)
@@ -107,6 +138,7 @@ public sealed class Shapes
 		arrays[(int)Mesh.ArrayType.Vertex] = _points.ToArray();
 		arrays[(int)Mesh.ArrayType.Normal] = _normals.ToArray();
 		arrays[(int)Mesh.ArrayType.Color] = _colors.ToArray();
+		arrays[(int)Mesh.ArrayType.TexUV] = _uvs.ToArray();
 		var mesh = new ArrayMesh();
 		mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
 		mesh.SurfaceSetMaterial(0, material ?? Paint);

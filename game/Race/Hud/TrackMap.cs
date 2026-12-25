@@ -61,12 +61,13 @@ public partial class TrackMap : Control
 	{
 		DrawStyleBox(Skin.Box(new Color(Skin.Paper, 0.94f), 4, Skin.PaperEdge, 1, 0, 8), new Rect2(Vector2.Zero, Size));
 		var ground = _show.Recording.Path.Course.Surface switch { Surface.Turf => new Color("6c9149"), Surface.Dirt => new Color("a47c56"), _ => new Color("8c8175") };
-		foreach (var line in new[] { _chute, _line })
-			if (line.Length > 1)
-				DrawPolyline(line, Skin.PaperEdge, 13, true);
-		foreach (var line in new[] { _chute, _line })
-			if (line.Length > 1)
-				DrawPolyline(line, ground, 10, true);
+		foreach (var (colour, wide) in new[] { (Skin.PaperEdge, 13f), (ground, 10f) })
+			foreach (var line in new[] { _chute, _line })
+				if (line.Length > 1)
+				{
+					DrawPolyline(line, colour, wide, true);
+					DrawCircle(line[0], wide / 2, colour, antialiased: true);
+				}
 		DrawLine(_wire[0], _wire[1], Skin.Burgundy, 2.5f, true);
 		foreach (var own in new[] { false, true })
 			foreach (var (at, runner) in _dots)

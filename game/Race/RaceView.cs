@@ -27,8 +27,10 @@ public partial class RaceView : Control
 	/// <summary>Moments for sound: "bell", "gates", "roar", "wire", "photo", "result".</summary>
 	public event Action<string> Cue;
 
-	/// <summary>0 to 1, for a sound layer: how loud the hooves are where the camera is, and the crowd.</summary>
-	public float HoofLevel { get; private set; }
+	/// <summary>How loud the hooves are where the camera is, 0 to 1. Nothing sounds during a pause.</summary>
+	public float HoofLevel => _paused ? 0 : _hooves;
+
+	/// <summary>How loud the crowd is, 0 to 1.</summary>
 	public float CrowdLevel { get; private set; }
 
 	/// <summary>Seconds since the gate opened, below 0 before. The race clock starts a little later.</summary>
@@ -36,15 +38,27 @@ public partial class RaceView : Control
 
 	private double _speed = 1;
 	private bool _paused;
+	private float _hooves;
 	private CameraChoice _choice;
 	private RaceShow _show;
 	private RaceField _field;
+	private Kickback _kickback;
 	private Racetrack _track;
 	private Director _director;
 	private Camera3D _camera;
+	private DirectionalLight3D _fill;
 	private RaceHud _hud;
+	private RaceOrder _order;
+	private Mood _mood;
+	private Photo _photo;
 	private readonly List<(double At, string Name)> _cues = [];
 	private double _wire;
+
+	/// <summary>When a finish is close, the time between which its last strides are slowed.</summary>
+	private (double From, double Until) _close = (double.MaxValue, double.MaxValue);
+
+	/// <summary>The camera on the wire takes its picture before anything is shown.</summary>
+	private bool _posing;
 
 	public static RaceView Create(RaceShow show) => new RaceView { Name = "RaceView", _show = show, MouseFilter = MouseFilterEnum.Ignore }.Cover();
 
@@ -86,16 +100,34 @@ public partial class RaceView : Control
 		AddChild(world);
 		world.AddChild(_track = Racetrack.Create(_show));
 		world.AddChild(_field = RaceField.Create(_show));
+		world.AddChild(_kickback = Kickback.Create(_show, _field));
 		world.AddChild(_camera = new Camera3D { Name = "Camera", Near = 0.15f, Far = 1800, Current = true });
-		_field.ShowAt(Time);
+		// The sun mostly stands behind the horses as they are seen. A soft light from the camera keeps their coats and silks alive.
+		world.AddChild(_fill = new DirectionalLight3D { Name = "Fill", LightEnergy = 0.32f, LightColor = new Color("fff4e2"), LightSpecular = 0.25f, LightCullMask = RaceField.Layer, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
+		_field.ShowAt(_wire);
 		// The player's own camera follows the best placed of the player's horses, or the winner.
-		var mine = _show.Result.Runners.Find(r => _show.Runners[r.Index].Mine) ?? _show.Result.Runners[0];
-		_director = new Director(_show, _field, mine.Index);
-		AddChild(_hud = RaceHud.Create(this, _show, _field).Cover());
-		_cues.AddRange([(0, "bell"), (0, "gates"), (TurnForHome(), "roar"), (_wire, "wire"), (_wire + UntilOfficial, "result")]);
+		var results = _show.Result.Runners;
+		var mine = results.Find(r => _show.Runners[r.Index].Mine) ?? results[0];
+		(_director, _order, _mood) = (new Director(_show, _field, mine.Index), new RaceOrder(_show), new Mood(_show));
+		AddChild(_hud = RaceHud.Create(this, _show, _field, _order).Cover());
+		_cues.AddRange([(0, "bell"), (0, "gates"), (TurnForHome(), "roar"), (_wire, "wire"), (Official, "result")]);
+		if (results.Count > 1 && results[1].Behind < 0.5)
+			_close = (_wire - 1.2, results[1].Time + _show.Recording.ClockStart + 0.5);
+		if (Photo.Taken(_show))
+		{
+			_cues.Add((_wire + Photo.Up, "photo"));
+			var line = _track.WireAt(0);
+			_photo = Photo.Create(_show, line, (float)Math.Max(_field.Now[results[0].Index].Across, _field.Now[results[1].Index].Across)).Place(0, 0.5f, 0, 0.5f, 40, 0, 40);
+			_photo.GrowVertical = GrowDirection.Both;
+			AddChild(_photo);
+			_posing = true;
+		}
 		_hud.ShowControls();
 		Seek(Time);
 	}
+
+	/// <summary>When the result is official. A photo has to be looked at first.</summary>
+	private double Official => _wire + (Photo.Taken(_show) ? UntilOfficial + 2 : UntilOfficial);
 
 	/// <summary>When the leader enters the stretch.</summary>
 	private double TurnForHome()
@@ -107,15 +139,25 @@ public partial class RaceView : Control
 
 	public override void _Process(double delta)
 	{
+		if (_posing)
+		{
+			// One frame has been drawn with the horses on the wire. The gate was in view, so nobody saw them there.
+			_posing = false;
+			Render(0, true);
+			return;
+		}
 		if (_paused)
 			return;
 		var before = Time;
-		Time += delta * _speed;
+		Time += delta * _speed * Pace(Time);
 		foreach (var (at, name) in _cues)
 			if (before < at && at <= Time)
 				Cue?.Invoke(name);
 		Render(delta, false);
 	}
+
+	/// <summary>The last strides of a close finish go by at a third of the pace.</summary>
+	private double Pace(double time) => 1 - 0.68 * Mathf.SmoothStep(_close.From, _close.From + 0.35, time) * (1 - Mathf.SmoothStep(_close.Until - 0.35, _close.Until, time));
 
 	/// <summary>Shows the race at any moment. No cues sound on the way.</summary>
 	public void Seek(double time)
@@ -126,12 +168,37 @@ public partial class RaceView : Control
 
 	private void Render(double delta, bool jump)
 	{
-		_field.ShowAt(Time);
+		if (!_posing)
+		{
+			_field.ShowAt(Time);
+			_kickback.ShowAt(Time);
+		}
+		_order.Update(Time);
+		var mood = _mood.At(Time);
+		_track.ShowAt(Time, _order, mood);
 		var view = _director.Look(Time, _choice);
 		_camera.Fov = view.Fov;
 		_camera.LookAtFromPosition(view.Eye, view.Target);
+		// The result covers the right of the screen: the horses move over to the middle of the rest.
+		var aside = 0.3f * (float)Mathf.SmoothStep(Official - 1.5, Official + 0.5, Time);
+		_camera.RotateObjectLocal(Vector3.Down, Mathf.Atan(aside * Mathf.Tan(Mathf.DegToRad(view.Fov) / 2) * Size.X / Size.Y));
+		_fill.Basis = _camera.Basis * new Basis(Vector3.Right, -0.35f);
 		_hud.Update(Time, _field.Now, delta, jump);
-		_hud.ShowResult(Time >= _wire + UntilOfficial);
+		_hud.ShowResult(Time >= Official);
+		_photo?.ShowAt(Time < Official ? Time - _wire : -1);
+		(_hooves, CrowdLevel) = (Hooves(view.Eye), mood * (0.55f + 0.15f * _show.Occasion));
+	}
+
+	/// <summary>How loud the hooves are at the camera: every horse adds to it by its speed, and less with distance.</summary>
+	private float Hooves(Vector3 ear)
+	{
+		var silence = 1f;
+		foreach (var horse in _field.Now)
+		{
+			var far = ear.DistanceTo(_field.Spot(horse)) / 14;
+			silence *= 1 - 0.75f * Math.Min(1, horse.Speed / 16) / (1 + far * far);
+		}
+		return 1 - silence;
 	}
 
 	public void TogglePause() => Paused = !Paused;
@@ -142,7 +209,7 @@ public partial class RaceView : Control
 		Seek(-1.5);
 	}
 
-	public void SkipToEnd() => Seek(_wire + UntilOfficial);
+	public void SkipToEnd() => Seek(Official);
 
 	public void NextCamera() => Camera = (CameraChoice)(((int)Camera + 1) % 3);
 

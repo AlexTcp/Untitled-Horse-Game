@@ -54,8 +54,9 @@ public static class Rails
 		}
 	}
 
+	/// <summary>The outer rails are slim: their wide cap would lie across every picture taken from outside.</summary>
 	private static Transform3D Turned(Transform3D place, int faces, float length) =>
-		new(place.Basis * (faces > 0 ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi)) * Basis.FromScale(new Vector3(length, 1, 1)), place.Origin);
+		new(place.Basis * (faces > 0 ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi)) * Basis.FromScale(new Vector3(length, 1, faces > 0 ? 1 : 0.42f)), place.Origin);
 
 	private static void ChuteRails(Oval oval, List<Transform3D> bars, List<Transform3D> posts)
 	{
@@ -72,6 +73,7 @@ public static class Rails
 			var length = from.DistanceTo(to);
 			if (to.X < from.X - 0.1f || length < 1)
 				return;
+			(from, to, faces) = (from * oval.ChuteSide, to * oval.ChuteSide, faces * oval.ChuteSide);
 			var basis = new Basis(Vector3.Up.Cross(faces), Vector3.Up, faces);
 			var pieces = Mathf.CeilToInt(length / 12);
 			for (var i = 0; i < pieces; i++)

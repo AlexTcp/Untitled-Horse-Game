@@ -8,8 +8,10 @@ uniform float half_straight = 200.0;
 uniform float radius = 110.0;
 uniform vec4 bands[3];                    // from, to, kind: 1 dirt, 2 turf, 3 synthetic, 0 none. The first is raced on.
 uniform float chute = 0.0;                // length
+uniform float chute_side = 1.0;           // 1 on the backstretch, -1 on the home side
 uniform vec2 outside = vec2(20.0, 34.0);  // outer edge of the last course, and the front of the stand
 uniform vec2 paved = vec2(-60.0, 60.0);   // the paving in front of the stand runs from here to there
+uniform float wire = 0.0;                 // where along the home straight the finish is
 uniform float wet = 0.0;                  // 0 dry to 1 soaking
 
 uniform vec3 dirt_light : source_color = vec3(0.643, 0.486, 0.337);
@@ -73,13 +75,13 @@ void fragment() {
 	}
 	bool in_chute = false;
 	if (chute > 0.0) {
-		vec2 c = vec2(p.x - half_straight, -p.y - radius);
+		vec2 c = vec2(p.x * chute_side - half_straight, -p.y * chute_side - radius);
 		float w = min(min(c.x + 2.0, chute - c.x), min(c.y, bands[0].y - c.y));
 		if (w > 0.0 && w > within || w > 0.0 && d > bands[0].y) {
 			within = w;
 			kind = int(bands[0].z + 0.5);
 			line = c.y;
-			outward = vec2(0.0, -1.0);
+			outward = vec2(0.0, -chute_side);
 			in_chute = true;
 		}
 	}
@@ -153,6 +155,10 @@ void fragment() {
 			bump = normalize(mix(bump, vec3(0.0, 1.0, 0.0), pool));
 			shine = mix(0.15, 0.5, soaked);
 		}
+		// The finish line, whitewashed across the course and a little trodden.
+		float chalk = 1.0 - smoothstep(0.12, 0.16 + foot, abs(p.x - wire + 0.05 * (noise(p * 4.0) - 0.5)));
+		if (p.y > 0.0 && d > bands[0].x && d < bands[0].y)
+			c = mix(c, vec3(0.90, 0.88, 0.82), chalk * (0.80 + 0.20 * smoothstep(0.35, 0.65, noise(p * vec2(12.0, 3.0)))));
 		colour = mix(colour, c, on_course);
 	}
 

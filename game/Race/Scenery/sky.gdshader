@@ -12,6 +12,8 @@ uniform vec3 cloud_shade : source_color = vec3(0.72, 0.74, 0.80);
 uniform vec3 sun_glow : source_color = vec3(1.0, 0.86, 0.62);
 uniform vec3 to_sun = vec3(0.6, 0.5, 0.3);
 uniform float cover = 0.45;                 // 0 clear to 1 overcast
+uniform vec3 haze : source_color = vec3(0.92, 0.86, 0.75);
+uniform int country = 3;                    // the number of its Setting: 0 shore, 1 town, 2 lake, 3 park
 
 float billow(vec2 p) {
 	float sum = 0.0, size = 0.5;
@@ -42,6 +44,27 @@ void sky() {
 		vec3 cloud = mix(cloud_shade, cloud_light, lit);
 		float low = smoothstep(0.01, 0.10, dir.y);
 		c = mix(c, mix(horizon, cloud, 0.35 + 0.65 * low), body * mix(0.35, 0.95, low));
+	}
+	// The land beyond the end of the world: ridges one behind the other, each paler than the one before it.
+	float around = atan(dir.x, -dir.z);                       // 0 behind the backstretch
+	float rise = dir.y / max(length(dir.xz), 0.01);
+	float land = country == 0 ? smoothstep(0.5, -0.1, cos(around)) : 1.0;       // out to sea there is none
+	vec3 wood = country == 1 ? vec3(0.23, 0.26, 0.26) : vec3(0.20, 0.31, 0.25);
+	float high = country == 2 ? 1.7 : country == 0 ? 0.55 : 1.0;
+	for (int i = 0; i < 3; i++) {
+		float n = float(i);
+		float at = around * (4.0 + 3.0 * n) + 20.0 * n;
+		float ridge = (0.040 - 0.012 * n) * high * (0.45 + 1.1 * noise(vec2(at + 60.0, n)) + 0.25 * noise(vec2(at * 3.7 + 90.0, n)));
+		ridge += (0.0015 + 0.0016 * n) * noise(vec2(around * (170.0 + 90.0 * n) + 700.0, n));                // crowns of trees
+		if (country == 1 && i == 2) {
+			// Roofs of the town, a steeple here and there.
+			float block = around * 46.0 + 300.0;
+			float roof = 0.010 + 0.017 * hash(vec2(floor(block), 3.0));
+			float stack = step(0.80, hash(vec2(floor(block * 1.7), 5.0))) * step(abs(fract(block * 1.7) - 0.5), 0.07) * (0.03 + 0.028 * hash(vec2(floor(block * 1.7), 8.0)));
+			ridge = max(roof, stack);
+		}
+		float cover_ = 1.0 - smoothstep(-0.0006, 0.0006, rise - ridge * land);
+		c = mix(c, mix(wood, mix(haze, horizon, 0.4), 0.80 - 0.15 * n), cover_ * step(0.001, land));
 	}
 	COLOR = c;
 }
