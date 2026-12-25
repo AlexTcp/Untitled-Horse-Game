@@ -126,7 +126,8 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 			return;
 		}
 		SellIfShort();
-		Shop();
+		for (var i = 0; i < (S.Week % 8 == 1 ? 3 : 1); i++) // the sale at the start of each meet
+			Shop();
 		EnterRaces();
 		foreach (var horse in S.MyHorses.ToList())
 			_e.SetRoutine(horse.Id, RoutineFor(horse));
@@ -180,7 +181,7 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		if (margin < -10)
 			return 0;
 		var win = Form.WinChance(margin + 4, 8);
-		var worth = win * (race.Purse * 0.7 + 1500 * SeasonEngine.Points(race, 1)) + 500;
+		var worth = win * (race.Purse * 0.7 + 1500 * SeasonEngine.Points(race, 1) + (S.Week > 16 ? 9000 : 3000)) + 500; // a win is a win, for the title
 		if (race.Cup && !_e.HasCupPlace(horse, race))
 			worth -= SeasonEngine.CupFee(race);
 		else

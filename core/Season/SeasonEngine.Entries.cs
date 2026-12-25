@@ -117,20 +117,13 @@ public sealed partial class SeasonEngine
 			+ (race.Type == RaceType.Stakes ? 4 : 0);
 	}
 
-	/// <summary>The best jockey who will say yes.</summary>
+	/// <summary>The best jockey who will say yes. If nobody does, the least of those without a ride is glad of it.</summary>
 	public int BestRider(Horse horse, RaceCard race)
 	{
-		var best = -1;
-		double most = -1;
-		for (var i = 0; i < Content.Jockeys.Count; i++)
-		{
-			if (RiderSaysNo(i, horse, race) != null)
-				continue;
-			var worth = RiderRating(Content.Jockeys[i]) + Content.Jockeys[i].Allowance * 1.2 + 5 * Math.Min(3, horse.Riders.GetValueOrDefault(i));
-			if (worth > most)
-				(best, most) = (i, worth);
-		}
-		return Math.Max(0, best);
+		double Worth(int i) => RiderRating(Content.Jockeys[i]) + Content.Jockeys[i].Allowance * 1.2 + 5 * Math.Min(3, horse.Riders.GetValueOrDefault(i));
+		var free = Enumerable.Range(0, Content.Jockeys.Count).Where(i => !race.Entries.Exists(e => e.Jockey == i && e.Horse != horse.Id)).ToList();
+		var willing = free.Where(i => RiderSaysNo(i, horse, race) == null).ToList();
+		return willing.Count > 0 ? willing.MaxBy(Worth) : free.MinBy(i => RiderRating(Content.Jockeys[i]));
 	}
 
 	// ---- Claiming ----
@@ -261,7 +254,7 @@ public sealed partial class SeasonEngine
 		S.Market.RemoveAll(m => S.Horse(m.Horse) is null or { Stable: SeasonState.Mine });
 		foreach (var old in S.Market.Where(_ => rng.Chance(0.6)).ToList())
 			S.Market.Remove(old);
-		var want = 2 + (int)Perk("market");
+		var want = (S.Week == Content.Meet(S.Week).FirstWeek ? 6 : 3) + (int)Perk("market");
 		while (S.Market.Count < want)
 			AddToMarket(rng, looked: Perk("marketLook"));
 	}

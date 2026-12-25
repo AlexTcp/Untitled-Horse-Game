@@ -234,7 +234,8 @@ public sealed partial class SeasonEngine
 	{
 		foreach (var stable in S.Stables)
 		{
-			stable.Points = stable.Reputation = stable.Starts = stable.Wins = stable.Seconds = stable.Thirds = stable.Earnings = stable.StakesWins = 0;
+			stable.Reputation = stable.Starts = stable.Wins = stable.Seconds = stable.Thirds = stable.Earnings = stable.StakesWins = 0;
+			stable.OpenMeet();
 		}
 		var rng = Stream("opening");
 		foreach (var horse in S.Horses)
@@ -267,7 +268,7 @@ public sealed partial class SeasonEngine
 		var rng = Stream($"week:{S.Week}");
 		var meet = Content.Meet(S.Week);
 		if (S.Week == meet.FirstWeek)
-			Say("barn", $"Opening day at {Content.Track(meet.Track).Name}. {Content.Track(meet.Track).About}");
+			Say("barn", $"Opening day at {Content.Track(meet.Track).Name}. {Content.Track(meet.Track).About} The horsemen's sale is on this week.");
 
 		foreach (var horse in S.Horses)
 			Overnight(horse, rng);

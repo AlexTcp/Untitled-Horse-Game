@@ -239,7 +239,7 @@ public sealed partial class SeasonEngine
 			return $"You have {horses} horses and {S.Stalls} stalls: sell {horses - S.Stalls} first";
 		S.Applicants.Clear();
 		foreach (var stable in S.Stables)
-			stable.Points = 0;
+			stable.OpenMeet();
 		BeginWeek();
 		CheckMoney();
 		return null;
