@@ -26,7 +26,7 @@ public static class MenuSheet
 			Add("Options", "gear", () => frame.Put(OptionsSheet.Open()));
 			Add("Save and go to the title page", "left", () =>
 			{
-				Game.Leave();
+				Game.Save();
 				Main.Go(new TitleScreen());
 			});
 			Add("Save and quit", "cross", () =>

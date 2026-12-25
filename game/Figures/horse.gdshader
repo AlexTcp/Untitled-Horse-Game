@@ -115,9 +115,10 @@ void fragment() {
 		c = pale ? vec3(0.42, 0.34, 0.26) : vec3(0.075, 0.066, 0.060);
 		rough = 0.45;
 	} else {
-		c = vec3(0.022, 0.012, 0.008);
-		rough = 0.06;
-		shine = 0.9;
+		// Dark brown and moist. More shine than this mirrors the whole sky, and the eye turns pale blue.
+		c = vec3(0.030, 0.014, 0.008);
+		rough = 0.16;
+		shine = 0.22;
 	}
 	if (mud > 0.0 && piece < 3) {
 		// Thrown up from below and in front: legs, belly and chest first, then in spots everywhere.

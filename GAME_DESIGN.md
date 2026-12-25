@@ -29,16 +29,18 @@ live values are in `data/*.json`.
 | Summer, weeks 9-16 | Alder Point | One-mile dirt oval, wide turf course | Better purses, lots of grass racing |
 | Fall, weeks 17-24 | Old Meridian | 9-furlong dirt oval, turf and synthetic inside | Deep fields, long stretch. Week 24 is Cup Day |
 
-**The goal.** Finish the season as **leading trainer** in the standings, or win a **championship race on Cup Day**.
-Either makes the season a success. Both is a grand season. The two halves exist so that a big barn of honest earners and
-a small barn with one star are both real plans.
+**The goal.** Be **leading trainer of the Fall Meet**, which goes to whoever wins most races there, or win a **Cup race**
+in week 24. Either makes the season a success. Both is a grand season. The two halves exist so that a big barn of honest
+earners and a small barn with one star are both real plans. Every meet has its own title and starts from nothing, so a
+slow spring costs stalls, not the season.
 
 **How a season can end early.**
 
-- *No stalls.* After weeks 8 and 16 the next track's racing secretary reads your stall application. Your **reputation**
-  decides how many stalls you get. Below the minimum you get none, and the season is over.
+- *No stalls.* After weeks 8 and 16 the next track's racing secretary reads your stall application. Your **standing** with
+  the racing office at this meet (points for wins and places, more in better races) decides how many stalls you get, from
+  3 to 12. Below the first step you get none, and the season is over. The steps are on the Standings page from the start.
 - *Out of money.* Below zero at the end of a week, you have one week to put it right (sell a horse, win something).
-  Below zero two weeks running, the barn closes.
+  Below zero two weeks running, or with an empty barn and no money for any horse on sale, the barn closes.
 
 **The end.** Cup Day, then the awards, then what became of each horse. The best ones go into the **Hall of Fame**, which
 is a record and gives no advantage.
@@ -54,7 +56,8 @@ and race cards every seed, five class levels of difficulty, and seeds you can sh
 4. **Race day.** For each of your races: read the program, give the jockey instructions, watch, read the chart.
 5. **Saturday night.** Purses, claims and what the crew learned: pick one of three cards (or decline).
 
-Steps 2 and 3 can be done in any order and changed until you press **Go racing**.
+Steps 2 and 3 can be done in any order. A card is a morning's work and happens at once; entries, riders and instructions
+can be changed until the race is run.
 
 ## 4. Horses
 
@@ -114,6 +117,7 @@ groom puts the same information into words, and riders report after races ("he n
 - Every horse also has a free **daily routine**, whatever you drew: **Rest** (turned out, walked), **Easy** (walk and
   jog), or **Gallops**. Rest and recovery never depend on the draw.
 - Unplayed cards are discarded. When the deck runs out, the discard pile is shuffled in.
+- A freelance rider can be hired for one more set, at a price that rises with each one, up to three a week.
 
 | Family | For | Examples |
 |---|---|---|
@@ -134,7 +138,7 @@ The interesting decisions:
 
 **Improving the deck.** After each week in which you ran a horse you may take one of three cards. What you ran steers the
 offer: sprint, route and turf runners bring different ideas, and good results bring rarer ones. At the breaks between
-meets you can refine cards (each has one better version), drop cards, and hire staff.
+meets you can refine cards (each has one better version; the first are free, more cost money), drop cards, and hire staff.
 
 **Staff** are permanent for the season: each has a weekly wage, a standing effect and brings one signature card into the
 deck. You have room for four, so a barn becomes *about* something.
@@ -158,7 +162,10 @@ Races are also limited by age and sex, and written over dirt, turf or synthetic 
 printed the way a condition book prints it, with a plain summary beside it.
 
 **The book is published ahead.** This week and the next two are firm. The whole season's stakes are listed from the
-start, so you can plan backwards from a target.
+start, so you can plan backwards from a target. Two-year-olds start racing in week 6.
+
+**Cup races.** A horse earns its place by winning a graded race this season or one of the named preps. Anyone else can buy
+in for five times the fee.
 
 ### Claiming
 Entering a claiming race puts your horse up for sale at the tag. Claims are made before the race. If a rival claims it,
@@ -186,7 +193,8 @@ speed and an energy reserve.
   falls away. That is what tiring is; there is no "fade" roll.
 - **Riding.** Every few tenths of a second the jockey weighs what is left, how far is left, the plan, and where rivals
   are. Better riders judge pace better.
-- **Ground.** On a turn, a horse three paths wide really runs further.
+- **Ground.** On a turn, a horse three paths wide really runs further. The strip next to the rail is some weeks the
+  quickest way round and some weeks deep and tiring; the morning line says which, and the post draw matters accordingly.
 - **Traffic.** Horses are solid. A horse can move over only if the space is there, and one that is boxed in waits.
 - **Cover.** Following a rival closely saves a little energy. On dirt it also means kickback, which some horses hate.
 - **Surface and going** change speed, grip and cost, and suit some horses better than others.
@@ -210,7 +218,7 @@ closer you do not want to see in a long race.
 
 Money comes from purses (60/20/10/6/4 to the first five), selling horses and having them claimed. It goes on upkeep per
 horse, wages, jockeys (10% of a win, 5% of second or third, otherwise a flat fee), stakes fees, and buying or claiming
-horses. A barn of average horses run sensibly should roughly break even; judgement is the profit. There is no betting.
+horses. Three horses are for sale each week, six in the first week of a meet, and a vet will look one over for a fee. A barn of average horses run sensibly should roughly break even; judgement is the profit. There is no betting.
 
 ## 9. Starting barns
 
@@ -230,8 +238,8 @@ All six are open from the start. Class levels 1 to 5 raise the standard of the r
 **Look.** A racing program from a good old track: cream paper, deep green, burgundy, brass and stained wood. Data is set
 like past performances, dense but calm. Nothing neon, no gambling signage.
 
-**The barn** is the home screen: a shedrow in morning light with your horses looking out over their stall doors, each with
-a brass nameplate, and your hand of training cards below.
+**The barn** is the home screen: a shedrow in morning light with your horses looking out over their stall doors, and your
+hand of training cards below. The camera walks along the row to the horse you are looking at.
 
 **Horses.** Bay, dark bay, chestnut, grey, black and roan with their own shade, face markings and socks. The same horse is
 recognisable in its stall, on its page and in the race.
@@ -249,7 +257,7 @@ it made for this project.
 ## 11. Learning the game
 
 The first season opens with a short guided first two weeks: one idea at a time, spoken by the barn foreman, skippable. Every
-term has a plain tooltip. The race program has a "what am I looking at?" switch.
+term of the trade is explained in the help pages.
 
 ## 12. Not in this version
 

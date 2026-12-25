@@ -9,6 +9,7 @@ public static class Units
 
 	/// <summary>One horse length, the unit of every margin.</summary>
 	public const double Length = 2.5;
+	public const double Foot = 0.3048;
 
 	public static double Metres(double furlongs) => furlongs * Furlong;
 

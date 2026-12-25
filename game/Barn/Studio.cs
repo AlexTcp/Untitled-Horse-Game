@@ -98,8 +98,8 @@ public partial class Studio : Node
 		{
 			case Shot.Head:
 				figure.Play(Gait.Alert, 0);
-				_camera.Fov = 24;
-				_camera.LookAtFromPosition(new Vector3(3.1f, 1.95f, 4.1f), new Vector3(0, 1.82f * figure.Height, 1.02f));
+				_camera.Fov = 17;
+				_camera.LookAtFromPosition(new Vector3(3.3f, 2.0f, 4.3f), new Vector3(0, 1.86f * figure.Height, 1.02f));
 				break;
 			case Shot.Side:
 				figure.Play(Gait.Stand, 0);

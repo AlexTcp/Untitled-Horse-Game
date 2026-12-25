@@ -42,10 +42,4 @@ public static class Game
 		if (Slot > 0 && Engine != null && !(S.Phase == Phase.RaceDay && Engine.Outcomes.Count > 0))
 			SaveFiles.Write(Slot, S);
 	}
-
-	public static void Leave()
-	{
-		Save();
-		Engine = null;
-	}
 }

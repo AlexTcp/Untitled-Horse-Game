@@ -116,7 +116,7 @@ public static class HorsePage
 		}
 		var sure = Advice.Sureness(horse);
 		return Lay.Column(5, Lay.Row(8, Say.Head("Ability"), Lay.Push(), Say.Data(sure < 0.3 ? "Mostly guesswork so far" : sure < 0.6 ? "A fair idea" : "Well known", 16, Skin.InkSoft)), grid,
-			Say.Data("Green: today, as near as the barn can tell. Brass: what it may grow into. 60 is a useful racehorse.", 14, Skin.InkSoft));
+			Say.Para("Green: today, as near as the barn can tell. Brass: what it may grow into. 60 is a useful racehorse.", 14, Skin.InkSoft, Skin.Data));
 	}
 
 	private static Control Suits(Horse horse)
@@ -140,8 +140,8 @@ public static class HorsePage
 	{
 		(string Name, float Width, HorizontalAlignment Align)[] columns =
 		[
-			("WEEK", 46, HorizontalAlignment.Left), ("TRACK", 44, HorizontalAlignment.Left), ("TRIP", 58, HorizontalAlignment.Left), ("GOING", 66, HorizontalAlignment.Left), ("CLASS", 66, HorizontalAlignment.Left),
-			("CALLS", 92, HorizontalAlignment.Left), ("FINISH", 62, HorizontalAlignment.Left), ("BEHIND", 50, HorizontalAlignment.Right), ("FIG", 32, HorizontalAlignment.Right), ("RIDER", 130, HorizontalAlignment.Left),
+			("WEEK", 42, HorizontalAlignment.Left), ("TRACK", 38, HorizontalAlignment.Left), ("TRIP", 48, HorizontalAlignment.Left), ("GOING", 56, HorizontalAlignment.Left), ("CLASS", 58, HorizontalAlignment.Left),
+			("CALLS", 56, HorizontalAlignment.Left), ("FINISH", 56, HorizontalAlignment.Left), ("BEHIND", 42, HorizontalAlignment.Right), ("FIG", 26, HorizontalAlignment.Right), ("RIDER", 104, HorizontalAlignment.Left),
 		];
 		var head = Lay.Row(8);
 		foreach (var (name, width, align) in columns)

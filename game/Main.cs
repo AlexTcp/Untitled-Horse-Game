@@ -1,6 +1,8 @@
+using System;
 using Godot;
 using HorseGame.App;
 using HorseGame.Audio;
+using HorseGame.Barn;
 using HorseGame.Dev;
 using HorseGame.Screens;
 using HorseGame.Ui;
@@ -22,35 +24,55 @@ public partial class Main : Control
 		Theme = Theming.Make();
 		GetTree().Root.MinSize = new Vector2I(960, 540);
 		AddChild(new Sound());
+		AddChild(new Studio());
+		AddChild(new Press());
 		Settings.Load();
 		_curtain = new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 100 }.Cover();
 		AddChild(_curtain);
 		Put(Demo.Start() ?? new TitleScreen());
+		Fade(0);
 	}
 
 	/// <summary>Leaves the present screen for another.</summary>
-	public static void Go(Control screen) => _it.Change(screen);
+	public static void Go(Control screen) => _it.Change(() => _it.Put(screen));
 
-	private async void Change(Control next)
+	/// <summary>Changes something big in the dark: the curtain falls, the change, the curtain rises.</summary>
+	public static void Cut(Action change) => _it.Change(change);
+
+	private async void Change(Action change)
 	{
 		if (_changing)
 			return;
 		_changing = true;
 		_curtain.MouseFilter = MouseFilterEnum.Stop;
-		if (_screen != null)
-			await ToSignal(Fade(1), Tween.SignalName.Finished);
-		Put(next);
+		await ToSignal(Fade(1), Tween.SignalName.Finished);
+		change();
+		// The first picture of something new takes longest. It is over before the light comes back.
+		for (var i = 0; i < 3; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		_curtain.MouseFilter = MouseFilterEnum.Ignore;
 		_changing = false;
+		Fade(0);
+	}
+
+	/// <summary>For pictures: jumps to a page in the middle of some season, in the words of <see cref="Demo"/>.</summary>
+	public void Stage(string words)
+	{
+		Put(Demo.Start(words.Split(' ')));
+		_curtain.Color = new Color(_curtain.Color, 0);
 	}
 
 	private void Put(Control screen)
 	{
-		_screen?.QueueFree();
+		if (_screen != null)
+		{
+			RemoveChild(_screen);
+			_screen.QueueFree();
+		}
 		_screen = screen;
+		screen.Name = screen.GetType().Name;
 		AddChild(screen);
 		MoveChild(_curtain, -1);
-		_curtain.MouseFilter = MouseFilterEnum.Ignore;
-		Fade(0);
 	}
 
 	private Tween Fade(float to)

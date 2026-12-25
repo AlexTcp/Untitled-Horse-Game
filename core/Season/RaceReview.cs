@@ -70,7 +70,7 @@ public static class Reviews
 		var paths = (int)Math.Round(mine.PathsWide) + 1;
 		var inside = mine.PathsWide < 1.2;
 		Add("Path", ground, ground < 0
-			? inside ? "Spent the race down on the inside, where the ground was deep." : $"Raced about {paths} wide on the turns and covered {mine.ExtraGround:0} metres more than the race."
+			? inside ? "Spent the race down on the inside, where the ground was deep." : $"Raced about {paths} wide on the turns and covered {mine.ExtraGround / Units.Foot:0} feet more than the race."
 			: inside ? "Saved ground along the inside while others went wide." : "Stayed off the deep rail and had the better ground under foot.", 0.8, "A better path round the turns might have won it.");
 		var traffic = -mine.HeldUp / Units.Length;
 		Add("Traffic", traffic, "Had run left and nowhere to go with it.", 0.5, "A clear run might have won it.");
@@ -92,14 +92,14 @@ public static class Reviews
 		var wet = Ground.Wetness(going) > 0.3;
 		Add("Surface", ground2, ground2 < 0 ? $"Never looked happy on the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}." : $"Loved the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}.", 0.8, "On ground he likes he might have won it.");
 		var form = Lengths(Alone(Factors.All & ~Factors.Day) - full);
-		Add("On the day", form, form < 0 ? "Just flat today. It happens, and there is nothing to find." : "Had one of his very good days.", 1.0, "On one of his better days he wins it.");
+		Add(TheDay, form, Pick(form < 0 ? FlatDays : GoodDays, horse.Id * 7 + race.Id), 1.0, "On one of his better days he wins it.");
 
 		// The trip length, judged from how the horse really divides.
 		var here = Figures.Rating(horse.Now, race.Furlongs);
 		var best = Figures.Trips.Select(f => (f, r: Figures.Rating(horse.Now, f))).MaxBy(x => x.r);
 		var short_ = (here - best.r) / Figures.PerPercent(race.Furlongs) / 100 * mine.Time * speed / Units.Length;
 		if (Math.Abs(best.f - race.Furlongs) >= 1)
-			Add("Distance", short_, best.f < race.Furlongs ? "The trip looked a bit too far. Shorter would suit." : "Ran on as if a longer race would suit.", 1.5, best.f < race.Furlongs ? "A shorter race might have been his." : "A longer race might have been his.");
+			Add("Distance", short_, best.f < race.Furlongs ? "The trip looked a bit too far. Shorter would suit." : "Ran on as if a longer race would suit.", 1.5, best.f < race.Furlongs ? "Over a shorter trip he might have won it." : "Over a longer trip he might have won it.");
 
 		review.Reasons = [.. review.Reasons.OrderByDescending(r => Math.Abs(r.Lengths))];
 		var trouble = Math.Min(0, broke) + Math.Min(0, ground) + Math.Min(0, traffic) + Math.Min(0, pace) * 0.6;
@@ -107,6 +107,25 @@ public static class Reviews
 		review.Headline = Training.Effects.Speak(horse, Headline(horse, mine, result, review));
 		return review;
 	}
+
+	private const string TheDay = "On the day";
+
+	private static readonly string[] FlatDays =
+	[
+		"Just flat today. It happens, and there is nothing to find.",
+		"Not his day. He has eaten up and he trots out sound, so there is nothing to mend.",
+		"Never really took hold of the bit. Some days they would rather be elsewhere.",
+		"Ran below himself, and nobody can say why.",
+	];
+
+	private static readonly string[] GoodDays =
+	[
+		"Had one of his very good days.",
+		"Everything went right in his head today, and he flew.",
+		"Got up on the right side of the stall this morning.",
+	];
+
+	private static string Pick(string[] texts, int number) => texts[number % texts.Length];
 
 	private static string ConditionText(Horse horse)
 	{
@@ -121,13 +140,15 @@ public static class Reviews
 
 	private static string Headline(Horse horse, RunnerResult mine, RaceResult result, RaceReview review)
 	{
-		var worst = review.Reasons.FirstOrDefault(r => r.Lengths < 0);
+		// A bad day is nobody's doing. When something else cost nearly as much, that is worth hearing first.
+		var day = review.Reasons.Find(r => r.What == TheDay && r.Lengths < 0);
+		var worst = review.Reasons.Find(r => r != day && r.Lengths < 0 && (day == null || r.Lengths <= day.Lengths * 0.6)) ?? day;
 		var help = review.Reasons.FirstOrDefault(r => r.Lengths > 0);
 		if (mine.Position == 1)
 		{
 			var margin = result.Runners.Count > 1 ? result.Runners[1].Behind : 0;
 			if (worst is { Lengths: < -2.5 })
-				return $"Won it the hard way. {worst.Text}";
+				return worst == day ? "Not his best day, and still too good for them." : $"Won it the hard way. {worst.Text}";
 			return margin > 4 ? "Much the best today." : help != null ? $"A good win. {help.Text}" : "A good, honest win.";
 		}
 		if (worst != null && mine.Behind + worst.Lengths < 0.5 && worst.Lengths <= -1.5)
@@ -136,8 +157,15 @@ public static class Reviews
 			return $"Beaten {Units.Margin(mine.Behind)}, and ran a race to be proud of.";
 		if (worst is { Lengths: <= -2 })
 			return worst.Text;
-		return "Beaten fair and square by better horses today.";
+		return Pick(NoExcuses, horse.Id + mine.Position);
 	}
+
+	private static readonly string[] NoExcuses =
+	[
+		"Beaten fair and square by better horses today.",
+		"No excuses. He ran his race, and others ran a faster one.",
+		"He tried all the way. This was simply a lot to ask.",
+	];
 
 	/// <summary>The chart caller's note for one runner, from what the simulation saw.</summary>
 	public static string Note(RunnerResult r, RaceResult result)

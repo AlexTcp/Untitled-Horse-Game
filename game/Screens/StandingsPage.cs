@@ -87,7 +87,7 @@ public partial class StandingsPage : Page
 			column.AddChild(Say.Quote("None yet.", 16));
 		column.AddChild(Sheet.Hair());
 		column.AddChild(Say.Head("Your season"));
-		column.AddChild(Say.Data($"{S.Me.Starts} starts: {S.Me.Wins} wins, {S.Me.Seconds} seconds, {S.Me.Thirds} thirds. {Words.Count(S.Me.StakesWins, "stakes win")}. {Words.Money(S.Me.Earnings)} in purses.", 18));
+		column.AddChild(Say.Data($"{Words.Count(S.Me.Starts, "start")}: {Words.Count(S.Me.Wins, "win")}, {Words.Count(S.Me.Seconds, "second")}, {Words.Count(S.Me.Thirds, "third")}. {Words.Count(S.Me.StakesWins, "stakes win")}. {Words.Money(S.Me.Earnings)} in purses.", 18));
 		return Lay.Scroll(Lay.Pad(column, 0, 0, 10, 0));
 	}
 
