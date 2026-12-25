@@ -59,7 +59,7 @@ public partial class NewSeasonScreen : Control
 		var horses = barn.Horses.GroupBy(h => h.Age).OrderBy(g => g.Key).Select(g => $"{g.Count()} aged {g.Key}");
 		var text = Lay.Column(5,
 			Lay.Row(10, Badge.Of(barn.Silks, 46), Lay.Column(-2, Say.Title(barn.Name, 21), Say.Data($"{Words.Money(barn.Money)}, {Words.Count(barn.Stalls, "stall")}", 16, Skin.InkSoft)).Wide()),
-			Say.Quote(barn.About, 16), Say.Data($"{Words.Count(barn.Horses.Count, "horse")}: {string.Join(", ", horses)}", 16, Skin.InkSoft), Say.Para(barn.Plan, 16).Tall(), Lay.Row(6, Icons.Icon("star", 16, Skin.Brass).Top(), Say.Para(barn.PerkText, 16)));
+			Say.Quote(barn.About, 16), Say.Para($"{Words.Count(barn.Horses.Count, "horse")}: {string.Join(", ", horses)}", 16, Skin.InkSoft, Skin.Data), Say.Para(barn.Plan, 16).Tall(), Lay.Row(6, Icons.Icon("star", 16, Skin.Brass).Top(), Say.Para(barn.PerkText, 16)));
 		return Pick.Row(Lay.Pad(text, 4), barn == _barn, () =>
 		{
 			var plain = Same(_silks, _barn.Silks);
@@ -67,18 +67,18 @@ public partial class NewSeasonScreen : Control
 			if (plain)
 				_silks = Copy(barn.Silks);
 			Build();
-		}).Sized(290, 236).Wide();
+		}).Sized(236, 236).Wide();
 	}
 
 	/// <summary>The cards this barn starts with that not every barn has.</summary>
-	private static Control Own(BarnDef barn)
+	private Control Own(BarnDef barn)
 	{
 		var common = Game.Content.Barns.Select(b => b.Deck.Distinct()).Aggregate((a, b) => a.Intersect(b)).ToHashSet();
-		var cards = Lay.Row(14);
+		var cards = Lay.Flow(14);
 		foreach (var pile in barn.Deck.Where(c => !common.Contains(c)).GroupBy(c => c))
-			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, 0.92f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
+			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, Lay.Narrow(this) ? 0.72f : 0.88f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
 		var text = Lay.Column(4, Say.Head("The training deck"), Say.Para($"{Words.Count(barn.Deck.Length, "card")}. Beside the gallops, breezes and care that every barn starts with, {barn.Name} brings these.", 16)).Sized(210);
-		return Lay.Row(18, text, cards);
+		return Lay.Row(18, text, cards.Wide());
 	}
 
 	private Control Entry()

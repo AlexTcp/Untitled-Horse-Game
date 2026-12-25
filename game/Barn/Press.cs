@@ -32,11 +32,15 @@ public partial class Press : Node
 	private readonly Dictionary<string, PackedScene> _models = [];
 	private SubViewport _port;
 	private Camera3D _camera;
+	private DirectionalLight3D _sun;
 	private Node3D _stage;
 	private bool _busy;
 
 	/// <summary>The engraving for a card, or null while it is not cut yet or when there is none.</summary>
 	public static Texture2D Of(string card) => _it != null && Scenes.TryGetValue(card, out var scene) ? _it._cut.GetValueOrDefault(scene) : null;
+
+	/// <summary>One of the scenes by its own name, or null while it is not cut yet.</summary>
+	public static Texture2D Scene(string scene) => _it?._cut.GetValueOrDefault(scene);
 
 	/// <summary>Whether a picture for this card will come.</summary>
 	public static bool Pictured(string card) => Scenes.ContainsKey(card);
@@ -54,7 +58,7 @@ public partial class Press : Node
 				TonemapMode = Godot.Environment.ToneMapper.Linear,
 			},
 		});
-		_port.AddChild(new DirectionalLight3D { LightEnergy = 1.5f, ShadowEnabled = true, DirectionalShadowMaxDistance = 30, Basis = Basis.LookingAt(new Vector3(-0.45f, -0.80f, -0.40f), Vector3.Up) });
+		_port.AddChild(_sun = new DirectionalLight3D { LightEnergy = 1.5f, ShadowEnabled = true, DirectionalShadowMaxDistance = 30 });
 		_port.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(120, 120) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = Colors.White, Roughness = 1, SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled } });
 		_port.AddChild(_camera = new Camera3D { Current = true, Near = 0.1f, Far = 200 });
 	}
@@ -69,6 +73,7 @@ public partial class Press : Node
 	{
 		_busy = true;
 		_port.AddChild(_stage = new Node3D());
+		Shine(-0.45f, -0.80f, -0.40f);
 		Pose(scene);
 		_port.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
 		for (var i = 0; i < 3; i++)
@@ -186,12 +191,14 @@ public partial class Press : Node
 				break;
 			case "stall":
 				for (var i = -1; i <= 1; i++)
-					Prop("barn_stall", i * 3.6f, 0, 0);
-				var home = HorseFigure.Create(Coat);
+					Prop("barn_stall", i * 3.6f, 0, 0, painted: true);
+				var home = HorseFigure.Create(new HorseLook { Coat = Core.Horses.Coat.Grey, Shade = 0 });
 				home.Position = new Vector3(0, 0.05f, -1.3f);
 				home.Play(Gait.Stall, 0);
 				_stage.AddChild(home);
-				Aim(16.8f, new Vector3(2.4f, 1.8f, 5.2f), new Vector3(0.1f, 1.62f, 0));
+				// Low, in under the roof: a light head before the dark of the stall.
+				Shine(-0.30f, -0.22f, -0.90f);
+				Aim(15.5f, new Vector3(1.9f, 1.7f, 4.9f), new Vector3(0.18f, 1.62f, 0.2f));
 				break;
 			case "feed":
 				Prop("bucket", 0.35f, 0, 0.3f, 20, 1.5f);
@@ -227,17 +234,21 @@ public partial class Press : Node
 	}
 
 	/// <param name="along">x runs along the horse instead of across the picture.</param>
-	private void Prop(string model, float x, float y, float z, float turn = 0, float scale = 1, bool along = false)
+	/// <param name="painted">Keeps its colours. Otherwise it is pale all over: the needle draws its form, not its paint.</param>
+	private void Prop(string model, float x, float y, float z, float turn = 0, float scale = 1, bool along = false, bool painted = false)
 	{
 		if (!_models.TryGetValue(model, out var scene))
 			_models[model] = scene = GD.Load<PackedScene>($"res://assets/models/env/{model}.glb");
 		var node = scene.Instantiate<Node3D>();
-		// Pale all over: the needle draws its form, not its paint.
-		foreach (var mesh in node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-			mesh.MaterialOverride = Pale;
+		if (!painted)
+			foreach (var mesh in node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+				mesh.MaterialOverride = Pale;
 		node.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(turn)).Scaled(Vector3.One * scale), along ? new Vector3(z, y, x) : new Vector3(x, y, z));
 		_stage.AddChild(node);
 	}
+
+	/// <summary>Which way the light falls.</summary>
+	private void Shine(float x, float y, float z) => _sun.Basis = Basis.LookingAt(new Vector3(x, y, z), Vector3.Up);
 
 	private void Aim(float fov, Vector3 eye, Vector3 target)
 	{
