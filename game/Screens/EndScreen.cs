@@ -88,5 +88,5 @@ public partial class EndScreen : Control
 	}
 
 	private static Control Picture(WinPicture picture) =>
-		Lay.Panel(Skin.Box(Skin.Paper.Lightened(0.3f), 2, Skin.PaperEdge, 1, 8, 6), Lay.Column(2, HorsePicture.Of(S.Horse(picture.Horse), 196, 130, Barn.Shot.Win), Say.Cell(picture.Name, 196, 18, Skin.Burgundy, HorizontalAlignment.Center, true), Say.Cell($"{picture.Race}, week {picture.Week}", 196, 15, Skin.InkSoft, HorizontalAlignment.Center)));
+		Lay.Panel(Skin.Box(Skin.Paper.Lightened(0.3f), 2, Skin.PaperEdge, 1, 8, 6), Lay.Column(2, HorsePicture.Of(S.Horse(picture.Horse), 196, 130, Barn.Shot.Win), Say.Cell(picture.Name, 196, 18, Skin.Burgundy, HorizontalAlignment.Center, true), Say.Cell(picture.Race.Replace("Allowance Optional", "Optional"), 196, 15, Skin.InkSoft, HorizontalAlignment.Center), Say.Cell($"Week {picture.Week}, {picture.Jockey} up", 196, 15, Skin.InkSoft, HorizontalAlignment.Center)));
 }
