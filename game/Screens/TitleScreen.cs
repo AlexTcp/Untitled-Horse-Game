@@ -58,7 +58,7 @@ public partial class TitleScreen : Control
 	/// <summary>The barn behind the cover: your own horses, once there is a season to go on with.</summary>
 	private static BarnView Morning(SeasonState state)
 	{
-		var lodgers = state?.MyHorses.Select(h => new Lodger(h.Id, h.Look, h.Off)).ToList() ?? [];
+		var lodgers = state?.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off)).ToList() ?? [];
 		if (lodgers.Count < 3)
 			lodgers.AddRange(Company.Skip(lodgers.Count));
 		return BarnView.Of(lodgers, lodgers.Count, state == null ? "summer" : Game.Content.Meet(Math.Max(1, state.Week)).Id).Seen(new Vector3(-3.0f, 1.72f, 2.45f), new Vector3(5.9f, -0.10f, -1.35f), 40);
@@ -66,11 +66,11 @@ public partial class TitleScreen : Control
 
 	private static readonly Lodger[] Company =
 	[
-		new(-1, new HorseLook { Coat = Coat.Bay, Shade = 0.35, Face = FaceMark.Star, FaceSize = 0.6, Build = 0.2 }, false),
-		new(-2, new HorseLook { Coat = Coat.Grey, Shade = 0.45, Dapple = 0.8, Face = FaceMark.None }, false),
-		new(-3, new HorseLook { Coat = Coat.Chestnut, Shade = 0.4, Face = FaceMark.Blaze, FaceSize = 0.5 }, false),
-		new(-4, new HorseLook { Coat = Coat.DarkBay, Shade = 0.6, Face = FaceMark.Strip, FaceSize = 0.4 }, false),
-		new(-5, new HorseLook { Coat = Coat.Black, Shade = 0.5, Face = FaceMark.Snip, FaceSize = 0.4 }, false),
+		new(-1, "Quiet Thursday", new HorseLook { Coat = Coat.Bay, Shade = 0.35, Face = FaceMark.Star, FaceSize = 0.6, Build = 0.2 }, false),
+		new(-2, "Tin Umbrella", new HorseLook { Coat = Coat.Grey, Shade = 0.45, Dapple = 0.8, Face = FaceMark.None }, false),
+		new(-3, "Rosemary Toast", new HorseLook { Coat = Coat.Chestnut, Shade = 0.4, Face = FaceMark.Blaze, FaceSize = 0.5 }, false),
+		new(-4, "Hat on Sunday", new HorseLook { Coat = Coat.DarkBay, Shade = 0.6, Face = FaceMark.Strip, FaceSize = 0.4 }, false),
+		new(-5, "Button Jar", new HorseLook { Coat = Coat.Black, Shade = 0.5, Face = FaceMark.Snip, FaceSize = 0.4 }, false),
 	];
 
 	private Overlay Put(Overlay sheet)

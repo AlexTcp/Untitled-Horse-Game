@@ -9,10 +9,12 @@ public partial class HorsePicture : Control
 {
 	private Horse _horse;
 	private Shot _shot;
+	private int _week;
 	private Texture2D _picture;
 
-	public static HorsePicture Of(Horse horse, float width = 0, float height = 0, Shot shot = Shot.Head) =>
-		new() { _horse = horse, _shot = shot, CustomMinimumSize = new Vector2(width, height), MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
+	/// <param name="week">For a win picture: the week of that win, or 0 for the latest.</param>
+	public static HorsePicture Of(Horse horse, float width = 0, float height = 0, Shot shot = Shot.Head, int week = 0) =>
+		new() { _horse = horse, _shot = shot, _week = week, CustomMinimumSize = new Vector2(width, height), MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
 
 	public static Color CoatColor(HorseLook look) => (look.Coat switch
 	{
@@ -28,7 +30,7 @@ public partial class HorsePicture : Control
 
 	public override void _Process(double delta)
 	{
-		_picture = Studio.Of(_horse, _shot);
+		_picture = Studio.Of(_horse, _shot, _week);
 		if (_picture == null)
 			return;
 		SetProcess(false);

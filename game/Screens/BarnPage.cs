@@ -34,6 +34,9 @@ public partial class BarnPage : Page
 
 	public override bool ShowsBarn => true;
 
+	/// <summary>The share of the height above the row of horses.</summary>
+	public static float Free(float high) => (high - 400) / high;
+
 	private static SeasonEngine E => Game.Engine;
 	private static SeasonState S => Game.S;
 
@@ -540,7 +543,7 @@ public partial class HandSlot : Control
 public partial class HorseTile : Control
 {
 	/// <summary>The least room for a tile with everything on it.</summary>
-	public const int Full = 116;
+	public const int Full = 126;
 
 	public Horse Horse;
 	public BarnPage Page;
@@ -566,18 +569,19 @@ public partial class HorseTile : Control
 		var entry = Game.S.EnteredIn(Horse.Id);
 		var (word, ink) = Words.State(Horse);
 		var routine = Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft);
-		var feel = Say.Bold(word, Tight ? 15 : 16, ink).Wide();
+		var feel = Say.Bold(word, Tight ? 15 : 16, ink);
 		BoxContainer signs = Tight ? Lay.Column(1) : Lay.Row(4);
 		if (entry != null)
 			signs.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold(Tight ? $"R{entry.Number}" : $"Race {entry.Number}", 14, Skin.Paper), Tight ? 3 : 5, -2, Tight ? 3 : 5, -1)));
 		foreach (var _ in E.CardsOn(Horse.Id))
 			signs.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
 		var name = Say.Bold(Horse.Name, Tight ? 15 : 17);
-		foreach (var label in new[] { name, feel })
-			(label.ClipText, label.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
+		(name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
+		(feel.AutowrapMode, feel.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new Vector2(40, 0));
+		feel.AddThemeConstantOverride("line_spacing", -5);
 		var high = Tight ? 44 : 62;
 		var picture = HorsePicture.Of(Horse, Tight ? 44 : 74, high);
-		var side = (Tight ? Lay.Column(2, routine, signs) : Lay.Column(4, Lay.Row(4, routine, feel), signs)).Wide();
+		var side = (Tight ? Lay.Column(2, routine, signs) : Lay.Column(1, Lay.Row(5, routine, signs), feel)).Wide();
 		side.Alignment = BoxContainer.AlignmentMode.Center;
 		var column = Lay.Column(Tight ? 2 : 3, name, Lay.Row(Tight ? 5 : 8, picture, side));
 		if (Tight)

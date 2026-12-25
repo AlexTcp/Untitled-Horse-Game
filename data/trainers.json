@@ -32,7 +32,7 @@
     "likes": { "route": 2.2, "sprint": 0.4, "old": 1.8, "Stakes": 1.1 },
     "silks": { "pattern": "Braces", "main": "#7A1F2E", "second": "#CFC7B4", "sleeves": "Plain", "sleeveMain": "#CFC7B4", "sleeveSecond": "#7A1F2E", "cap": "Plain", "capMain": "#7A1F2E", "capSecond": "#CFC7B4" } },
 
-  { "id": "s1", "small": true, "trainer": "Dot Finnerty", "stable": "Three Bucket Barn", "horses": 6, "level": 51, "spread": 5, "rhythm": 2.8, "boldness": 0.6,
+  { "id": "s1", "small": true, "trainer": "Maeve Finnerty", "stable": "Three Bucket Barn", "horses": 6, "level": 51, "spread": 5, "rhythm": 2.8, "boldness": 0.6,
     "silks": { "pattern": "Spots", "main": "#F6B6C8", "second": "#5B2F82", "sleeves": "Plain", "sleeveMain": "#5B2F82", "capMain": "#F6B6C8" } },
   { "id": "s2", "small": true, "trainer": "Lyle Bascombe", "stable": "Bascombe & Daughters", "horses": 6, "level": 53, "spread": 6, "rhythm": 3.0, "boldness": 0.4,
     "silks": { "pattern": "Yoke", "main": "#C7D9A7", "second": "#254D32", "sleeves": "Plain", "sleeveMain": "#C7D9A7", "capMain": "#254D32" } },

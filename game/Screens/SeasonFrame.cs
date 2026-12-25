@@ -59,6 +59,7 @@ public partial class SeasonFrame : Control
 		AddChild(_bar = new Control().Place(0, 0, 1, 0, 0, 0, 0, 58));
 		AddChild(_sheets = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
 		AddChild(_toasts = new Toasts());
+		Resized += Room;
 		Turn();
 		if (Opening == "Horse")
 			OpenHorse(Focus > 0 ? Focus : Game.S.MyHorses.First().Id);
@@ -109,6 +110,7 @@ public partial class SeasonFrame : Control
 		{
 			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Game.Content.Meet(Game.S.Week).Id));
 			MoveChild(_barn, 0);
+			Room();
 		}
 		else if (_phase != Phase.Planning && _barn != null)
 		{
@@ -122,6 +124,9 @@ public partial class SeasonFrame : Control
 			_barn.Visible = _page.ShowsBarn;
 		GetViewport().Disable3D = !_page.ShowsBarn;
 	}
+
+	/// <summary>The barn's camera keeps the horse above the row of tiles, whatever the window and the size of the interface.</summary>
+	private void Room() => _barn?.Room(BarnPage.Free(GetViewportRect().Size.Y));
 
 	/// <summary>Goes and stands with a horse.</summary>
 	public void Visit(int horse)

@@ -186,9 +186,10 @@ public static class Reviews
 		{
 			var margin = result.Runners.Count > 1 ? result.Runners[1].Behind : 0;
 			var given = -review.Reasons.Where(r => r.Lengths < 0).Sum(r => r.Lengths);
-			if (worst is { Lengths: < -2.5 })
+			var gained = review.Reasons.Where(r => r.Lengths > 0).Sum(r => r.Lengths);
+			if (worst is { Lengths: < -2.5 } || given - gained > 3)
 				return worst == day ? "Not his best day, and still too good for them." : $"Won it the hard way: gave away {given:0} lengths and still got there first.";
-			return margin > 4 ? "Much the best today." : help != null ? $"A good win, and {Named(help)} did no harm." : "A good, honest win.";
+			return margin > 4 ? "Much the best today." : help != null && gained >= given ? $"A good win, and {Named(help)} did no harm." : "A good, honest win.";
 		}
 		if (worst != null && mine.Behind + worst.Lengths < 0.5 && worst.Lengths <= -1.5)
 			return $"Beaten {Units.Margin(mine.Behind)}. {worst.Cure}";

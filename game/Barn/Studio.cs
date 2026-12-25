@@ -61,7 +61,8 @@ public partial class Studio : Node
 	}
 
 	/// <summary>The picture, or null while it is not made yet.</summary>
-	public static Texture2D Of(Horse horse, Shot shot)
+	/// <param name="week">The week of the win to show, or 0 for the latest.</param>
+	public static Texture2D Of(Horse horse, Shot shot, int week = 0)
 	{
 		if (_it == null)
 			return null;
@@ -72,7 +73,7 @@ public partial class Studio : Node
 		{
 			// In the colours it won in: its present owner's, unless it has changed hands since.
 			silks = Game.S.Me.Silks;
-			var line = horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine);
+			var line = horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine && (week == 0 || l.Week == week));
 			number = line?.Post ?? 1;
 			track = Game.Content.Tracks.Find(t => t.Code == line?.Track)?.Name ?? "";
 		}
@@ -121,7 +122,7 @@ public partial class Studio : Node
 					// On the board behind, in the part the horse's head does not hide.
 					_sign = new Label3D
 					{
-						Font = Skin.DataBold, FontSize = 96, PixelSize = 0.0027f, OutlineSize = 0, LineSpacing = -20, Modulate = Skin.Green, HorizontalAlignment = HorizontalAlignment.Left, Position = new Vector3(-1.47f, 1.83f, -5.57f),
+						Font = Skin.DataBold, FontSize = 96, PixelSize = 0.0023f, OutlineSize = 0, LineSpacing = -20, Modulate = Skin.Green, HorizontalAlignment = HorizontalAlignment.Left, Position = new Vector3(-1.47f, 1.83f, -5.57f),
 					};
 					_circle.AddChild(_sign);
 				}

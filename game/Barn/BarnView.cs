@@ -5,11 +5,12 @@ using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
+using HorseGame.Ui;
 
 namespace HorseGame.Barn;
 
 /// <summary>A horse behind one of the doors.</summary>
-public readonly record struct Lodger(int Id, HorseLook Look, bool Resting);
+public readonly record struct Lodger(int Id, string Name, HorseLook Look, bool Resting);
 
 /// <summary>
 /// The shedrow on a working morning: one door for every stall, horses looking out over them, and a camera that walks
@@ -28,13 +29,13 @@ public partial class BarnView : Node3D
 	private Node3D _stalls;
 	private string _season = "";
 	private int _doors;
-	private float _at, _to;
+	private float _at, _to, _tilt;
 
 	/// <summary>Where the camera stands and looks, from the middle of the door it visits.</summary>
 	private Vector3 _eye = new(-2.4f, 1.75f, 2.85f), _look = new(0.763f, -0.142f, -0.638f);
 
 	/// <summary>Everyone in your barn today.</summary>
-	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Look, h.Off))];
+	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off))];
 
 	/// <param name="season">"spring", "summer" or "fall": the light of the morning.</param>
 	public static BarnView Of(List<Lodger> lodgers, int stalls, string season)
@@ -118,7 +119,14 @@ public partial class BarnView : Node3D
 	private void Aim()
 	{
 		var eye = new Vector3(_at, 0, 0) + _eye;
-		_camera.LookAtFromPosition(eye, eye + _look);
+		_camera.LookAtFromPosition(eye, eye + _look + new Vector3(0, _tilt, 0));
+	}
+
+	/// <summary>How much of the height the page leaves free above its row of horses. With less of it the camera looks lower, and the head stays in sight.</summary>
+	public void Room(float share)
+	{
+		_tilt = (share - 0.556f) * Mathf.DegToRad(_camera.Fov);
+		Aim();
 	}
 
 	// ---- The place ----
@@ -143,6 +151,8 @@ public partial class BarnView : Node3D
 			var stall = Place(_stalls, "barn_stall", x, 0, 0);
 			if (i >= _lodgers.Count)
 				((Node3D)stall.FindChild("DoorTop")).RotationDegrees = new Vector3(0, 171, 0); // nobody home
+			else
+				Engrave((Node3D)stall.FindChild("Plate"), _lodgers[i].Name);
 			Place(_stalls, "bucket", x + 1.62f, 0.02f, 0.34f, 40 * i);
 			if (i % 2 == 1)
 				Place(_stalls, "lantern", x + 0.642f, 1.903f, 3.0f, 90);
@@ -156,6 +166,20 @@ public partial class BarnView : Node3D
 		Place(_stalls, "barn_end", -0.5f * Step, 0, 0, mirror: true);
 		Place(_stalls, "saddle_rack", 2.6f * Step, 0, 3.6f, 158);
 		Place(_stalls, "wheelbarrow", 1.55f * Step, 0, 3.9f, -150);
+	}
+
+	/// <summary>The horse's name on the brass plate beside its door, on two lines when it is long.</summary>
+	private static void Engrave(Node3D plate, string name)
+	{
+		const int size = 96;
+		var gap = Enumerable.Range(0, name.Length).Where(i => name[i] == ' ').OrderBy(i => Mathf.Abs(i - name.Length / 2)).FirstOrDefault(-1);
+		if (gap > 0 && name.Length > 9)
+			name = $"{name[..gap]}\n{name[(gap + 1)..]}";
+		var box = Skin.Title.GetMultilineStringSize(name, HorizontalAlignment.Center, -1, size);
+		plate.AddChild(new Label3D
+		{
+			Text = name, Font = Skin.Title, FontSize = size, OutlineSize = 0, LineSpacing = -22, Modulate = Skin.Ink, Position = new Vector3(0, 0.004f, 0.014f), PixelSize = Mathf.Min(0.52f / box.X, 0.225f / box.Y),
+		});
 	}
 
 	private void Grounds()

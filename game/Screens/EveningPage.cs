@@ -30,11 +30,11 @@ public partial class EveningPage : Page
 		foreach (var horse in S.Horses.Where(h => h.LastRace is { } l && l.Week == S.Week && l.StableWas == SeasonState.Mine && l.Finish > 1))
 		{
 			var line = horse.LastRace;
-			var row = Lay.Row(12, HorsePicture.Of(horse, 84, 62), Lay.Column(-2, Say.Bold($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)} of {line.Field}", 19), Say.Data($"{line.Class}, {Units.ShortDistance(line.Furlongs)}, beaten {Units.Margin(line.Behind)}. Figure {line.Figure}{(line.Earned > 0 ? $", {Words.Money(line.Earned)}" : "")}", 16, Skin.InkSoft), Say.Quote(Sentence(line.Note), 16)).Wide());
+			var row = Lay.Row(12, HorsePicture.Of(horse, 84, 62), Lay.Column(-2, Say.Bold($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)} of {line.Field}", 19), Say.Data($"{(line.Stakes && line.RaceName != "" ? line.RaceName : line.Class)}, {Units.ShortDistance(line.Furlongs)}, beaten {Units.Margin(line.Behind)}. Figure {line.Figure}{(line.Earned > 0 ? $", {Words.Money(line.Earned)}" : "")}", 16, Skin.InkSoft), Say.Quote(Sentence(line.Note), 16)).Wide());
 			column.AddChild(row);
 		}
 		if (S.Results.All(r => r.Week != S.Week || !r.Mine))
-			column.AddChild(Lay.Row(14, Engraving.Of("stall", 116, Skin.Walnut), Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18).Wide()));
+			column.AddChild(Lay.Row(14, Engraving.Of("graze", 116, Skin.Walnut), Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18).Wide()));
 		var news = S.News.Where(n => n.Week == S.Week && n.Kind is not "win").Reverse().ToList();
 		if (news.Count > 0)
 		{
@@ -58,13 +58,13 @@ public partial class EveningPage : Page
 		if (picture.Cup)
 		{
 			// What the whole season was for.
-			var cup = Lay.Column(4, Lay.Row(10, Lay.Push(), Icons.Icon("cup", 30, Skin.Brass), Say.Title($"{picture.Name} wins the Cup!", 30, Skin.Burgundy), Lay.Push()), HorsePicture.Of(horse, 560, 300, Barn.Shot.Win),
+			var cup = Lay.Column(4, Lay.Row(10, Lay.Push(), Icons.Icon("cup", 30, Skin.Brass), Say.Title($"{picture.Name} wins the Cup!", 30, Skin.Burgundy), Lay.Push()), HorsePicture.Of(horse, 560, 300, Barn.Shot.Win, picture.Week),
 				Say.Data(lines[0], 18, Skin.Ink, HorizontalAlignment.Center), Say.Data(lines[1], 17, Skin.InkSoft, HorizontalAlignment.Center));
 			return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.5f), 4, Skin.Brass, 3, 14), cup);
 		}
 		var text = Lay.Column(0, Say.Title($"{picture.Name} wins!", 24, Skin.Burgundy), Say.Data(lines[0], 17), Say.Data(lines[1], 17, Skin.InkSoft)).Wide();
 		text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.65f), 4, Skin.Brass, 2, 10), Lay.Row(14, HorsePicture.Of(horse, 170, 120, Barn.Shot.Win), text));
+		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.65f), 4, Skin.Brass, 2, 10), Lay.Row(14, HorsePicture.Of(horse, 170, 120, Barn.Shot.Win, picture.Week), text));
 	}
 
 	private Control Desk()
