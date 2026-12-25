@@ -36,7 +36,7 @@ public partial class SalesPage : Page
 		foreach (var horse in S.MyHorses.OrderByDescending(Figures.Value))
 			own.AddChild(Own(horse));
 		var side = Lay.Column(8, Say.Title("Your own", 24), Sheet.Rule(),
-			Say.Para($"{Words.Count(S.Stalls - S.MyHorses.Count(), "stall")} empty. {Words.Money(S.Money)} in the account. A private sale brings a little less than a horse is worth, but it is quick.", 16, Skin.InkSoft),
+			Say.Para($"{(E.HasStall ? $"{Words.Count(S.Stalls - S.MyHorses.Count(), "stall")} empty" : "No stall is empty")}. {Words.Money(S.Money)} in the account. A private sale brings a little less than a horse is worth, but it is quick.", 16, Skin.InkSoft),
 			Sheet.Hair(), Lay.Scroll(Lay.Pad(own, 0, 0, 8, 0)).Tall(),
 			Say.Quote("Claiming is the other way to buy: every runner in a claiming race is for sale. Look under The field in the condition book.", 15));
 		AddChild(Sheet.Of(side, 20).Place(1, 0, 1, 1, -390, 14, -14, -14));

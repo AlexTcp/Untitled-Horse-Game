@@ -4,6 +4,7 @@ using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
+using HorseGame.Ui;
 
 namespace HorseGame.Barn;
 
@@ -26,12 +27,13 @@ public partial class Studio : Node
 	private static Studio _it;
 
 	private readonly Dictionary<string, ImageTexture> _done = [];
-	private readonly Queue<(string Key, HorseLook Look, Silks Silks, int Number, bool Blinkers, Shot Shot)> _waiting = [];
+	private readonly Queue<(string Key, HorseLook Look, Silks Silks, int Number, string Track, bool Blinkers, Shot Shot)> _waiting = [];
 	private readonly HashSet<string> _asked = [];
 	private SubViewport _port;
 	private Camera3D _camera;
 	private DirectionalLight3D _sun;
 	private Node3D _circle;
+	private Label3D _sign;
 	private bool _busy;
 
 	public override void _Ready()
@@ -64,18 +66,21 @@ public partial class Studio : Node
 		if (_it == null)
 			return null;
 		var number = 0;
+		var track = "";
 		Silks silks = null;
 		if (shot == Shot.Win)
 		{
 			// In the colours it won in: its present owner's, unless it has changed hands since.
 			silks = Game.S.Me.Silks;
-			number = horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine)?.Post ?? 1;
+			var line = horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine);
+			number = line?.Post ?? 1;
+			track = Game.Content.Tracks.Find(t => t.Code == line?.Track)?.Name ?? "";
 		}
-		var key = $"{Game.S.Seed}:{horse.Id}:{horse.Blinkers}:{number}:{shot}";
+		var key = $"{Game.S.Seed}:{horse.Id}:{horse.Blinkers}:{number}:{track}:{shot}";
 		if (_it._done.TryGetValue(key, out var picture))
 			return picture;
 		if (_it._asked.Add(key))
-			_it._waiting.Enqueue((key, horse.Look, silks, number, horse.Blinkers, shot));
+			_it._waiting.Enqueue((key, horse.Look, silks, number, track, horse.Blinkers, shot));
 		return null;
 	}
 
@@ -88,7 +93,7 @@ public partial class Studio : Node
 	private async void Take()
 	{
 		_busy = true;
-		var (key, look, silks, number, blinkers, shot) = _waiting.Dequeue();
+		var (key, look, silks, number, track, blinkers, shot) = _waiting.Dequeue();
 		var figure = HorseFigure.Create(look);
 		_port.AddChild(figure);
 		_port.Size = shot == Shot.Head ? new Vector2I(420, 320) : new Vector2I(840, 560);
@@ -113,7 +118,14 @@ public partial class Studio : Node
 					_circle.Position = new Vector3(-2.6f, 0, 0);
 					_circle.RotationDegrees = new Vector3(0, 90, 0);
 					_port.AddChild(_circle);
+					// On the board behind, in the part the horse's head does not hide.
+					_sign = new Label3D
+					{
+						Font = Skin.DataBold, FontSize = 96, PixelSize = 0.0027f, OutlineSize = 0, LineSpacing = -20, Modulate = Skin.Green, HorizontalAlignment = HorizontalAlignment.Left, Position = new Vector3(-1.47f, 1.83f, -5.57f),
+					};
+					_circle.AddChild(_sign);
 				}
+				_sign.Text = track.ToUpperInvariant().Replace(' ', '\n');
 				figure.Tack(number, blinkers);
 				figure.Ride(silks);
 				figure.Play(Gait.Alert, 0);

@@ -107,7 +107,7 @@ public partial class NewSeasonScreen : Control
 		var form = Lay.Column(8, Say.Title("Your entry", 28), Sheet.Rule(),
 			Line("Stable", stable), Line("Trainer", trainer), Line("Class", Lay.Column(2, classes, Say.Para(Classes[_class - 1], 15, Skin.InkSoft)).Wide()), Line("Season number", seed).Hint("The same number brings the same horses, races and weather. Good for comparing notes with a friend."),
 			Sheet.Hair(), Say.Head("Your colours"), Colours());
-		var slot = _slot > 0 ? $"Kept in place {_slot} of {SaveFiles.Slots}" : "All three places are taken: the oldest season will be replaced";
+		var slot = _slot > 0 ? $"Saved as season {_slot} of {SaveFiles.Slots}" : "All three places are taken: the oldest season will be replaced";
 		var start = Buttons.Primary("Open the barn", Start, "stall", sound: "call_to_post");
 		start.AddThemeFontSizeOverride("font_size", 26);
 		start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -170,7 +170,7 @@ public partial class NewSeasonScreen : Control
 		Dye("Second", () => _silks.Second, c => (_silks.Second, _silks.SleeveSecond) = (c, c));
 		Pattern("Sleeves", () => _silks.Sleeves, p => _silks.Sleeves = p);
 		Pattern("Cap", () => _silks.Cap, p => _silks.Cap = p);
-		Dye("Cap", () => _silks.CapMain, c => _silks.CapMain = c);
+		Dye("Cap colour", () => _silks.CapMain, c => _silks.CapMain = c);
 		Dye("Trim", () => _silks.CapSecond, c => _silks.CapSecond = c);
 		return Lay.Row(12, badge.Top(), rows.Wide());
 	}

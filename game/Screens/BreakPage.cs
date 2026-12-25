@@ -44,7 +44,7 @@ public partial class BreakPage : Page
 	private Control Work()
 	{
 		var column = Lay.Column(12);
-		column.AddChild(Lay.Row(8, Say.Title("Looking for work", 26), Lay.Push(), Say.Data($"{S.Staff.Count} of {SeasonEngine.MostStaff} on the payroll", 17, Skin.InkSoft)));
+		column.AddChild(Lay.Row(8, Say.Title("Looking for work", 26), Lay.Push(), Say.Data($"The first week is paid in advance. {S.Staff.Count} of {SeasonEngine.MostStaff} on the payroll.", 17, Skin.InkSoft)));
 		var people = Lay.Row(12);
 		foreach (var person in S.Applicants)
 			people.AddChild(Applicant(person));
@@ -67,7 +67,7 @@ public partial class BreakPage : Page
 	{
 		var def = Game.Content.StaffMember(person.Def);
 		var hire = Buttons.Primary("Hire", () => Frame.Do(E.Hire(person.Def), "stamp")).Unless(S.Staff.Count >= SeasonEngine.MostStaff ? $"There is room for {SeasonEngine.MostStaff}. Let somebody go first" : E.CannotPay(def.Wage) ? "The first week is paid in advance, and there is not enough money" : null);
-		var text = Lay.Column(2, Say.Para(person.Name, 16, Skin.InkSoft, Skin.Data), Say.Bold($"{Words.Money(def.Wage)} a week, the first in advance", 16, Skin.InkSoft), Say.Para(def.Text, 15).Tall(), hire).Wide();
+		var text = Lay.Column(2, Say.Para(person.Name, 16, Skin.InkSoft, Skin.Data), Say.Bold($"{Words.Money(def.Wage)} a week", 16, Skin.InkSoft), Say.Para(def.Text, 15).Tall(), hire).Wide();
 		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 5, Skin.PaperEdge, 1, 10), Lay.Column(4, Say.Bold(def.Role, 19, Skin.Burgundy), Lay.Row(10, text, CardView.Of(Game.Content.Card(def.Card), null, Lay.Narrow(this) ? 0.68f : 0.82f)))).Wide().Hint(def.About);
 	}
 

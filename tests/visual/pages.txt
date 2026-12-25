@@ -25,7 +25,7 @@ shot deck
 eval get_node("/root/Main").Stage("demo=Horse seed=5 week=6")
 wait 40
 shot horse
-eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 phase=RaceDay")
+eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 until=runner")
 wait 40
 shot race_day
 eval get_node("/root/Main").Stage("demo=Evening seed=5 week=6 phase=Evening")
@@ -37,7 +37,7 @@ shot between_meets
 eval get_node("/root/Main").Stage("demo=End seed=5 week=24 phase=Over")
 wait 40
 shot end
-eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 phase=RaceDay")
+eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 until=runner")
 wait 20
 click text=To the gate
 wait 200

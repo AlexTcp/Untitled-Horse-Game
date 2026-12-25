@@ -12,7 +12,7 @@ namespace HorseGame.Dev;
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
-/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or full, cheap, winner, cup) the bot plays on, into
+/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment.
 /// </summary>
 public static class Demo
@@ -53,6 +53,8 @@ public static class Demo
 		var s = Game.S;
 		if (moment == "cup")
 			return s.Phase == Phase.Evening && Game.Engine.Outcomes.Values.Any(o => o.Race.Cup && s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine);
+		if (moment == "runner")
+			return s.Phase == Phase.RaceDay && s.ThisWeek.Any(r => r.Entries.Any(e => s.Horse(e.Horse).Stable == SeasonState.Mine));
 		// A letter lies on top of everything else.
 		if (s.Phase != Phase.Planning || s.Event is { Choice: < 0 } != (moment == "letter"))
 			return false;
