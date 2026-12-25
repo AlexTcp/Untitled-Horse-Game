@@ -5,7 +5,9 @@ them this week; the condition book is where they can run; and on Saturday you wa
 
 This branch, `horse-game-reimagined`, is a new game made from scratch. `main` holds the earlier prototype.
 
-![The barn](docs/pictures/barn.png)
+![The barn on a Monday morning](docs/pictures/barn.jpg)
+
+![The final furlong of an allowance race](docs/pictures/race.jpg)
 
 ## Play
 
@@ -53,6 +55,7 @@ godot --path . -- demo=Between_Meets seed=5 week=8 phase=Break
 bash build.sh test                      # compile, core tests, and a headless walk through a whole season on screen
 bash build.sh lab distance              # one experiment with the race simulation
 bash build.sh lab plans --seeds 20      # season bots with different plans, compared
+godot-shot --path . --steps tests/visual/pages.txt --sheet      # every page once (moments.txt: rarer ones)
 ```
 
 Models, sounds and music are made for this game by the scripts in `tools/`. Fonts are under the SIL Open Font License

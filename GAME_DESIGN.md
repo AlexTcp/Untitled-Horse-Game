@@ -54,7 +54,8 @@ and race cards every seed, five class levels of difficulty, and seeds you can sh
 2. **Mornings.** Set each horse's daily routine and play training cards on horses.
 3. **Entries.** Read the condition book. Enter horses in this week's races, book riders, place claims.
 4. **Race day.** For each of your races: read the program, give the jockey instructions, watch, read the chart.
-5. **Saturday night.** Purses, claims and what the crew learned: pick one of three cards (or decline).
+5. **Saturday night.** Purses, claims, how every horse came out of the week and what the next book holds for those who are
+   ready. The crew has learned something: pick one of three cards (or decline).
 
 Steps 2 and 3 can be done in any order. A card is a morning's work and happens at once; entries, riders and instructions
 can be changed until the race is run.
@@ -101,6 +102,11 @@ energy the way horses do. The game shows it as a trip curve ("best at 6 to 7 fur
 | **Edge** | Up quickly with fast work, fades by about a fifth each week | Break, top speed, finish. This is the timing game |
 | **Vet's flag** | Sound / Watch / Off for some weeks | A horse that is not right cannot be entered. The vet decides, not you, and looks again on Saturday morning: a horse too tired to race (freshness below 35) is scratched |
 
+**Every race stays in the legs for weeks**, a quarter less each week, and as long as it is there rest and care do less:
+about a quarter less after one race, about half as much for a horse that runs every other week. One quick return can be good
+business. A third in a row is not, and only weeks without a race put it right. The rule is there because the season's bots
+found that running every horse as often as the vet allowed was the best plan of all (`docs/VALIDATION.md`).
+
 There are no breakdowns and no deaths. A setback costs weeks. The numbers are built so that a rested, happy horse is a
 faster one, and running a tired horse is a bad bet as well as poor horsemanship.
 
@@ -124,11 +130,11 @@ after races ("he never handled the kickback").
 
 | Family | For | Examples |
 |---|---|---|
-| **Gallop** (green) | Fitness and Stamina | Steady Gallop, Two-Minute Lick, Long Gallop, First Set |
-| **Work** (burgundy) | Edge, Speed, Turn of Foot, a good look at the horse | Breeze Four, Bullet Work, Blowout, Strong Gallop-Out |
-| **School** (navy) | Gate, Racing Sense, nerves, trying new things | Gate Schooling, Sit Behind Horses, Over the Dogs, Paddock Schooling |
+| **Gallop** (green) | Fitness and Stamina | Steady Gallop, Two-Minute Lick, Long Gallop, Gallop on the Grass |
+| **Work** (burgundy) | Edge, Speed, Turn of Foot, a good look at the horse | Breeze Four, Bullet Work, Blowout, Over the Dogs, Sit and Sprint |
+| **School** (navy) | Gate, Racing Sense, nerves | Gate Schooling, Sit Behind Horses, Baby School, Paddock Schooling |
 | **Care** (brass) | Freshness and soundness | Hand-Graze, Ice and Bandages, Swim, Turnout |
-| **Office** (plum) | Information, races, horses, planning | Clocker's Notebook, Point for a Race, A Word with the Secretary |
+| **Office** (plum) | Information, races, horses, planning | Clocker's Notebook, Point for a Race, Walk the Course, A Word with the Secretary |
 
 The interesting decisions:
 
@@ -255,7 +261,7 @@ sensibly should roughly break even; judgement is the profit. There is no betting
 | **One Good Horse** | One outstanding three-year-old and one stablemate, little cash | Protect and place a star |
 | **The Claiming Outfit** | Six modest veterans, cash, claiming cards | Volume, placement, dealing |
 | **The Nursery** | Five unraced youngsters, schooling cards | Patience; bloom in the fall |
-| **The Grass Yard** | Four with turf pedigrees, route cards | Survive spring, own the summer |
+| **The Grass Yard** | Four with turf pedigrees, turf cards, gallops that take less out of a horse | Survive spring, own the summer |
 | **The Speed Shop** | Four quick ones, gate and work cards | Sprints and front-running |
 
 All six are open from the start. Class levels 1 to 5 raise the standard of the rivals, how often they claim and the stall thresholds.
@@ -278,6 +284,9 @@ who is where. A race is saved the moment it has been run, before it is shown, so
 
 **Sound.** Hoofbeats that follow the field, the gate, a crowd that rises in the stretch, morning birds in the barn. All of
 it made for this project.
+
+**Letters.** On some Mondays a letter waits with a decision that no card covers. It can be laid aside to look at the
+horses first; the week only waits for the answer.
 
 **Keepsakes.** Each win saves a win picture to the horse's page. The season's last pages use them.
 
