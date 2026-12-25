@@ -167,9 +167,11 @@ public static class ReviewTests
 	{
 		var engine = Shared.FirstMorning(5);
 		engine.KeepsMorning = true;
-		new SeasonBot(engine, Shared.Plan("careful"), 5).PlanWeek();
-		engine.GoRacing();
-		var race = engine.S.ThisWeek.First(r => r.Entries.Exists(e => engine.S.Horse(e.Horse).Stable == SeasonState.Mine));
+		var bot = new SeasonBot(engine, Shared.Plan("careful"), 5);
+		bool Ours(RaceCard race) => race.Entries.Exists(e => engine.S.Horse(e.Horse).Stable == SeasonState.Mine);
+		while (engine.S.Phase != Phase.RaceDay || !engine.S.ThisWeek.Any(Ours))
+			bot.Step();
+		var race = engine.S.ThisWeek.First(Ours);
 		var horse = race.Entries.First(e => engine.S.Horse(e.Horse).Stable == SeasonState.Mine).Horse;
 		engine.SetTactics(horse, new Tactics { Position = PositionCall.Lead });
 		var seen = engine.Run(race.Id);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 
 namespace HorseGame.Tests;
@@ -98,6 +99,45 @@ public static class PlaythroughTests
 		var (careful, none, careless) = (Points("careful"), Points("nocards"), Points("careless"));
 		Check.That(careful > none * 1.15, $"training pays: {careful:0} points with cards, {none:0} without");
 		Check.That(none > careless * 1.3, $"so does thinking: {none:0} against {careless:0} played at random");
+	}
+
+	/// <summary>
+	/// The others can be known: a horse runs its next race the way it ran the last ones, and a trainer's runners show the
+	/// taste the game describes. `lab character` prints all of it.
+	/// </summary>
+	[Test]
+	public static void RivalsRunInCharacter()
+	{
+		var seasons = new SeasonState[3];
+		Parallel.For(0, seasons.Length, i => seasons[i] = SeasonBot.Play(Shared.Content, Shared.Plan("careful"), (ulong)(501 + i)).S);
+		var runs = (from s in seasons from h in s.Horses where h.Stable != SeasonState.Mine from l in h.Lines where l.Field >= 5 && l.StableWas != SeasonState.Mine
+			select (Horse: h, Line: l, Barn: s.Stables[l.StableWas].Def, Early: (l.Places[0] - 1.0) / (l.Field - 1))).ToList();
+
+		double Ahead(RunStyle style) => runs.Where(r => Form.StyleOf(r.Horse.Early) == style).Average(r => r.Early);
+		Check.That(Ahead(RunStyle.FrontRunner) < 0.25 && Ahead(RunStyle.Closer) > 0.65, $"at the first call front-runners have {Ahead(RunStyle.FrontRunner):0%} of the field in front of them, closers {Ahead(RunStyle.Closer):0%}");
+		var pairs = runs.GroupBy(r => r.Horse).Where(g => g.Count() >= 4).Select(g => (Odd: g.Where((_, i) => i % 2 == 1).ToList(), Even: g.Where((_, i) => i % 2 == 0).ToList())).ToList();
+		var place = Correlation(pairs.Select(p => (p.Odd.Average(r => r.Early), p.Even.Average(r => r.Early))).ToList());
+		var figure = Correlation(pairs.Select(p => (p.Odd.Average(r => r.Line.Figure), p.Even.Average(r => r.Line.Figure))).ToList());
+		Check.That(place > 0.6 && figure > 0.8, $"the same horse's odd and even starts agree: {place:0.00} in early position, {figure:0.00} in figures");
+
+		void Taste(string trainer, string what, double more, Func<(Horse Horse, RaceLine Line, string Barn, double Early), bool> kind)
+		{
+			var (theirs, all) = (runs.Where(r => r.Barn == trainer).Select(kind).Share(), runs.Select(kind).Share());
+			Check.That(theirs > all * more, $"{Shared.Content.Trainers.Find(t => t.Id == trainer).Trainer}: {theirs:0%} {what}, everybody {all:0%}");
+		}
+		Taste("treadaway", "for a tag", 1.35, r => r.Line.Tag > 0);
+		Taste("solvang", "on turf", 1.35, r => r.Line.Surface == Surface.Turf);
+		Taste("okafor", "in stakes", 1.6, r => r.Line.Stakes);
+		Taste("tarrant", "in sprints", 1.3, r => r.Line.Furlongs < 8);
+		Taste("tarrant", "in the first third early", 1.4, r => r.Early < 0.34);
+		Taste("whitlock", "with horses of five and up", 1.1, r => r.Horse.Age >= 5);
+		Taste("villasenor", "with two- and three-year-olds", 1.05, r => r.Horse.Age <= 3);
+	}
+
+	private static double Correlation(List<(double X, double Y)> list)
+	{
+		var (mx, my) = (list.Average(p => p.X), list.Average(p => p.Y));
+		return list.Sum(p => (p.X - mx) * (p.Y - my)) / Math.Sqrt(list.Sum(p => (p.X - mx) * (p.X - mx)) * list.Sum(p => (p.Y - my) * (p.Y - my)));
 	}
 
 	/// <summary>What the barn believes about its horses gets closer to the truth, and says honestly how unsure it is.</summary>

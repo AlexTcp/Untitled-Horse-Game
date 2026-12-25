@@ -160,6 +160,19 @@ public static class SeasonLab
 	}
 
 	/// <summary>Where a season's time goes, step by step, once everything is warm.</summary>
+	/// <summary>How long the player waits for a new season, in processor time, which a busy machine does not stretch.</summary>
+	public static void Opening(Options options)
+	{
+		foreach (var barn in Content.Barns)
+		{
+			var process = Process.GetCurrentProcess();
+			var (before, clock) = (process.TotalProcessorTime, Stopwatch.StartNew());
+			var engine = SeasonEngine.Start(Content, new SeasonOptions { Seed = (ulong)options.Whole("seed", 5), Barn = barn.Id });
+			process.Refresh();
+			Console.WriteLine($"{barn.Id,-10} {(process.TotalProcessorTime - before).TotalMilliseconds,6:0} ms of processor time, {clock.Elapsed.TotalMilliseconds,6:0} ms on the clock, {engine.S.Horses.Count} horses, {engine.S.Horses.Sum(h => h.Lines.Count)} past races");
+		}
+	}
+
 	public static void Cost(Options options)
 	{
 		var plan = BotPlan.All[0];

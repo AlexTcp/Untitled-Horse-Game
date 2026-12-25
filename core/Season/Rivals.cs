@@ -44,7 +44,7 @@ public static class Rivals
 			Condition.Apply(horse, Condition.For(horse, change, content));
 			if (horse.Routine == Routine.Gallops)
 			{
-				var young = horse.Age <= 3 ? 1 + 0.15 * ((def?.Likes.GetValueOrDefault("young", 1) ?? 1) - 1) : 1;
+				var young = horse.Age <= 3 ? 1 + 0.4 * ((def?.Likes.GetValueOrDefault("young", 1) ?? 1) - 1) : 1;
 				Development.Train(horse, rng.Pick([Attr.Speed, Attr.Stamina, Attr.Foot, Attr.Gate, Attr.Sense]), 0.9, young);
 				Development.Train(horse, horse.Now[0] >= horse.Now[2] ? Attr.Speed : Attr.Stamina, 0.5, young);
 				if (rng.Chance(Condition.Risk(horse, 0.8, content)))
@@ -204,13 +204,15 @@ public static class Rivals
 	{
 		if (def?.Riding == "send" && horse.Early < 0.4)
 			return new Tactics { Position = PositionCall.Lead };
-		if (def?.Riding == "patient" && horse.Early > 0.3)
-			return new Tactics { Move = MoveCall.Wait, Path = PathCall.SaveGround };
 		if (horse.Lines.Count < 3)
 			return new Tactics();
 		var room = horse.Quirks.Contains("claustrophobic") || race.Surface == Surface.Dirt && horse.Quirks.Contains("kickback");
 		var run = Physiology.RunLength(Physiology.Sharpness(horse[Attr.Foot], horse[Attr.Speed], horse[Attr.Stamina])) * (horse.Quirks.Contains("hangs") ? Preparation.StopsEarly : 1);
-		return new Tactics { Move = Tactics.MoveFor(run), Path = room ? PathCall.StayClear : PathCall.JockeysCall };
+		var move = Tactics.MoveFor(run);
+		// The patient ones never go early, and come through on the inside with whatever has not run yet.
+		if (def?.Riding == "patient" && horse.Early > 0.3 && !room)
+			return new Tactics { Move = move == MoveCall.Early ? MoveCall.OnTheTurn : move, Path = PathCall.SaveGround };
+		return new Tactics { Move = move, Path = room ? PathCall.StayClear : PathCall.JockeysCall };
 	}
 
 	/// <summary>Gives every rival runner a jockey: the stable's first call if free, otherwise whoever is left and best.</summary>

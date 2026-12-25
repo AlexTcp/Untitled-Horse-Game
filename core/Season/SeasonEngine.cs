@@ -119,7 +119,7 @@ public sealed partial class SeasonEngine
 	{
 		var young = def?.Likes.GetValueOrDefault("young", 1) ?? 1;
 		var old = def?.Likes.GetValueOrDefault("old", 1) ?? 1;
-		return rng.Pick<(int Age, double Weight)>([(2, 21 * young), (3, 34 * Math.Sqrt(young)), (4, 25), (5, 15 * old), (6, 8 * old), (7, 4 * old)], a => a.Weight).Age;
+		return rng.Pick<(int Age, double Weight)>([(2, 21 * young / (old * old)), (3, 34 * Math.Sqrt(young) / old), (4, 25 / Math.Sqrt(young)), (5, 15 * old / young), (6, 8 * old / young), (7, 4 * old / young)], a => a.Weight).Age;
 	}
 
 	private Horse AddRival(Rng rng, int stable, double level, bool star, int age = 0, Sex? sex = null)
@@ -132,7 +132,7 @@ public sealed partial class SeasonEngine
 		var order = new HorseOrder
 		{
 			Age = age > 0 ? age : DrawAge(rng, def), Level = level, Tilt = tilt, Week = Math.Max(1, S.Week), Star = star, Sex = sex,
-			Surface = likes.GetValueOrDefault("Turf", 1) > 1.4 && rng.Chance(0.62) ? Racing.Surface.Turf : likes.GetValueOrDefault("Synthetic", 1) > 1.4 && rng.Chance(0.5) ? Racing.Surface.Synthetic : null,
+			Surface = likes.GetValueOrDefault("Turf", 1) > 1.4 && rng.Chance(0.62) ? Racing.Surface.Turf : likes.GetValueOrDefault("Synthetic", 1) > 1.4 && rng.Chance(0.75) ? Racing.Surface.Synthetic : null,
 			Front = likes.GetValueOrDefault("speed", 1) > 1.3 && rng.Chance(0.6),
 		};
 		var horse = _maker.Make(rng, order);
