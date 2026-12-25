@@ -116,6 +116,7 @@ public static class SeasonLab
 			Rhythm = options.Whole("rhythm", plan.Rhythm), Horses = options.Whole("horses", plan.Horses), Reserve = options.Whole("reserve", plan.Reserve),
 			Buys = options.Number("buys", plan.Buys), Claims = options.Number("claims", plan.Claims), Fresh = options.Number("fresh", plan.Fresh),
 		};
+		Condition.RaceCost = options.Number("racecost", Condition.RaceCost);
 		foreach (var def in Content.Barns)
 		{
 			def.Money = options.Whole("money", def.Money);

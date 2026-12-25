@@ -287,6 +287,7 @@ public sealed partial class SeasonEngine
 		var taken = (20 + race.Furlongs * 1.6) * hard * (runner.Position <= 2 && runner.Behind < 1 ? 1.08 : 1);
 		var riskBefore = Condition.Risk(horse, 1.25, Content) * (horse.Stable == SeasonState.Mine ? Math.Max(0.1, 1 + Perk("risk")) : 1);
 		Condition.Apply(horse, Condition.For(horse, new Condition.Change(5, -taken, 8), Content));
+		horse.Raced++;
 		Development.Learn(horse, starts);
 		horse.Riders[entry.Jockey] = horse.Riders.GetValueOrDefault(entry.Jockey) + 1;
 		horse.NextRace.Clear();

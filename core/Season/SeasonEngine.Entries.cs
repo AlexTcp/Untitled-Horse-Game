@@ -322,7 +322,7 @@ public sealed partial class SeasonEngine
 			return "Already looked over";
 		if (S.Money < VetCheck)
 			return "Not enough money";
-		Pay("Horses bought", -VetCheck);
+		Pay("Vet's opinions", -VetCheck);
 		sale.Checked = true;
 		var horse = S.Horse(horseId);
 		var rng = Stream($"inspect:{S.Week}:{horseId}");

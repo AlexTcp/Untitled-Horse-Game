@@ -54,6 +54,10 @@ public static class Words
 	/// <summary>Jockey's name with the allowance, as programs print it: "Pip Larkin (−7)".</summary>
 	public static string Rider(JockeyDef jockey) => jockey.Allowance > 0 ? $"{jockey.Name} (−{jockey.Allowance})" : jockey.Name;
 
+	/// <summary>What the races of the last weeks do to its recovery, or nothing when that hardly matters.</summary>
+	public static string Raced(Horse horse, int week) => Condition.Comeback(horse) is < 0.9 and var back
+		? $"{Count(horse.Lines.Count(l => l.Week >= week - 6), "race")} in six weeks: for now rest and care help {(back > 0.75 ? "a little less than usual" : back > 0.5 ? "only two thirds as much" : "less than half as much")}." : "";
+
 	/// <summary>A habit the barn knows about, and how much of it schooling has taken away.</summary>
 	public static string Habit(Horse horse, QuirkDef quirk) => $"{Effects.Speak(horse, quirk.Name)}: {Effects.Speak(horse, quirk.Text)}" + horse.Taught.GetValueOrDefault(quirk.Id) switch
 	{

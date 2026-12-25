@@ -43,6 +43,7 @@ public sealed partial class SeasonEngine
 				if (RunAway(horse, race, course, harder, rng) is { } line)
 				{
 					horse.Lines.Add(line);
+					horse.Raced += Math.Pow(Condition.RacedKept, S.Week - line.Week);
 					TakeOut(horse.Before, line);
 					break;
 				}

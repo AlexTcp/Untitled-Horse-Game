@@ -56,7 +56,7 @@ public sealed record BotPlan
 		new() { Name = "careful" },
 		new() { Name = "star", Barn = "star", Buys = 0.15, Claims = 0, Horses = 4, Fresh = 70, Rhythm = 3, Likes = { ["Stakes"] = 1.5 }, Themes = ["star", "care"], Staff = ["vet_tech", "head_groom", "jockey_agent", "clocker"] },
 		new() { Name = "claiming", Barn = "claiming", Buys = 0.4, Claims = 1, Horses = 9, Reserve = 15000, Likes = { ["Claiming"] = 1.3 }, Themes = ["claiming", "big"], Staff = ["assistant", "agent", "nutritionist", "exercise_rider"] },
-		new() { Name = "young", Barn = "nursery", Buys = 0.5, Claims = 0, Horses = 8, Rhythm = 3, Likes = { ["young"] = 1.6 }, Themes = ["young", "care"], Staff = ["colt_breaker", "assistant", "head_groom", "gate_man"] },
+		new() { Name = "young", Barn = "nursery", Buys = 0.5, Claims = 0, Horses = 8, Likes = { ["young"] = 1.6 }, Themes = ["young", "care"], Staff = ["colt_breaker", "assistant", "head_groom", "gate_man"] },
 		new() { Name = "turf", Barn = "grass", Buys = 0.5, Claims = 0.2, Horses = 7, Likes = { ["Turf"] = 1.6, ["route"] = 1.2 }, Themes = ["turf", "route"], Staff = ["turf_rider", "exercise_rider", "assistant", "jockey_agent"] },
 		new() { Name = "sprint", Barn = "speed", Buys = 0.5, Claims = 0.3, Horses = 7, Likes = { ["sprint"] = 1.5 }, Themes = ["sprint"], Staff = ["gate_man", "farrier", "assistant", "vet_tech"] },
 		new() { Name = "routes", Barn = "homebred", Buys = 0.5, Claims = 0.2, Horses = 7, Likes = { ["route"] = 1.6 }, Themes = ["route"], Staff = ["exercise_rider", "assistant", "nutritionist", "jockey_agent"] },
@@ -174,12 +174,13 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 
 	private double Like(string what) => plan.Likes.GetValueOrDefault(what, 1);
 
-	private double Want(Horse horse, RaceCard race)
+	/// <param name="form">Points the horse is above or below its usual condition on the day.</param>
+	private double Want(Horse horse, RaceCard race, double form = 0)
 	{
 		var forTag = Conditions.NeedsTag(horse, race);
 		if (Conditions.Bar(horse, race, forTag) != null)
 			return 0;
-		var margin = Advice.Margin(horse, race);
+		var margin = Advice.Margin(horse, race) + form;
 		if (margin < -10)
 			return 0;
 		var win = Form.WinChance(margin + 4, 8);
@@ -209,7 +210,8 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 			var outlook = _e.Look(horse, Routine.Easy);
 			if (outlook.Freshness < plan.Fresh || outlook.Fitness < 54 && !plan.Overwork)
 				continue;
-			var best = S.ThisWeek.Where(r => _e.WhyNotEnter(horse, r) == null).Select(r => (Race: r, Worth: Want(horse, r))).OrderByDescending(x => x.Worth).FirstOrDefault();
+			var form = plan.Overwork ? 0 : Advice.Readiness(outlook) - Advice.Usual;
+			var best = S.ThisWeek.Where(r => _e.WhyNotEnter(horse, r) == null).Select(r => (Race: r, Worth: Want(horse, r, form))).OrderByDescending(x => x.Worth).FirstOrDefault();
 			if (best.Race == null || best.Worth < 900 && !plan.Overwork)
 				continue;
 			var later = S.Book.Where(r => r.Week > S.Week && r.Week <= S.Week + 2).Select(r => Want(horse, r)).DefaultIfEmpty(0).Max();

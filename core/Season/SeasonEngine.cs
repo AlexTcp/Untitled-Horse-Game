@@ -222,7 +222,7 @@ public sealed partial class SeasonEngine
 			S.Week = week;
 			foreach (var horse in S.Horses)
 			{
-				horse.Edge *= Condition.EdgeKept;
+				Condition.PassWeek(horse);
 				Heal(horse);
 			}
 			var rng = Stream($"winter:{week}");
@@ -259,6 +259,7 @@ public sealed partial class SeasonEngine
 			horse.Setback = null;
 			horse.Watch = false;
 			horse.Freshness = Math.Max(horse.Freshness, rng.Range(76, 96));
+			horse.Raced = 0;
 			if (horse.Stable != SeasonState.Mine)
 				continue;
 			horse.Fitness = rng.Range(56, 72);
@@ -321,7 +322,7 @@ public sealed partial class SeasonEngine
 	/// <summary>The turn of the week for one horse: edge fades, it grows a little, and problems heal.</summary>
 	private void Overnight(Horse horse, Rng rng)
 	{
-		horse.Edge *= Condition.EdgeKept;
+		Condition.PassWeek(horse);
 		Array.Clear(horse.GainedLately);
 		Development.Grow(horse, S.Week, rng);
 		horse.NextRace.Remove("home");

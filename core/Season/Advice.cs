@@ -48,12 +48,19 @@ public static class Advice
 	/// </summary>
 	public static double Readiness(Outlook day)
 	{
-		var (unfit, tired) = (Math.Max(0, 85 - day.Fitness), Math.Max(0, 88 - day.Freshness));
-		return 0.034 * (day.Edge - 50) - unfit * (0.06 + 0.0032 * unfit) - tired * (0.028 + 0.0016 * tired);
+		var (unfit, tired, dull) = Short(day.Fitness, day.Freshness, day.Edge);
+		return -unfit - tired - dull;
+	}
+
+	/// <summary>The points it gives away by each of the three. A sharp horse gains by its edge, so that one can be below nothing.</summary>
+	public static (double Unfit, double Tired, double Dull) Short(double fitness, double freshness, double edge)
+	{
+		var (unfit, tired) = (Math.Max(0, 85 - fitness), Math.Max(0, 88 - freshness));
+		return (unfit * (0.06 + 0.0032 * unfit), tired * (0.028 + 0.0016 * tired), 0.034 * (50 - edge));
 	}
 
 	/// <summary>Readiness of a horse as it usually goes to the races: a little short of its sharpest.</summary>
-	private const double Usual = -0.7;
+	public const double Usual = -0.7;
 
 	/// <summary>
 	/// The figures it will run in two races of three. Even a horse the barn knows well misses its best on most days, by

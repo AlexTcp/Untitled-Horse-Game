@@ -326,10 +326,12 @@ public partial class BarnPage : Page
 		var condition = Lay.Column(3,
 			Lay.Row(8, Say.Head("Condition"), Lay.Push(), Say.Bold(state, 17, horse.Off || horse.Watch ? Skin.Burgundy : Words.ConditionColor(word))),
 			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, Condition.Ready.Fitness).Hint(Term("Fitness")),
-			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).Hint(Term("Freshness")),
+			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).Hint($"{Term("Freshness")} {Words.Raced(horse, S.Week)}".Trim()),
 			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, Condition.Ready.Edge).Hint(Term("Edge")));
 		if (card != null)
 			condition.AddChild(Risk(look.Risk));
+		else if (Condition.Comeback(horse) < 0.72)
+			condition.AddChild(Say.Para($"{Words.Raced(horse, S.Week)} Weeks without a race put that right.", 14, Skin.Burgundy, Skin.Data));
 		else
 			condition.AddChild(Say.Para("The number is where Saturday finds it. The mark is what a horse needs to race its best.", 14, Skin.InkSoft, Skin.Data));
 

@@ -71,6 +71,9 @@ public sealed class Horse
 	public double Freshness { get; set; } = 85;
 	public double Edge { get; set; } = 30;
 
+	/// <summary>Racing that is still in its legs: one for every race, and a quarter less every week.</summary>
+	public double Raced { get; set; }
+
 	/// <summary>What is wrong with it, or null. A horse with a setback cannot work or race until it is over.</summary>
 	public Setback Setback { get; set; }
 

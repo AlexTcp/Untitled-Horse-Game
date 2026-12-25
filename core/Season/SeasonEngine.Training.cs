@@ -317,7 +317,7 @@ public sealed partial class SeasonEngine
 	/// </summary>
 	private static Horse AsKnown(Horse horse) => new()
 	{
-		Id = horse.Id, Age = horse.Age, Sex = horse.Sex, Taught = horse.Taught, Watch = horse.Watch, Setback = horse.Setback,
+		Id = horse.Id, Age = horse.Age, Sex = horse.Sex, Taught = horse.Taught, Watch = horse.Watch, Setback = horse.Setback, Raced = horse.Raced,
 		Temperament = horse.Known.KnowsTemper ? horse.Temperament : Temperament.Kind, Quirks = [.. horse.Quirks.Where(horse.Known.KnowsQuirk)],
 		Fitness = horse.Fitness, Freshness = horse.Freshness, Edge = horse.Edge,
 	};

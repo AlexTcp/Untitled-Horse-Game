@@ -21,6 +21,19 @@ public static class Condition
 	/// <summary>Edge that is still there a week later.</summary>
 	public const double EdgeKept = 0.78;
 
+	/// <summary>Of the racing in a horse's legs, what is still there a week later.</summary>
+	public const double RacedKept = 0.75;
+
+	/// <summary>How much of its power to recover a race costs, as long as it is in the legs. The lab tries other values.</summary>
+	public static double RaceCost { get; set; } = 0.30;
+
+	/// <summary>
+	/// How well rest and care take, 1 for a horse that has not raced lately. The more it runs, the slower it comes back,
+	/// and only weeks without a race put that right. Without this rule the best plan was to run every horse as often as
+	/// the vet allowed (`lab plans --rhythm 1 --racecost 0`).
+	/// </summary>
+	public static double Comeback(Horse horse) => Math.Max(0.3, 1 - RaceCost * horse.Raced);
+
 	public readonly record struct Change(double Fitness, double Freshness, double Edge);
 
 	/// <summary>What a week of a routine does, before the horse's own nature is counted in.</summary>
@@ -39,13 +52,20 @@ public static class Condition
 			fitness *= content.QuirkSum(horse, "fitnessGain", 1) * Num.Remap(horse.Fitness, 60, 100, 1, 0.2) * Num.Remap(horse.Freshness, 20, 60, 0.4, 1);
 		var freshness = change.Freshness;
 		if (freshness > 0)
-			freshness *= content.QuirkSum(horse, "recovery", 1) * (horse.Age <= 2 ? 1.08 : horse.Age >= 7 ? 0.90 : 1);
+			freshness *= content.QuirkSum(horse, "recovery", 1) * (horse.Age <= 2 ? 1.08 : horse.Age >= 7 ? 0.90 : 1) * Comeback(horse);
 		else
 			freshness *= horse.Temperament == Temperament.Keen ? 1.10 : horse.Temperament == Temperament.Professional ? 0.92 : 1;
 		var edge = change.Edge;
 		if (edge > 0)
 			edge *= horse.Temperament switch { Temperament.Keen => 1.25, Temperament.Idle => 0.80, _ => 1 } * Num.Remap(horse.Edge, 60, 100, 1, 0.45);
 		return new(fitness, freshness, edge);
+	}
+
+	/// <summary>What a week takes away by itself: some of the edge, and some of the racing in the legs.</summary>
+	public static void PassWeek(Horse horse)
+	{
+		horse.Edge *= EdgeKept;
+		horse.Raced *= RacedKept;
 	}
 
 	public static void Apply(Horse horse, Change change)

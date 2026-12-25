@@ -164,17 +164,16 @@ public static class Reviews
 
 	private static string ConditionText(Horse horse, double lengths)
 	{
-		if (horse.Freshness < 55)
-			return "Came into it tired. The legs were there, the spark was not.";
-		if (horse.Fitness < 58)
-			return "Short of a gallop or two, and it showed late.";
-		if (horse.Edge < 38)
-			return "Needed a sharper work before this. Ran a little dull.";
 		if (lengths > 0)
 			return horse.Edge > 60 && horse.Freshness > 70 ? "Came to the race exactly right: fit, fresh and sharp." : "Came to the race in good order.";
-		// Nothing was badly wrong. Name what was furthest from right.
-		var (fit, fresh, sharp) = (horse.Fitness / 85, horse.Freshness / 85, horse.Edge / 55);
-		return fit <= fresh && fit <= sharp ? "A gallop or two short of his very best." : fresh <= sharp ? "Could have come into it a little fresher." : "Could have been a touch sharper.";
+		// Name what cost most.
+		var (unfit, tired, dull) = Advice.Short(horse.Fitness, horse.Freshness, horse.Edge);
+		if (tired >= unfit && tired >= dull)
+			return horse.Raced > 1.5 ? "Has raced too often lately. He had not come back from the last one."
+				: horse.Freshness < 60 ? "Came into it tired. The legs were there, the spark was not." : "Could have come into it a little fresher.";
+		if (unfit >= dull)
+			return horse.Fitness < 62 ? "Short of a gallop or two, and it showed late." : "A gallop or two short of his very best.";
+		return horse.Edge < 38 ? "Needed a sharper work before this. Ran a little dull." : "Could have been a touch sharper.";
 	}
 
 	private static string Headline(Horse horse, RunnerResult mine, RaceResult result, RaceReview review)

@@ -167,6 +167,34 @@ public static class SeasonTests
 		Check.That(s.MyHorses.All(h => h.Freshness >= 48), "and a week of it helps a tired horse a lot");
 	}
 
+	/// <summary>Running a horse as often as the vet allows must not be the way to win: it comes back slower every time.</summary>
+	[Test]
+	public static void RacingOftenSlowsRecovery()
+	{
+		double Rest(double raced) => Condition.For(new Horse { Freshness = 40, Fitness = 75, Age = 4, Raced = raced }, Condition.Of(Routine.Rest), Shared.Content).Freshness;
+		Check.That(Rest(1) < Rest(0) * 0.8 && Rest(2) < Rest(1) * 0.8, $"every race in its legs makes rest do less: {Rest(0):0}, {Rest(1):0}, {Rest(2):0}");
+		Check.That(Rest(9) > 6, "but a week of rest always helps");
+		var rested = new Horse { Raced = 3 };
+		for (var week = 0; week < 8; week++)
+			Condition.PassWeek(rested);
+		Check.That(Condition.Comeback(rested) > 0.9, "and after quiet weeks it is forgotten");
+
+		// In a season: nobody starts with the winter in its legs, and a race on Saturday is there on Monday, a quarter less.
+		var engine = Shared.FirstMorning(1);
+		var s = engine.S;
+		Check.That(s.MyHorses.All(h => h.Raced == 0), "a new season starts with quiet legs");
+		s.Event = null;
+		var (horse, race) = (from h in s.MyHorses from r in s.ThisWeek where engine.WhyNotEnter(h, r) == null select (h, r)).First();
+		engine.Enter(horse.Id, race.Id);
+		engine.GoRacing();
+		engine.EndRaceDay();
+		Check.Near(1, horse.Raced, 1e-9, "one race");
+		if (s.Offer.Count > 0)
+			engine.SkipCard();
+		Check.Equal(null, engine.NextWeek(), "on to Monday");
+		Check.Near(Condition.RacedKept, horse.Raced, 1e-9, "a quarter less a week later");
+	}
+
 	[Test]
 	public static void TiredHorsesGetHurtAndFreshOnesHardlyEver()
 	{
