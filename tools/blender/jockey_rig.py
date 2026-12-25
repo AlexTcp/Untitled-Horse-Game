@@ -139,10 +139,10 @@ ACROSS = {'.L': np.ones(3), '.R': FLIP}
 reached = [0.]                                   # how straight the arms of the last pose are (1: all they have)
 
 
-def ride(hips, lean, back=(0., 0.), look=0., nod=.5, hands=None, tilt=None, heel=0., elbow=ELBOW, knee=KNEE, turn=0., roll=0.):
+def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=None, heel=0., elbow=ELBOW, knee=KNEE, turn=0., roll=0.):
     """A pose. `hips`: where the hip bone lies (forward, up), against the crouch; `lean`: its pitch, and `back` what spine and chest add, in degrees
-    above the crouch; `look`: the face's pitch (0 level); `hands`: where each hand holds the rein; `tilt`: the hands' pitch above the crouch's;
-    `heel`: how far the foot rocks about the iron."""
+    above the crouch; `look`: the face's pitch (0 level); `neck`: what the neck adds to its share of chest and face; `hands`: where each hand holds
+    the rein; `tilt`: the hands' pitch above the crouch's; `heel`: how far the foot rocks about the iron."""
     out = {'Root': (np.eye(3), HEAD['Root'])}
     r = ry(roll) @ rx(lean)
     h = HEAD['Hips'] + P(*hips)
@@ -152,7 +152,7 @@ def ride(hips, lean, back=(0., 0.), look=0., nod=.5, hands=None, tilt=None, heel
         out[n] = (pr @ rx(a), ph + pr @ (HEAD[n] - HEAD[parent]))
     cr, ch = out['Chest']
     whole = lean + sum(back)
-    out['Neck'] = (rz(turn * .4) @ rx(whole * (1 - nod) + look * nod), ch + cr @ (HEAD['Neck'] - HEAD['Chest']))
+    out['Neck'] = (rz(turn * .4) @ rx(whole * (1 - nod) + look * nod + neck), ch + cr @ (HEAD['Neck'] - HEAD['Chest']))
     nr, nh = out['Neck']
     out['Head'] = (rz(turn) @ rx(look), nh + nr @ (HEAD['Head'] - HEAD['Neck']))
     for side in ('.L', '.R'):
@@ -257,7 +257,8 @@ def ride_loop(t):
     d, a = u.quiet(t, .62, .70)
     hands, tilt = grips(u, t)
     over = wave(t, .50)                          # the horse's weight on its forelegs: he goes a little forward and down over it
-    return ride(d + [.012 * over - .024, -.008 * over - .022], a - 4. - 1.5 * over, (-.5, -.5 + .5 * over), look=-u.saddle(t)[0] * .8 - 1.5, hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 1)
+    return ride(d + [.012 * over - .024, -.008 * over - .033], a - 5.2 - 1.5 * over, (-.5, -.5 + .5 * over), look=-u.saddle(t)[0] * .8 - 1.5, neck=-9.,
+                hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 1)
 
 
 def drive_loop(t):
@@ -266,7 +267,7 @@ def drive_loop(t):
     d, a = u.quiet(t, .55, .60)
     push = wave(t, .47, 1.25)
     hands, tilt = grips(u, t, push=-.030 + .200 * push)
-    return ride(d + [-.030 + .046 * push, -.040 - .014 * push], a - 7.5 - 3.5 * push, (-1.5 - 1. * push, -2. - 1.5 * push), look=-u.saddle(t)[0] * .8 + 1. - 3. * push, nod=.6,
+    return ride(d + [-.030 + .046 * push, -.040 - .014 * push], a - 7.5 - 3.5 * push, (-1.5 - 1. * push, -2. - 1.5 * push), look=-u.saddle(t)[0] * .8 + 1. - 3. * push, nod=.6, neck=-5.,
                 hands=hands, tilt=tilt, heel=5. * push - 2.)
 
 
