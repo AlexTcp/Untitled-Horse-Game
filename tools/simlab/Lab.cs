@@ -23,6 +23,8 @@ public static class Lab
 		["strength"] = ("How often the better horse wins, by how much better it is", RaceExperiments.Strength),
 		["styles"] = ("Where each running style is early, and how it does", RaceExperiments.Styles),
 		["orders"] = ("What the trainer's instructions are worth, by horse and by pace", RaceExperiments.Orders),
+		["season"] = ("One bot season, week by week [--plan careful] [--seed n] [--barn id] [--news n]", SeasonLab.Diary),
+		["plans"] = ("Many bot seasons for every plan [--seeds n] [--plan a,b] [--class n]", SeasonLab.Plans),
 		["traffic"] = ("Look for overlaps, jumps and impossible speeds in many races [--races n]", RaceBasics.Traffic),
 	};
 
@@ -52,7 +54,9 @@ public static class Lab
 	public static T[] Many<T>(int count, Func<ulong, T> trial, ulong first = 1)
 	{
 		var results = new T[count];
-		var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+		// LAB_THREADS sets it by hand; otherwise a quarter of the machine, because other work runs here too.
+		var threads = int.TryParse(Environment.GetEnvironmentVariable("LAB_THREADS"), out var given) ? given : Math.Max(2, Environment.ProcessorCount / 4);
+		var options = new ParallelOptions { MaxDegreeOfParallelism = threads };
 		Parallel.For(0, count, options, i => results[i] = trial(first + (ulong)i));
 		return results;
 	}

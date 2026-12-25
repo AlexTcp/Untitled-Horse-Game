@@ -1,0 +1,53 @@
+{
+  "whole": [
+    "Ask the Postman", "Nobody's Tuesday", "Late for Supper", "Two Left Boots", "Hold the Mustard", "Not My Umbrella", "Borrowed Tuxedo", "Paid in Pennies", "Bread and Thunder",
+    "The Other Sock", "Carry the One", "Write It Down", "Read the Footnote", "Front Porch Light", "Save Me a Seat", "Ticket Stub", "Burnt Toast", "Spare Key", "Wrong Number",
+    "Sunday Shoes", "Kitchen Radio", "Left at the Light", "Soup of the Day", "Pass the Gravy", "Half Past Ten", "Leave a Message", "Mind Your Hat", "Next to Nothing", "Out of Office",
+    "Gone to Market", "Second Helping", "Three Cheers", "Turn the Page", "Under the Porch", "What the Cook Saw", "Who Left This Here", "Yesterday's Paper", "Better Than Most",
+    "Bring a Coat", "Call It Even", "Cut and Paste", "Do Not Disturb", "Easy on the Salt", "Final Notice", "Good Question", "Hat in Hand", "I Heard a Rumor", "Just the One",
+    "Knock Twice", "Lost the Receipt", "More or Less", "No Refunds", "On the Mantel", "Please Hold", "Quite the Speech", "Same Time Monday", "Ten Past Noon", "Up the Chimney",
+    "Very Nearly", "Wait for the Bell", "You First", "Aunt's Umbrella", "Backstairs Gossip", "Cat on the Piano", "Dog in the Manger", "Elbow Room", "Fair Copy", "Gravel Drive",
+    "Hedge Your Bets", "Inkwell", "Jam Tomorrow", "Kettle's On", "Lantern Jaw", "Moth to a Flame", "Needlepoint", "Odd Socks", "Pocket Change", "Quarter to Nine", "Rainy Day Fund",
+    "Shoebox Letters", "Tell the Truth", "Unmarked Bills", "Vanishing Point", "Weather Permitting", "Yard Sale", "Zigzag Stitch", "Bell and Whistle", "Crumbs for Luck",
+    "Doorbell Ditch", "Even Keel", "Footbridge", "Ghost of a Chance", "House of Cards", "In Good Company", "Jigsaw Piece", "Kept Secret", "Loophole", "Middle Name", "Nightcap",
+    "Old School Tie", "Paper Trail", "Quiet Please", "Round Robin", "Small Print", "Thank You Note", "Uphill Battle", "Village Green", "Working Lunch", "Extra Innings", "Yes and No"
+  ],
+  "first": [
+    "Copper", "Quiet", "Velvet", "Tin", "Hollow", "Crooked", "Paper", "Winter", "Tuesday's", "Borrowed", "Marble", "Ginger", "Salted", "Distant", "Rusty", "Cinder", "Amber", "Hidden",
+    "Brass", "Painted", "Stubborn", "Polite", "Wandering", "Lonesome", "Gentle", "Restless", "Thistle", "Juniper", "Saffron", "Cobalt", "Pewter", "Canvas", "Cedar", "Maple",
+    "Cricket", "Magpie", "Sparrow", "Heron", "Badger", "Fiddler's", "Baker's", "Tailor's", "Piper's", "Sailor's", "Farmer's", "Preacher's", "Miller's", "Sunday", "Midnight",
+    "August", "October", "April", "Early", "Double", "Plain", "Proper", "Honest", "Careful", "Patient", "Clever", "Foggy", "Dusty", "Silent", "Humble", "Gallant", "Merry", "Tidy",
+    "Noble", "Drowsy", "Breezy", "Rambling", "Whistling", "Crimson", "Indigo", "Russet", "Walnut", "Hickory", "Barley", "Clover", "Bramble", "Nettle", "Willow", "Harbor", "Island",
+    "Coastal", "Northern", "Lakeside", "Mountain", "Valley", "Riverside", "Country", "City", "Village", "Garden", "Attic", "Cellar", "Parlor", "Porch"
+  ],
+  "second": [
+    "Lantern", "Waltz", "Parade", "Sermon", "Letter", "Promise", "Bargain", "Harvest", "Echo", "Drummer", "Sonata", "Whisper", "Compass", "Anchor", "Ember", "Skyline", "Ferry",
+    "Bridge", "Meadow", "Orchard", "Quarry", "Reply", "Errand", "Alibi", "Apology", "Ransom", "Treasure", "Penny", "Ribbon", "Button", "Buckle", "Thimble", "Biscuit", "Marmalade",
+    "Toddy", "Whistle", "Trumpet", "Fiddle", "Banjo", "Cadence", "Tempo", "Ballad", "Chorus", "Encore", "Verse", "Riddle", "Rumor", "Secret", "Gossip", "Handshake", "Signal",
+    "Beacon", "Comet", "Zephyr", "Squall", "Drizzle", "Frost", "Thaw", "Tide", "Rapids", "Canyon", "Mesa", "Prairie", "Ridge", "Summit", "Bellringer", "Weaver", "Cobbler", "Tinker",
+    "Pilgrim", "Traveler", "Drifter", "Scholar", "Painter", "Juggler", "Captain", "Sergeant", "Deputy", "Duchess", "Baron", "Squire", "Rascal", "Scamp", "Dandy", "Maverick",
+    "Outlaw", "Hero", "Stranger", "Neighbor", "Cousin", "Partner", "Holiday", "Jubilee", "Carnival", "Matinee", "Encounter", "Venture", "Fortune", "Chance", "Notion", "Fancy",
+    "Theory", "Verdict", "Motive", "Clue", "Witness", "Postcard", "Almanac", "Ledger", "Chronicle", "Footnote", "Chapter", "Preface"
+  ],
+  "dams": [
+    "Miss Marigold", "Lady Quince", "Velvet Sparrow", "Aunt Philomena", "Dovecote", "Rosewater", "Honeycomb Lane", "Calico Dress", "Lace Curtain", "Songbird Sue", "Pearl Button",
+    "Lavender Sachet", "Tea at Four", "Mother of Pearl", "Silver Thimble", "Bonnet Strings", "Garden Gate", "Sweet Fennel", "Moonlit Wren", "Paper Lace", "Gingham Girl", "Plum Pudding",
+    "Marmalade Skies", "Sugar Spoon", "Ivory Comb", "Queen of Biscuits", "Lullaby Lane", "Peach Cobbler", "Autumn Shawl", "Violet Ink", "Hatbox", "Swan Boat", "Winter Rose", "Apple Blossom Sue",
+    "Mistletoe Miss", "Forget the Dishes", "Kitchen Dancer", "Satin Slipper", "Emerald Isle Girl", "Lemon Verbena", "Goose Feather", "Porcelain Cup", "Nightingale Row", "Butter Churn",
+    "Summer Hem", "Cinnamon Stick", "Penny Whistle", "Petticoat Lane", "Raspberry Fool", "Clementine Hour", "Ballroom Annie", "Wildflower Honey", "Silk Parasol", "Duchess of Dill",
+    "Mrs. Featherstone", "Birdsong", "Cotton Candy Cat", "Snowdrop", "Madame Turnip", "Opal Ring", "Pocket Mirror", "Maid of Meadows", "Harvest Queen", "Sister Agnes", "Tulip Time",
+    "Molasses", "First Snowfall", "Quilting Bee", "Merry Widow's Hat", "Applejack Annie", "Water Lily Lane", "Cup of Kindness", "Ribbon Candy", "Evening Primrose", "Blue Enamel"
+  ],
+  "people": [
+    "Agnes", "Bernard", "Cleo", "Darnell", "Edie", "Felix", "Greta", "Hollis", "Inez", "Jasper", "Kiki", "Lorne", "Mavis", "Nestor", "Odette", "Percy", "Quinn", "Rosa", "Silas", "Tilda",
+    "Umberto", "Vera", "Wendell", "Ximena", "Yusuf", "Zelda", "Alma", "Boone", "Carmen", "Dex", "Ephraim", "Flora", "Gus", "Hazel", "Isidro", "Josie", "Kofi", "Lottie", "Moses", "Nadia"
+  ],
+  "surnames": [
+    "Abernethy", "Birdsong", "Cartwright-Moss", "Dunmore", "Eastwick", "Fennimore", "Galbraith", "Hollingberry", "Ibarrola", "Jessup", "Kettleworth", "Lindqvist", "Merriweather", "Nakagawa",
+    "Oyelaran", "Pumphrey", "Quarles", "Ravensworth", "Sotomayor-Bell", "Tennison", "Underhill", "Vandermeer", "Wetherby", "Yoakum", "Zapatero", "Applegarth", "Bellweather", "Crabtree",
+    "Dovecott", "Elderkin", "Fairweather", "Goodfellow", "Hathersage", "Inchbald", "Longstaff", "Mulvaney", "Nightingale", "Ottoway", "Pennyfeather", "Rutledge"
+  ],
+  "oldSires": [
+    "Quarterdeck", "Grand Piano", "Weathercock", "Stately Oak", "Marching Orders", "Old Copperplate", "Second Bishop", "Lamplighter's Boy", "Paper Tiger's Eye", "Cold Harbor", "Sundial", "Threepenny Bit"
+  ]
+}

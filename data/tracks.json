@@ -1,0 +1,24 @@
+[
+  { "id": "saltmarsh", "name": "Saltmarsh Park", "code": "SAL", "rain": 0.30,
+    "about": "The winter meet by the shore: a plain old place with a good cup of soup.",
+    "courses": [
+      { "surface": "Dirt", "furlongs": 8, "turnRadius": 122, "stretch": 300, "width": 22, "distances": [5.5, 6, 7, 8, 8.5, 9] },
+      { "surface": "Turf", "furlongs": 7, "turnRadius": 106, "stretch": 280, "width": 20, "distances": [5, 8, 8.5, 9] },
+      { "surface": "Synthetic", "furlongs": 8, "turnRadius": 122, "stretch": 300, "width": 22, "distances": [6, 7, 8, 8.5] } ] },
+  { "id": "cinder", "name": "Cinder Creek", "code": "CIN", "rain": 0.32,
+    "about": "A seven-furlong bullring under the old rail viaduct. Tight turns, short stretch: speed holds here.",
+    "courses": [
+      { "surface": "Dirt", "furlongs": 7, "turnRadius": 110, "stretch": 262, "width": 20, "distances": [5, 5.5, 6, 6.5, 8, 8.5, 9] },
+      { "surface": "Synthetic", "furlongs": 6, "turnRadius": 95, "stretch": 230, "width": 18, "distances": [5, 6, 7, 8, 8.5] } ] },
+  { "id": "alder", "name": "Alder Point", "code": "ALD", "rain": 0.24,
+    "about": "Summer by the lake. A fair mile oval and the widest, best-kept turf course in the state.",
+    "courses": [
+      { "surface": "Dirt", "furlongs": 8, "turnRadius": 127, "stretch": 330, "width": 24, "distances": [5.5, 6, 6.5, 7, 8, 8.5, 9] },
+      { "surface": "Turf", "furlongs": 7, "turnRadius": 112, "stretch": 300, "width": 26, "distances": [5, 5.5, 8, 8.5, 9, 10] } ] },
+  { "id": "meridian", "name": "Old Meridian", "code": "OMD", "rain": 0.26,
+    "about": "The grand old lady: nine furlongs around, sweeping turns, and a stretch that breaks hearts.",
+    "courses": [
+      { "surface": "Dirt", "furlongs": 9, "turnRadius": 142, "stretch": 385, "width": 27, "distances": [6, 6.5, 7, 8, 8.5, 9, 10] },
+      { "surface": "Turf", "furlongs": 8, "turnRadius": 125, "stretch": 360, "width": 26, "distances": [6, 8, 8.5, 9, 10, 12] },
+      { "surface": "Synthetic", "furlongs": 7, "turnRadius": 108, "stretch": 300, "width": 20, "distances": [6, 7, 8, 8.5] } ] }
+]

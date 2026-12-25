@@ -73,6 +73,9 @@ public sealed class RunnerProfile
 	/// <summary>0 to 1: loses interest once it hits the front in the stretch.</summary>
 	public double Hangs;
 
+	/// <summary>0 to 1: will not stay down on the rail.</summary>
+	public double RailShy;
+
 	/// <summary>-1 to 1: how a horse answers when another draws alongside late.</summary>
 	public double Fight;
 

@@ -126,6 +126,8 @@ public sealed partial class RaceSim
 		}
 		if (crowd >= 2)
 			cost += 0.5 - 1.1 * r.P.Bold;
+		if (lane < RailGap + 1.1)
+			cost += r.P.RailShy * 4 * (1 - Num.Share(lane, RailGap, RailGap + 1.1));
 		if (lane < RailGap + 0.3 && crowd >= 1)
 			cost += Math.Max(0, -r.P.Bold) * 0.7;
 		return cost;

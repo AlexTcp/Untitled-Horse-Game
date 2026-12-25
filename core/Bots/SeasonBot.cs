@@ -1,0 +1,413 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HorseGame.Core.Content;
+using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
+using HorseGame.Core.Training;
+
+namespace HorseGame.Core.Bots;
+
+/// <summary>How a bot runs its barn. Each plan stands for a way a person might play.</summary>
+public sealed class BotPlan
+{
+	public string Name = "careful";
+	public string Barn = "homebred";
+
+	/// <summary>Freshness a horse must still have on race day.</summary>
+	public double Fresh = 64;
+
+	/// <summary>Weeks between races.</summary>
+	public int Rhythm = 2;
+
+	/// <summary>Weights on kinds of races and horses: Stakes, Claiming, sprint, route, Turf, Dirt, Synthetic, young.</summary>
+	public Dictionary<string, double> Likes = [];
+
+	/// <summary>Money kept back before buying anything.</summary>
+	public int Reserve = 20000;
+
+	/// <summary>0 never buys, 1 fills every stall.</summary>
+	public double Buys = 0.5;
+	public double Claims = 0.3;
+
+	/// <summary>Most horses it wants.</summary>
+	public int Horses = 6;
+	public string[] Staff = ["assistant", "head_groom", "exercise_rider", "vet_tech"];
+	public string[] Themes = [];
+
+	/// <summary>Plays cards and enters races without thinking.</summary>
+	public bool Careless;
+
+	/// <summary>Never rests a horse and runs it as often as the vet allows.</summary>
+	public bool Overwork;
+
+	/// <summary>Gives riding instructions from the shape of the race.</summary>
+	public bool Tactics = true;
+
+	public static readonly BotPlan[] All =
+	[
+		new() { Name = "careful" },
+		new() { Name = "star", Barn = "star", Buys = 0.15, Claims = 0, Horses = 3, Fresh = 74, Rhythm = 3, Likes = { ["Stakes"] = 1.5 }, Themes = ["star", "care"], Staff = ["vet_tech", "head_groom", "jockey_agent", "clocker"] },
+		new() { Name = "claiming", Barn = "claiming", Buys = 0.4, Claims = 1, Horses = 9, Reserve = 15000, Likes = { ["Claiming"] = 1.3 }, Themes = ["claiming", "big"], Staff = ["assistant", "agent", "nutritionist", "exercise_rider"] },
+		new() { Name = "young", Barn = "nursery", Buys = 0.5, Claims = 0, Horses = 7, Rhythm = 3, Likes = { ["young"] = 1.6 }, Themes = ["young", "care"], Staff = ["colt_breaker", "assistant", "head_groom", "gate_man"] },
+		new() { Name = "turf", Barn = "grass", Buys = 0.5, Claims = 0.2, Horses = 6, Likes = { ["Turf"] = 1.6, ["route"] = 1.2 }, Themes = ["turf", "route"], Staff = ["turf_rider", "exercise_rider", "assistant", "jockey_agent"] },
+		new() { Name = "sprint", Barn = "speed", Buys = 0.5, Claims = 0.3, Horses = 6, Likes = { ["sprint"] = 1.5 }, Themes = ["sprint"], Staff = ["gate_man", "farrier", "assistant", "vet_tech"] },
+		new() { Name = "routes", Barn = "homebred", Buys = 0.5, Claims = 0.2, Horses = 6, Rhythm = 3, Likes = { ["route"] = 1.6 }, Themes = ["route"], Staff = ["exercise_rider", "assistant", "nutritionist", "jockey_agent"] },
+		new() { Name = "bigbarn", Barn = "homebred", Buys = 1, Claims = 0.6, Horses = 10, Reserve = 10000, Themes = ["big"], Staff = ["assistant", "nutritionist", "exercise_rider", "vet_tech"] },
+		new() { Name = "careless", Careless = true, Buys = 0.3, Claims = 0.2, Tactics = false },
+		new() { Name = "overwork", Overwork = true, Rhythm = 1, Fresh = 36, Tactics = false },
+	];
+}
+
+/// <summary>
+/// Plays whole seasons through the same commands as the screens, judging horses only by what the player would know.
+/// Used by the tests and the balance lab.
+/// </summary>
+public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
+{
+	private readonly SeasonEngine _e = engine;
+	private SeasonState S => _e.S;
+	private readonly Rng _rng = Rng.Stream(seed, "bot:" + plan.Name);
+
+	public static SeasonEngine Play(GameContent content, BotPlan plan, ulong seed, int level = 1)
+	{
+		var engine = SeasonEngine.Start(content, new SeasonOptions { Seed = seed, Barn = plan.Barn, Class = level });
+		new SeasonBot(engine, plan, seed).ToEnd();
+		return engine;
+	}
+
+	public void ToEnd()
+	{
+		while (S.Phase != Phase.Over)
+			Step();
+	}
+
+	/// <summary>Does whatever the present phase asks for and moves on.</summary>
+	public void Step()
+	{
+		switch (S.Phase)
+		{
+			case Phase.Planning:
+				PlanWeek();
+				_e.GoRacing();
+				break;
+			case Phase.RaceDay:
+				_e.EndRaceDay();
+				break;
+			case Phase.Evening:
+				if (S.Offer.Count > 0)
+					TakeCard();
+				_e.NextWeek();
+				break;
+			case Phase.Break:
+				Break();
+				_e.LeaveBreak();
+				break;
+		}
+	}
+
+	private void PlanWeek()
+	{
+		if (_e.EventNow != null)
+		{
+			var options = Enumerable.Range(0, _e.EventNow.Choices.Count).Where(i => _e.WhyNotChoose(i) == null && (_e.EventNow.Choices[i].Cost < S.Money / 8 || _e.EventNow.Choices[i].Cost == 0)).ToList();
+			_e.Choose(options.Count > 0 ? _rng.Pick(options) : _e.EventNow.Choices.FindIndex(c => c.Cost == 0) is >= 0 and var free ? free : 0);
+			if (S.Offer.Count > 0)
+				TakeCard();
+		}
+		if (plan.Careless)
+		{
+			PlanCarelessly();
+			return;
+		}
+		SellIfShort();
+		Shop();
+		EnterRaces();
+		foreach (var horse in S.MyHorses.ToList())
+			_e.SetRoutine(horse.Id, RoutineFor(horse));
+		PlayCards();
+		foreach (var horse in S.MyHorses.ToList())
+			_e.SetRoutine(horse.Id, RoutineFor(horse));
+		if (plan.Tactics)
+			foreach (var horse in S.MyHorses.ToList())
+				GiveOrders(horse);
+	}
+
+	private void PlanCarelessly()
+	{
+		foreach (var card in S.Hand.ToList())
+		{
+			if (_e.WhyNot(card) != null)
+				continue;
+			var takers = S.MyHorses.Where(h => _e.WhyNot(card, h) == null).Select(h => h.Id).ToList();
+			_rng.Shuffle(takers);
+			_e.Play(card.Id, [.. takers.Take(_e.Def(card).Target == CardTarget.Several ? _e.Def(card).Count : 1)]);
+		}
+		foreach (var horse in S.MyHorses.ToList())
+		{
+			var races = S.ThisWeek.Where(r => _e.WhyNotEnter(horse, r) == null).ToList();
+			if (races.Count > 0 && _rng.Chance(0.6))
+				_e.Enter(horse.Id, _rng.Pick(races).Id);
+			_e.SetRoutine(horse.Id, _rng.Pick([Routine.Gallops, Routine.Gallops, Routine.Easy, Routine.Rest]));
+		}
+	}
+
+	// ---- What the barn thinks of its horses ----
+
+	private static double[] Known(Horse horse) => [.. horse.Known.Now.Select(e => e.Mean)];
+
+	private static double Liking(Horse horse, Surface surface)
+	{
+		var liking = (surface switch { Surface.Turf => horse.Known.Turf, Surface.Synthetic => horse.Known.Synthetic, _ => horse.Known.Dirt }).Mean;
+		return liking >= 0 ? liking * 3.5 : liking * 7;
+	}
+
+	private static double Expected(Horse horse, RaceCard race) => Figures.Rating(Known(horse), race.Furlongs) + Liking(horse, race.Surface);
+
+	private double Like(string what) => plan.Likes.GetValueOrDefault(what, 1);
+
+	private double Want(Horse horse, RaceCard race)
+	{
+		var forTag = Conditions.NeedsTag(horse, race);
+		if (Conditions.Bar(horse, race, forTag) != null)
+			return 0;
+		var margin = Expected(horse, race) - Figures.ClassPar(race);
+		if (margin < -10)
+			return 0;
+		var worth = Form.WinChance(margin + 4, 8) * race.Purse * 0.7 + 500 + 400 * SeasonEngine.Points(race, 1) * Form.WinChance(margin + 4, 8);
+		if (race.Cup && !_e.HasCupPlace(horse, race))
+			worth -= SeasonEngine.CupFee(race);
+		else
+			worth -= race.Fee;
+		if (race.ForSale || forTag)
+		{
+			var value = Figures.PriceOf(Expected(horse, race)) + (horse.Age <= 3 ? 8000 : 0);
+			worth -= Math.Max(0, value - race.Tag) * Rivals.ClaimRisk(S, _e.Content, horse, race);
+		}
+		return worth * Like(race.Type == RaceType.Stakes ? "Stakes" : race.ForSale ? "Claiming" : "") * Like(race.Sprint ? "sprint" : "route") * Like(race.Surface.ToString());
+	}
+
+	private void EnterRaces()
+	{
+		foreach (var horse in S.MyHorses.OrderByDescending(h => Figures.Value(h)).ToList())
+		{
+			if (horse.Off || horse.Watch)
+				continue;
+			var since = horse.LastRace == null ? 99 : S.Week - horse.LastRace.Week;
+			if (since < plan.Rhythm)
+				continue;
+			// Next to no point in running a horse that is not ready, unless that is the plan.
+			var outlook = _e.Look(horse, Routine.Easy);
+			if (outlook.Freshness < plan.Fresh || outlook.Fitness < 54 && !plan.Overwork)
+				continue;
+			var best = S.ThisWeek.Where(r => _e.WhyNotEnter(horse, r) == null).Select(r => (Race: r, Worth: Want(horse, r))).OrderByDescending(x => x.Worth).FirstOrDefault();
+			if (best.Race == null || best.Worth < 900 && !plan.Overwork)
+				continue;
+			var later = S.Book.Where(r => r.Week > S.Week && r.Week <= S.Week + 2).Select(r => Want(horse, r)).DefaultIfEmpty(0).Max();
+			if (!plan.Overwork && later > best.Worth * 1.5)
+				continue;
+			_e.Enter(horse.Id, best.Race.Id);
+		}
+	}
+
+	private Routine RoutineFor(Horse horse)
+	{
+		if (plan.Overwork)
+			return Routine.Gallops;
+		if (horse.Off || horse.Watch)
+			return Routine.Rest;
+		var racing = S.EnteredIn(horse.Id) != null;
+		if (racing)
+			return horse.Freshness > 84 && horse.Fitness < 75 ? Routine.Gallops : Routine.Easy;
+		if (horse.Freshness < 58)
+			return Routine.Rest;
+		return horse.Freshness < 72 || horse.Fitness > 88 ? Routine.Easy : Routine.Gallops;
+	}
+
+	// ---- Cards ----
+
+	private void PlayCards()
+	{
+		for (var guard = 0; guard < 14; guard++)
+		{
+			Card best = null;
+			int[] on = [];
+			var most = plan.Overwork ? -5.0 : 1.2;
+			foreach (var card in S.Hand)
+			{
+				if (_e.WhyNot(card) != null)
+					continue;
+				var def = _e.Def(card);
+				var (worth, horses) = WorthOf(card, def);
+				worth /= 0.7 + 0.5 * def.Sets;
+				if (worth > most)
+					(best, on, most) = (card, horses, worth);
+			}
+			if (best == null || _e.Play(best.Id, on) != null)
+				return;
+		}
+	}
+
+	private (double, int[]) WorthOf(Card card, CardDef def)
+	{
+		if (def.Target == CardTarget.Barn)
+			return (def.Effects.Sum(e => e.Kind switch { "draw" => 4.0, "sets" => S.Hand.Count > 2 ? 6 : 0, "cashPerHorse" => 5, "scout" => 0.6, "market" => S.Money > plan.Reserve * 2 && _e.HasStall ? 4 : 0, "scoutClaims" => plan.Claims * 3, "claimDiscount" => plan.Claims, _ => 0 }), []);
+		var each = S.MyHorses.Where(h => _e.WhyNot(card, h) == null).Select(h => (h.Id, Worth: WorthFor(card, def, h))).OrderByDescending(x => x.Worth).ToList();
+		var chosen = def.Target switch { CardTarget.All => each, CardTarget.Several => [.. each.Take(def.Count).Where(x => x.Worth > 0)], _ => each.Take(1).ToList() };
+		return (chosen.Sum(x => x.Worth) + def.Effects.Where(e => e.Kind == "draw").Sum(e => 3.0 * e.Amount), [.. chosen.Select(x => x.Id)]);
+	}
+
+	private double WorthFor(Card card, CardDef def, Horse horse)
+	{
+		var racing = S.EnteredIn(horse.Id) != null;
+		var soon = racing || !horse.Off && (horse.LastRace == null || S.Week - horse.LastRace.Week >= plan.Rhythm - 1);
+		var before = _e.Look(horse);
+		var after = _e.Look(horse, null, card);
+		// How much closer to the horse one wants on race day.
+		double Shape(Outlook o)
+		{
+			var fitness = -0.004 * Math.Pow(Math.Max(0, 86 - o.Fitness), 2);
+			var fresh = -0.006 * Math.Pow(Math.Max(0, (racing ? 86 : 78) - o.Freshness), 2);
+			var edge = racing ? 0.10 * o.Edge : soon ? 0.035 * o.Edge : 0.008 * o.Edge;
+			return fitness + fresh + edge;
+		}
+		var worth = plan.Overwork ? 3 : Shape(after) - Shape(before);
+		worth -= after.Risk * 40;
+		foreach (var e in def.Effects)
+			worth += e.Kind switch
+			{
+				"train" => e.Attrs.Sum(a => Math.Clamp((horse.Known.Ceiling[(int)a].Mean - horse.Known.Now[(int)a].Mean) / 12, 0, 1.2) * (a is Attr.Speed or Attr.Stamina ? 1.6 : 0.7)) * e.Amount * (horse.Age <= 3 ? 1.3 : 1),
+				"look" => e.Attrs.Sum(a => horse.Known.Now[(int)a].Sigma) * 0.10 / Math.Max(2, e.Noise) * 4,
+				"lookCeiling" => 0.12 * horse.Known.Ceiling.Sum(x => x.Sigma) / 4,
+				"surface" or "lookSurfaces" => 0.6 * Like(e.What == "" ? "Turf" : e.What),
+				"nature" => horse.Known.KnowsTemper ? 0.4 : 1.2,
+				"settle" => horse.Temperament is Temperament.Nervous or Temperament.Keen ? 8 * e.Amount * (1 - horse.Settled) : 1.5 * e.Amount,
+				"point" => soon && !racing && horse.Freshness > 50 ? 4 : 0,
+				"secretary" => soon && !racing ? 3 : 0,
+				"nextRace" => racing ? 1.4 : 0.1,
+				"sound" => horse.Watch || horse.Off ? 6 : 0,
+				"stayHome" => racing ? -20 : 0,
+				"repeat" => 1.5,
+				"blinkers" => horse.Temperament == Temperament.Idle ? 3 : -2,
+				_ => 0,
+			};
+		return worth;
+	}
+
+	// ---- Orders ----
+
+	private void GiveOrders(Horse horse)
+	{
+		if (S.EnteredIn(horse.Id) is not { } race)
+			return;
+		var others = race.Entries.Where(e => e.Horse != horse.Id).Select(e => S.Horse(e.Horse)).ToList();
+		var (_, _, fronts) = Form.Pace(others);
+		var early = horse.Known.Early.Mean;
+		var tactics = new Tactics();
+		if (early < 0.35)
+			tactics.Position = fronts == 0 ? PositionCall.Lead : fronts >= 3 ? PositionCall.Stalk : PositionCall.JockeysCall;
+		else if (fronts >= 3 && early > 0.6)
+			tactics.Move = MoveCall.Wait;
+		else if (fronts == 0 && early is > 0.35 and < 0.75)
+			tactics.Position = PositionCall.Stalk;
+		_e.SetTactics(horse.Id, tactics);
+	}
+
+	// ---- Money and horses ----
+
+	private void SellIfShort()
+	{
+		while (S.Money < 0 && S.MyHorses.Count(h => !h.Off) > 1)
+		{
+			var worst = S.MyHorses.Where(h => !h.Off).OrderBy(h => Figures.Value(h) > -S.Money ? 0 : 1).ThenBy(Outlay).First();
+			if (_e.Sell(worst.Id) != null)
+				return;
+		}
+	}
+
+	/// <summary>What a horse is worth to this barn: what it can win, not what it would fetch.</summary>
+	private double Outlay(Horse horse)
+	{
+		var known = Known(horse);
+		var best = Figures.Trips.Max(f => Figures.Rating(known, f));
+		if (horse.Age <= 3)
+			best += (Figures.Trips.Max(f => Figures.Rating([.. horse.Known.Ceiling.Select(c => c.Mean)], f)) - best) * 0.35;
+		return best;
+	}
+
+	private void Shop()
+	{
+		if (S.MyHorses.Count() >= plan.Horses || !_e.HasStall || S.Week > 20)
+			return;
+		foreach (var sale in S.Market.OrderBy(m => m.Price).ToList())
+		{
+			var horse = S.Horse(sale.Horse);
+			var worth = Figures.PriceOf(Outlay(horse) - 1.5) * (0.65 + 0.5 * plan.Buys) * (horse.Age <= 3 ? Like("young") : 1);
+			if (worth > sale.Price && S.Money - sale.Price > plan.Reserve && _rng.Chance(0.3 + 0.7 * plan.Buys) && _e.Buy(sale.Horse) == null)
+				return;
+		}
+		if (plan.Claims <= 0)
+			return;
+		foreach (var race in S.ThisWeek.Where(r => r.ForSale))
+			foreach (var entry in race.Entries.ToList())
+			{
+				var horse = S.Horse(entry.Horse);
+				if (horse.Stable == SeasonState.Mine || S.Money - race.Tag < plan.Reserve)
+					continue;
+				var public_ = Form.Public(horse, race.Furlongs, race.Surface) ?? 0;
+				if (Figures.PriceOf(public_ - 1) * (0.7 + 0.4 * plan.Claims) > race.Tag && _rng.Chance(plan.Claims) && _e.PlaceClaim(race.Id, horse.Id) == null)
+					return;
+			}
+	}
+
+	// ---- Between weeks ----
+
+	private void TakeCard()
+	{
+		if (plan.Careless)
+		{
+			_e.TakeCard(_rng.Pick(S.Offer));
+			return;
+		}
+		var size = _e.Deck.Count();
+		var best = S.Offer.Select(id => (id, Worth: CardWorth(_e.Content.Card(id)))).MaxBy(x => x.Worth);
+		if (best.Worth > 3 + size * 0.12)
+			_e.TakeCard(best.id);
+		else
+			_e.SkipCard();
+	}
+
+	private double CardWorth(CardDef card)
+	{
+		var worth = card.Rarity switch { Rarity.Rare => 7.0, Rarity.Uncommon => 5.6, _ => 4.4 };
+		worth += card.Themes.Count(t => plan.Themes.Contains(t)) * 1.6;
+		worth -= _e.Deck.Count(c => c.Def == card.Id) * 1.2;
+		if (card.Family == CardFamily.Care && _e.Deck.Count(c => _e.Content.Card(c.Def).Family == CardFamily.Care) > 4)
+			worth -= 2;
+		return worth;
+	}
+
+	private void Break()
+	{
+		if (!plan.Careless)
+			while (S.Staff.Count < SeasonEngine.MostStaff && S.Applicants.Count > 0)
+			{
+				var pick = S.Applicants.OrderBy(a => Array.IndexOf(plan.Staff, a.Def) is >= 0 and var i ? i : 9).First();
+				var weekly = S.Staff.Sum(m => _e.Content.StaffMember(m.Def).Wage) + _e.Content.StaffMember(pick.Def).Wage + SeasonEngine.Upkeep * S.MyHorses.Count();
+				if (S.Money < weekly * 6 || _e.Hire(pick.Def) != null)
+					break;
+			}
+		foreach (var card in _e.Deck.Where(c => !c.Refined).OrderByDescending(c => CardWorth(_e.Content.Card(c.Def))).ToList())
+			if (_e.Refine(card.Id) != null)
+				break;
+		foreach (var card in _e.Deck.Where(c => !c.Refined && _e.Content.Card(c.Def).Rarity == Rarity.Starter && _e.Content.Card(c.Def).Family is not CardFamily.Care && !_e.Content.Card(c.Def).Themes.Contains("staff")).Take(2).ToList())
+			_e.Remove(card.Id);
+		while (S.MyHorses.Count() > S.Stalls)
+		{
+			var worst = S.MyHorses.OrderBy(h => h.Off ? 1 : 0).ThenBy(Outlay).First();
+			if (_e.Sell(worst.Id) != null)
+				break;
+		}
+	}
+}

@@ -1,0 +1,18 @@
+[
+  { "name": "Halloran Fitch", "tactics": 0.92, "hands": 0.80, "drive": 0.86, "about": "The leading rider, and he knows it. Clock in his head, ice in his veins." },
+  { "name": "Emmeline Roux", "tactics": 0.86, "hands": 0.94, "drive": 0.72, "about": "Horses settle for her. She waits, and waits, and then she is there." },
+  { "name": "Nico Barragan", "tactics": 0.70, "hands": 0.62, "drive": 0.92, "about": "Strongest finish in the room. Tired horses remember him." },
+  { "name": "Dulce Marchetti", "tactics": 0.72, "hands": 0.70, "drive": 0.84, "about": "Out of the gate like a cork. Loves the front end." },
+  { "name": "Prosper Adeyemi", "tactics": 0.82, "hands": 0.76, "drive": 0.74, "about": "Never flashy, never in the wrong place." },
+  { "name": "Bram Castellow", "tactics": 0.84, "hands": 0.78, "drive": 0.62, "about": "Fifty-one years old and saves ground for a living." },
+  { "name": "Tomasina Vale", "tactics": 0.66, "hands": 0.86, "drive": 0.66, "about": "Quiet hands. The young horses go sweetly for her." },
+  { "name": "Ozias Lund", "tactics": 0.74, "hands": 0.64, "drive": 0.72, "about": "Knows every inch of the synthetic, and most of the backstretch gossip." },
+  { "name": "Calla Winterbourne", "tactics": 0.62, "hands": 0.72, "drive": 0.70, "about": "Second generation, first in the kitchen every morning." },
+  { "name": "Remy Duquesne", "tactics": 0.58, "hands": 0.60, "drive": 0.78, "about": "All heart and elbows." },
+  { "name": "Ignacio Belmar", "tactics": 0.64, "hands": 0.66, "drive": 0.60, "about": "A turf man with nice timing." },
+  { "name": "Hettie Osgood", "tactics": 0.50, "hands": 0.70, "drive": 0.56, "about": "Steady. Does what you tell her." },
+  { "name": "Lev Tarasov", "tactics": 0.52, "hands": 0.52, "drive": 0.66, "about": "Rides everything he is offered and never complains." },
+  { "name": "Pip Larkin", "tactics": 0.36, "hands": 0.62, "drive": 0.54, "allowance": 7, "about": "Apprentice: seven pounds off, and a future." },
+  { "name": "June Abernathy", "tactics": 0.44, "hands": 0.50, "drive": 0.62, "allowance": 5, "about": "Apprentice, five pounds off, fearless on the rail." },
+  { "name": "Osmund Greer", "tactics": 0.46, "hands": 0.44, "drive": 0.50, "about": "Been everywhere, ridden everything, falls asleep in the jocks' room." }
+]
