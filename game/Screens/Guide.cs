@@ -27,7 +27,7 @@ public static class Guide
 	private static bool Entered => S.MyHorses.Any(h => S.EnteredIn(h.Id) != null);
 
 	// Places on the barn page: over the stall card, over the row of horses, over the hand.
-	private static readonly Rect2 ByStall = new(1, 0, -806, 40), OverRow = new(0, 1, 330, -640), OverHand = new(0, 1, 330, -470), Middle = new(0.5f, 0, -330, 120), TopRight = new(1, 0, -480, 90);
+	private static readonly Rect2 ByStall = new(1, 0, -892, 22), OverRow = new(0, 1, 330, -604), OverHand = new(0, 1, 330, -462), Middle = new(0.5f, 0, -300, 60), TopRight = new(0.5f, 0, -300, 20);
 
 	private static readonly Note[] Notes =
 	[
@@ -37,15 +37,15 @@ public static class Guide
 		new("cards", "Barn", OverHand, "And this is what you had in mind for the week. Click a card, then a horse, and watch the bars before you let go. The horseshoes are sets: we have the hands for four a week.", Done: () => S.Log.Count > 0),
 		new("known", "Barn", ByStall, "There. What the clocker and the rider say is in your notes on the left. Every work tells us a little more, and nobody ever knows a horse completely. Open its page if you want to see how sure we are.", When: () => S.Log.Count > 0),
 		new("book", "Barn", TopRight, "Now for a race. The stall card names the ones that suit a horse, and the Condition Book has them all.", When: () => S.Log.Count > 0, Done: () => Entered),
-		new("fits", "Condition Book", new Rect2(0, 1, 60, -250), "Pick a race on the left, and see on the right what our horses would make of it. A horse that has never won goes in a maiden race. If it says claiming, anyone may buy ours for the tag. Look for a race that fits well. Too hard a race teaches nobody anything.", Done: () => Entered),
-		new("rider", "Condition Book", new Rect2(0, 1, 60, -230), "Good. The best rider who would have us is on. You can ask for another, and tell them how to ride it. If you have no opinion, let the rider have one.", When: () => Entered),
-		new("go", "Barn", new Rect2(1, 1, -900, -330), "When you have done what you can, go racing. Cards you did not play go back in the pile, and you draw five new ones on Monday.", When: () => Entered && S.Week == 1),
-		new("program", "Race Day", new Rect2(0, 1, 60, -300), "The program. Have a look at who else wants the lead: if there are three of them, we would rather be behind. You can still change what you tell the rider. Then it is up to the horse.", When: () => Entered),
-		new("chart", "Race Day", new Rect2(0, 1, 60, -300), "The chart. Green is what the race gave our horse, red is what it took. When a horse is beaten there is mostly a reason, and mostly it can be mended.", When: () => Game.Engine.Outcomes.Values.Any(o => o.Reviews.Count > 0)),
-		new("take", "Evening", new Rect2(0, 1, 60, -260), "You may take one new idea home each week we have had a runner. Take what suits the barn. A small deck comes round quicker, so nothing is also an answer.", When: () => S.Offer.Count > 0),
+		new("fits", "Condition Book", new Rect2(0, 1, 36, -226), "Pick a race on the left, and see on the right what our horses would make of it. A horse that has never won goes in a maiden race. If it says claiming, anyone may buy ours for the tag. Look for a race that fits well. Too hard a race teaches nobody anything.", Done: () => Entered),
+		new("rider", "Condition Book", new Rect2(0, 1, 36, -200), "Good. The best rider who would have us is on. You can ask for another, and tell them how to ride it. If you have no opinion, let the rider have one.", When: () => Entered),
+		new("go", "Barn", new Rect2(1, 1, -892, -240), "When you have done what you can, go racing. Cards you did not play go back in the pile, and you draw five new ones on Monday.", When: () => Entered && S.Week == 1),
+		new("program", "Race Day", new Rect2(0, 1, 30, -300), "The program. Have a look at who else wants the lead: if there are three of them, we would rather be behind. You can still change what you tell the rider. Then it is up to the horse.", When: () => Entered),
+		new("chart", "Race Day", new Rect2(0, 1, 30, -300), "The chart. Green is what the race gave our horse, red is what it took. When a horse is beaten there is mostly a reason, and mostly it can be mended.", When: () => Game.Engine.Outcomes.Values.Any(o => o.Reviews.Count > 0)),
+		new("take", "Evening", new Rect2(0, 1, 40, -210), "You may take one new idea home each week we have had a runner. Take what suits the barn. A small deck comes round quicker, so nothing is also an answer.", When: () => S.Offer.Count > 0),
 		new("tired", "Barn", ByStall, "Racing takes it out of a horse. Give the runners an easy week or a Care card before you ask again. When you see freshness under the mark, that is when things go wrong.", When: () => S.Week >= 2 && S.MyHorses.Any(h => h.Freshness < 62)),
 		new("goal", "Barn", TopRight, "One more thing. The Standings page tells you what we are playing for. After week eight we move to the next track, and they give stalls to barns that win. So let us win something.", When: () => S.Week >= 2),
-		new("away", "Between Meets", new Rect2(0.5f, 1, -100, -260), "No racing for a few days. Sort out the deck, see who is looking for work, and mind the number of stalls over there.", When: () => S.Phase == Phase.Break),
+		new("away", "Between Meets", new Rect2(0, 1, 52, -270), "No racing for a few days. Sort out the deck, see who is looking for work, and mind the number of stalls over there.", When: () => S.Phase == Phase.Break),
 	];
 
 	/// <summary>The note this page should show now, laid over it, or nothing.</summary>
@@ -75,7 +75,8 @@ public static class Guide
 		var text = Lay.Column(8, Lay.Row(8, Icons.Icon("cap", 22, Skin.Burgundy), Say.Head("Dot, your foreman")), Say.Para(note.Text, 17), Lay.Row(8, enough, Lay.Push(), read));
 		var sheet = Lay.Panel(Skin.Box(Skin.Paper.Lightened(0.35f), 6, Skin.Brass, 2, 14, 20), text);
 		var (x, y) = (note.At.Position.X, note.At.Position.Y);
-		layer.AddChild(sheet.Place(x, y, x, y, note.At.Size.X, note.At.Size.Y, note.At.Size.X + 430, note.At.Size.Y));
+		var width = page == "Race Day" ? 378 : 430;
+		layer.AddChild(sheet.Place(x, y, x, y, note.At.Size.X, note.At.Size.Y, note.At.Size.X + width, note.At.Size.Y));
 		if (Settings.CalmMotion)
 			return;
 		sheet.Modulate = new Color(1, 1, 1, 0);

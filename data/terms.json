@@ -27,7 +27,10 @@
   { "term": "Closer", "text": "Drops back and finishes late. Needs a fast pace in front of it, and a clear path." },
   { "term": "Pace", "text": "How fast the early part of the race is run. Hot when several want the lead, slow when nobody does." },
   { "term": "Condition book", "text": "The list of races the racing secretary has written for the coming weeks." },
-  { "term": "Reputation", "text": "What the racing world thinks of your barn. It places you in the trainer standings, earns stalls at the next meet, and gets better jockeys to say yes." },
+  { "term": "Leading trainer", "text": "Whoever wins most races at a meet. Seconds and thirds only break ties. Every meet starts from nothing." },
+  { "term": "Standing", "text": "What the racing office thinks of your barn at this meet: points for wins and places, more in better races. It decides how many stalls you get at the next track. A good name also gets better jockeys to say yes." },
+  { "term": "Rail", "text": "The strip next to the inside rail. Some weeks it is the quickest way round, some weeks it is deep and tiring. The morning line tells you which." },
+  { "term": "Post", "text": "The stall in the starting gate, counted from the rail. It is drawn when the entries close." },
   { "term": "Setback", "text": "A cough, a bruise, a tight back: weeks off, never worse. Rare for a rested horse, common for a tired one." },
   { "term": "Vet's list", "text": "The vet has seen something and wants an easy week. Such a horse cannot be entered." },
   { "term": "Berth", "text": "A guaranteed place in a Cup Day race, earned by winning the right race on the way." }

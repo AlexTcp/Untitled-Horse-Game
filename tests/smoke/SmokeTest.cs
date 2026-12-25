@@ -116,7 +116,13 @@ public partial class SmokeTest : Node
 		var setup = await Screen<NewSeasonScreen>();
 		foreach (var pattern in ButtonsOf(setup).Where(b => b.Text == "" && b.Icon != null).ToList())
 			pattern.EmitSignal(BaseButton.SignalName.Pressed);
+		// Always the same season, so that a failure can be looked at again.
+		var number = setup.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Last(f => f.IsVisibleInTree());
+		number.Text = "4711";
+		number.EmitSignal(LineEdit.SignalName.TextChanged, "4711");
 		await Press(setup, "Open the barn");
+		await Screen<SeasonFrame>();
+		Check(Game.S.Seed == 4711, $"The season number was not taken: {Game.S.Seed}");
 	}
 
 	private async Task Week()

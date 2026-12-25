@@ -49,7 +49,7 @@ public partial class NewSeasonScreen : Control
 		var barns = Lay.Grid(3, 12, 12);
 		foreach (var barn in Game.Content.Barns)
 			barns.AddChild(Barn(barn));
-		var left = Lay.Column(12, Lay.Row(8, Say.Title("Choose a barn", 30), Lay.Push(), Buttons.Quiet("Back", () => Main.Go(new TitleScreen()), "left")), Sheet.Rule(), Lay.Scroll(Lay.Pad(barns, 0, 0, 8, 0)).Tall());
+		var left = Lay.Column(12, Lay.Row(8, Say.Title("Choose a barn", 30), Lay.Push(), Buttons.Quiet("Back", () => Main.Go(new TitleScreen()), "left")), Sheet.Rule(), Lay.Scroll(Lay.Pad(Lay.Column(12, barns, Sheet.Hair(), Own(_barn)), 0, 0, 8, 0)).Tall());
 		_page.AddChild(Sheet.Of(left, 24).Place(0, 0, 0.64f, 1, 18, 18, -8, -18));
 		_page.AddChild(Sheet.Of(Entry(), 24, ruled: true).Place(0.64f, 0, 1, 1, 8, 18, -18, -18));
 	}
@@ -68,6 +68,17 @@ public partial class NewSeasonScreen : Control
 				_silks = Copy(barn.Silks);
 			Build();
 		}).Sized(290, 236).Wide();
+	}
+
+	/// <summary>The cards this barn starts with that not every barn has.</summary>
+	private static Control Own(BarnDef barn)
+	{
+		var common = Game.Content.Barns.Select(b => b.Deck.Distinct()).Aggregate((a, b) => a.Intersect(b)).ToHashSet();
+		var cards = Lay.Row(14);
+		foreach (var pile in barn.Deck.Where(c => !common.Contains(c)).GroupBy(c => c))
+			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, 0.92f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
+		var text = Lay.Column(4, Say.Head("The training deck"), Say.Para($"{Words.Count(barn.Deck.Length, "card")}. Beside the gallops, breezes and care that every barn starts with, {barn.Name} brings these.", 16)).Sized(210);
+		return Lay.Row(18, text, cards);
 	}
 
 	private Control Entry()

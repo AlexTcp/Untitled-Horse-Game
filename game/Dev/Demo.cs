@@ -11,16 +11,21 @@ namespace HorseGame.Dev;
 
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
-/// bot plays the weeks before. Nothing is saved.
+/// bot plays the weeks before. Nothing is saved. The harness goes on from there with <see cref="Main.Stage"/>.
 /// </summary>
 public static class Demo
 {
 	/// <summary>The screen asked for on the command line, or null for an ordinary start.</summary>
-	public static Control Start()
+	public static Control Start(string[] words = null)
 	{
-		var args = OS.GetCmdlineUserArgs().Select(a => a.Split('=', 2)).Where(a => a.Length == 2).ToDictionary(a => a[0], a => a[1]);
+		var args = (words ?? OS.GetCmdlineUserArgs()).Select(a => a.Split('=', 2)).Where(a => a.Length == 2).ToDictionary(a => a[0], a => a[1]);
 		if (!args.TryGetValue("demo", out var page))
 			return null;
+		if (page == "Title")
+			return new TitleScreen();
+		if (page == "New")
+			return new NewSeasonScreen();
+		page = page.Replace('_', ' ');
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var seed = (ulong)Number("seed", 5);
 		Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);

@@ -1,6 +1,7 @@
 using Godot;
 using HorseGame.App;
 using HorseGame.Audio;
+using HorseGame.Barn;
 using HorseGame.Dev;
 using HorseGame.Screens;
 using HorseGame.Ui;
@@ -22,6 +23,8 @@ public partial class Main : Control
 		Theme = Theming.Make();
 		GetTree().Root.MinSize = new Vector2I(960, 540);
 		AddChild(new Sound());
+		AddChild(new Studio());
+		AddChild(new Press());
 		Settings.Load();
 		_curtain = new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 100 }.Cover();
 		AddChild(_curtain);
@@ -43,10 +46,18 @@ public partial class Main : Control
 		_changing = false;
 	}
 
+	/// <summary>For pictures: jumps to a page in the middle of some season, in the words of <see cref="Demo"/>.</summary>
+	public void Stage(string words) => Put(Demo.Start(words.Split(' ')));
+
 	private void Put(Control screen)
 	{
-		_screen?.QueueFree();
+		if (_screen != null)
+		{
+			RemoveChild(_screen);
+			_screen.QueueFree();
+		}
 		_screen = screen;
+		screen.Name = screen.GetType().Name;
 		AddChild(screen);
 		MoveChild(_curtain, -1);
 		_curtain.MouseFilter = MouseFilterEnum.Ignore;

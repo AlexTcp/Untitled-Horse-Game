@@ -39,11 +39,16 @@ public partial class BarnPage : Page
 
 	public override void _Ready()
 	{
+		// The lid of the tack trunk, where the cards lie.
+		var shelf = Sheet.Desk();
+		AddChild(shelf.Place(0, 1, 1, 1, 0, -240, 0, 0));
+		AddChild(new ColorRect { Color = Skin.Walnut.Lightened(0.14f), MouseFilter = MouseFilterEnum.Ignore }.Place(0, 1, 1, 1, 0, -243, 0, -240));
+		AddChild(new TextureRect { Texture = Shade, MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Place(0, 1, 1, 1, 0, -240, 0, -222));
 		_week = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		_stall = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(_week.Place(0, 0, 0, 1, 14, 14, 304, -412));
 		AddChild(_stall.Place(1, 0, 1, 1, -446, 14, -14, -14));
-		AddChild((_tiles = Lay.Row(8)).Place(0, 1, 1, 1, 14, -400, -460, -262));
+		AddChild((_tiles = Lay.Row(8)).Place(0, 1, 1, 1, 14, -400, -460, -258));
 		AddChild((_prompt = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Place(0, 1, 1, 1, 14, -444, -460, -406));
 		AddChild((_hand = new Control { MouseFilter = MouseFilterEnum.Pass }).Place(0, 1, 1, 1, 14, -252, -460, 0));
 	}
@@ -61,6 +66,9 @@ public partial class BarnPage : Page
 	}
 
 	private Horse Looking => S.Horse(_looking);
+
+	/// <summary>The soft shadow under the edge of the shelf.</summary>
+	private static readonly GradientTexture2D Shade = new() { Gradient = new Gradient { Offsets = [0, 1], Colors = [new Color(0, 0, 0, 0.5f), new Color(0, 0, 0, 0)] }, FillFrom = Vector2.Zero, FillTo = new Vector2(0, 1), Width = 8, Height = 32 };
 
 	// ---- Left: the week ----
 
@@ -121,10 +129,11 @@ public partial class BarnPage : Page
 
 	private Control EmptyStall()
 	{
-		var button = Buttons.Quiet("An empty stall", () => Frame.Open("Sales"), "stall", "Buy a horse, or claim one out of a race");
+		var button = Buttons.Dark("Empty stall", () => Frame.Open("Sales"), "stall", "Buy a horse, or claim one out of a race");
+		button.IconAlignment = HorizontalAlignment.Center;
+		button.VerticalIconAlignment = VerticalAlignment.Top;
+		button.CustomMinimumSize = new Vector2(104, 0);
 		button.SizeFlagsVertical = SizeFlags.ExpandFill;
-		button.AddThemeColorOverride("font_color", new Color(Skin.PaperShade, 0.75f));
-		button.AddThemeColorOverride("icon_normal_color", new Color(Skin.PaperShade, 0.75f));
 		return button;
 	}
 
@@ -192,7 +201,9 @@ public partial class BarnPage : Page
 	private void Hand()
 	{
 		_hand.Clear();
-		var cards = Lay.Row(-14);
+		// Side by side while there is room, then one over the other.
+		var wide = Math.Max(400, Size.X - 474 - 180);
+		var cards = Lay.Row(S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -110, 8));
 		cards.Alignment = BoxContainer.AlignmentMode.Center;
 		cards.MouseFilter = MouseFilterEnum.Ignore;
 		foreach (var card in S.Hand)
@@ -311,7 +322,7 @@ public partial class BarnPage : Page
 		if (card != null)
 			condition.AddChild(Risk(look.Risk));
 		else
-			condition.AddChild(Say.Data("The number is where Saturday finds it. The mark is what a horse needs to race its best.", 14, Skin.InkSoft));
+			condition.AddChild(Say.Para("The number is where Saturday finds it. The mark is what a horse needs to race its best.", 14, Skin.InkSoft, Skin.Data));
 
 		Routine[] routines = [Routine.Gallops, Routine.Easy, Routine.Rest];
 		var routine = Buttons.Choices([.. routines.Select(r => (Words.RoutineName(r), Words.RoutineHint(r)))], Array.IndexOf(routines, horse.Off || horse.Watch ? Routine.Rest : horse.Routine), i => Frame.Do(E.SetRoutine(horse.Id, routines[i])));
@@ -470,7 +481,7 @@ public partial class HandSlot : Control
 
 	public override void _Ready()
 	{
-		CustomMinimumSize = new Vector2(CardView.Face.X, 240);
+		CustomMinimumSize = new Vector2(CardView.Face.X, 246);
 		MouseFilter = MouseFilterEnum.Ignore;
 		View.Position = Rest;
 		View.PivotOffset = new Vector2(CardView.Face.X / 2, CardView.Face.Y);
@@ -479,7 +490,7 @@ public partial class HandSlot : Control
 		View.MouseExited += () => Rise(false);
 	}
 
-	private Vector2 Rest => new(0, Up ? -14 : 14);
+	private Vector2 Rest => new(0, Up ? -22 : 3);
 
 	private void Rise(bool up)
 	{
@@ -512,15 +523,20 @@ public partial class HorseTile : Control
 		_meters = [Meter.Slim(Skin.Fitness, Horse.Fitness, look.Fitness, 70), Meter.Slim(Skin.Freshness, Horse.Freshness, look.Freshness, 70), Meter.Slim(Skin.Edge, Horse.Edge, look.Edge, 60)];
 		var entry = Game.S.EnteredIn(Horse.Id);
 		var word = Horse.Off ? $"Off {Horse.Setback.Weeks}w" : Horse.Watch ? "Vet's list" : Core.Horses.Condition.Word(Horse);
-		var state = Lay.Row(4, Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft), Say.Bold(word, 15, Horse.Watch ? Skin.Burgundy : Words.ConditionColor(word.StartsWith("Off") ? "Off" : word)), Lay.Push());
+		var state = Lay.Row(4, Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft), Say.Bold(word, 16, Horse.Watch ? Skin.Burgundy : Words.ConditionColor(word.StartsWith("Off") ? "Off" : word)));
+		var marks = Lay.Row(4);
 		if (entry != null)
-			state.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold($"R{entry.Number}", 14, Skin.Paper), 5, -2, 5, -1)));
+			marks.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold($"Race {entry.Number}", 14, Skin.Paper), 5, -2, 5, -1)));
 		foreach (var _ in E.CardsOn(Horse.Id))
-			state.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
+			marks.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
 		var name = Say.Bold(Horse.Name, 17);
 		name.ClipText = true;
 		name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-		var column = Lay.Column(3, HorsePicture.Of(Horse).Tall(), name, state, _meters[0], _meters[1], _meters[2]);
+		var picture = HorsePicture.Of(Horse, 74, 62);
+		var side = Lay.Column(4, state, marks).Wide();
+		side.Alignment = BoxContainer.AlignmentMode.Center;
+		var column = Lay.Column(3, name, Lay.Row(8, picture, side), _meters[0], _meters[1], _meters[2]);
+		Resized += () => picture.CustomMinimumSize = new Vector2(Mathf.Clamp(Size.X * 0.42f, 44, 88), 62);
 		_panel = Lay.Panel(Skin.Box(Skin.Paper, 6, Skin.PaperEdge, 1, 7, 6), column);
 		Ignore(_panel);
 		AddChild(_panel);

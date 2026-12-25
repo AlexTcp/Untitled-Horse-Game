@@ -126,10 +126,24 @@ public partial class RaceDayPage : Page
 			Lay.Column(-4, Say.Data(Words.Rider(jockey), 16), Say.Data($"{entry.Weight - jockey.Allowance} pounds{(horse.Blinkers ? ", blinkers" : "")}", 15, Skin.InkSoft)).Wide(),
 			Lay.Column(-4, Say.Data(Words.Style(horse), 16), Say.Data(horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), 15, Skin.InkSoft)).Sized(104),
 			Lay.Column(-4, Say.Data($"Last {Words.Finishes(horse, 4)}", 16), Say.Data($"Figures {Words.LastFigures(horse)}", 15, Skin.InkSoft)).Sized(124),
-			Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id)));
+			Slim(Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id))));
 		if (race.ForSale || entry.ForTag)
 			row.GetChild<Control>(2).AddChild(Say.Data(race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one" : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: should run about {Advice.Expected(horse, race.Furlongs, race.Surface):0}" : "", 14, Skin.GreenMid));
-		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.35f : 0.15f), 3, null, 0, 5), row);
+		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.35f : 0.15f), 3, null, 0, 3), row);
+	}
+
+	/// <summary>A button no higher than its row of the table.</summary>
+	private static Button Slim(Button button)
+	{
+		foreach (var state in new[] { "normal", "hover", "pressed", "focus" })
+		{
+			var box = Skin.Box(state == "hover" ? new Color(Skin.PaperEdge, 0.5f) : new Color(0, 0, 0, 0), 4);
+			(box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (8, 8, 2, 2);
+			button.AddThemeStyleboxOverride(state, box);
+		}
+		button.CustomMinimumSize = Vector2.Zero;
+		button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+		return button;
 	}
 
 	/// <summary>Who should be where early on, from front to back.</summary>
@@ -142,7 +156,7 @@ public partial class RaceDayPage : Page
 			for (var i = 0; i < field.Count; i++)
 				if ((Form.Style(horses[i]) ?? RunStyle.MidPack) == style)
 					chips.AddChild(Cloth.Of(field[i].Post, 22).Hint(horses[i].Name + (Form.Style(horses[i]) == null ? ", who has never run" : "")));
-			map.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 4, null, 0, 6), Lay.Column(3, Say.Data(Form.Name(style) + "s", 14, Skin.InkSoft), chips)).Wide());
+			map.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 4, null, 0, 6), Lay.Column(3, Say.Data(style switch { RunStyle.FrontRunner => "On the lead", RunStyle.Stalker => "Just behind", RunStyle.MidPack => "In the middle", _ => "Coming late" }, 14, Skin.InkSoft), chips)).Wide());
 		}
 		return map;
 	}

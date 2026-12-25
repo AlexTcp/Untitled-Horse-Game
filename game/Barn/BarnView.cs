@@ -8,9 +8,12 @@ using HorseGame.Figures;
 
 namespace HorseGame.Barn;
 
+/// <summary>A horse behind one of the doors.</summary>
+public readonly record struct Lodger(int Id, HorseLook Look, bool Resting);
+
 /// <summary>
-/// The shedrow on a working morning, behind the barn page: one door for every stall, your horses looking out over them,
-/// and a camera that walks along the row to whichever horse is looked at.
+/// The shedrow on a working morning: one door for every stall, horses looking out over them, and a camera that walks
+/// along the aisle to whichever horse is looked at. It lies behind the barn page and the title.
 /// </summary>
 public partial class BarnView : Node3D
 {
@@ -20,57 +23,85 @@ public partial class BarnView : Node3D
 	private readonly Dictionary<string, PackedScene> _models = [];
 	private readonly List<(int Horse, HorseFigure Figure)> _row = [];
 	private readonly RandomNumberGenerator _rng = new();
+	private List<Lodger> _lodgers = [];
 	private Camera3D _camera;
 	private Node3D _stalls;
-	private int _doors = -1;
+	private string _season = "";
+	private int _doors;
 	private float _at, _to;
+
+	/// <summary>Where the camera stands and looks, from the middle of the door it visits.</summary>
+	private Vector3 _eye = new(-3.6f, 1.75f, 2.5f), _look = new(0.882f, -0.150f, -0.430f);
+
+	/// <summary>Everyone in your barn today.</summary>
+	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Look, h.Off))];
+
+	/// <param name="season">"spring", "summer" or "fall": the light of the morning.</param>
+	public static BarnView Of(List<Lodger> lodgers, int stalls, string season)
+	{
+		var view = new BarnView { Name = "BarnView", _season = season };
+		view._lodgers = lodgers;
+		view._doors = Doors(lodgers.Count, stalls);
+		return view;
+	}
+
+	/// <summary>Another place for the camera, from the door it visits.</summary>
+	public BarnView Seen(Vector3 eye, Vector3 look, float fov)
+	{
+		(_eye, _look) = (eye, look);
+		_camera = new Camera3D { Name = "Camera", Fov = fov };
+		return this;
+	}
 
 	public override void _Ready()
 	{
-		var season = Game.Content.Meet(Game.S.Week).Id;
-		AddLight(season);
-		AddChild(_camera = new Camera3D { Fov = 34, Near = 0.1f, Far = 600, Current = true });
+		AddLight();
+		_camera ??= new Camera3D { Name = "Camera", Fov = 40 };
+		(_camera.Near, _camera.Far) = (0.1f, 600);
+		AddChild(_camera);
+		_camera.Current = true;
 		AddChild(_stalls = new Node3D());
 		Grounds();
-		Sync();
-		Walk(0, atOnce: true);
+		Build();
+		House();
+		Aim();
 	}
 
-	/// <summary>Puts the right horses behind the doors.</summary>
-	public void Sync()
+	private static int Doors(int horses, int stalls) => Mathf.Max(Mathf.Max(stalls, horses), 5) + 1;
+
+	/// <summary>Horses came or went: puts the right ones behind the doors.</summary>
+	public void Sync(List<Lodger> lodgers, int stalls)
 	{
-		var horses = Game.S.MyHorses.ToList();
-		if (_doors != Doors(horses.Count))
-			Build(_doors = Doors(horses.Count));
-		if (horses.Select(h => h.Id).SequenceEqual(_row.Select(r => r.Horse)))
+		if (lodgers.SequenceEqual(_lodgers) && Doors(lodgers.Count, stalls) == _doors)
 			return;
+		(_lodgers, _doors) = (lodgers, Doors(lodgers.Count, stalls));
+		Build();
+		House();
+	}
+
+	private void House()
+	{
 		foreach (var (_, figure) in _row)
 			figure.QueueFree();
 		_row.Clear();
-		for (var i = 0; i < horses.Count; i++)
+		for (var i = 0; i < _lodgers.Count; i++)
 		{
-			var figure = HorseFigure.Create(horses[i].Look);
+			var figure = HorseFigure.Create(_lodgers[i].Look);
 			// Chest just behind the door, head and neck out over it.
 			figure.Position = new Vector3(i * Step, 0.05f, -1.30f);
-			figure.Play(horses[i].Off ? Gait.Stand : Gait.Stall, 0);
+			figure.Play(_lodgers[i].Resting ? Gait.Stand : Gait.Stall, 0);
 			AddChild(figure);
-			_row.Add((horses[i].Id, figure));
+			_row.Add((_lodgers[i].Id, figure));
 		}
 	}
 
-	private static int Doors(int horses) => Mathf.Max(Mathf.Max(Game.S.Stalls, horses), 5) + 1;
-
-	/// <summary>The camera goes to stand with a horse. It pricks its ears at the visitor.</summary>
-	public void Visit(int horse)
+	/// <summary>The camera goes to stand with a horse.</summary>
+	public void Visit(int horse, bool atOnce = false)
 	{
 		var i = _row.FindIndex(r => r.Horse == horse);
-		if (i >= 0)
-			Walk(i, atOnce: false);
-	}
-
-	private void Walk(int door, bool atOnce)
-	{
-		_to = door * Step;
+		if (i < 0)
+			return;
+		_to = i * Step;
 		if (atOnce || Settings.CalmMotion)
 			_at = _to;
 		Aim();
@@ -84,11 +115,11 @@ public partial class BarnView : Node3D
 		Aim();
 	}
 
-	/// <summary>
-	/// The pages leave the middle of the upper half free, so the horse looked at stands there: the camera looks past it to
-	/// the right and down.
-	/// </summary>
-	private void Aim() => _camera.LookAtFromPosition(new Vector3(_at - 2.3f, 1.72f, 5.9f), new Vector3(_at + 0.62f, 1.02f, 0));
+	private void Aim()
+	{
+		var eye = new Vector3(_at, 0, 0) + _eye;
+		_camera.LookAtFromPosition(eye, eye + _look);
+	}
 
 	// ---- The place ----
 
@@ -102,16 +133,15 @@ public partial class BarnView : Node3D
 		return node;
 	}
 
-	private void Build(int doors)
+	private void Build()
 	{
 		foreach (var child in _stalls.GetChildren())
 			child.QueueFree();
-		_rng.Seed = 11;
-		for (var i = 0; i < doors; i++)
+		for (var i = 0; i < _doors; i++)
 		{
 			var x = i * Step;
 			var stall = Place(_stalls, "barn_stall", x, 0, 0);
-			if (i >= Game.S.MyHorses.Count())
+			if (i >= _lodgers.Count)
 				((Node3D)stall.FindChild("DoorTop")).RotationDegrees = new Vector3(0, 171, 0); // nobody home
 			Place(_stalls, "bucket", x + 1.62f, 0.02f, 0.34f, 40 * i);
 			if (i % 2 == 1)
@@ -122,7 +152,7 @@ public partial class BarnView : Node3D
 				Place(_stalls, "hay_bale", x - 1.72f, 0.37f, 1.02f, 86);
 			}
 		}
-		Place(_stalls, "barn_end", (doors - 0.5f) * Step, 0, 0);
+		Place(_stalls, "barn_end", (_doors - 0.5f) * Step, 0, 0);
 		Place(_stalls, "barn_end", -0.5f * Step, 0, 0, mirror: true);
 		Place(_stalls, "saddle_rack", 2.6f * Step, 0, 3.6f, 158);
 		Place(_stalls, "wheelbarrow", 1.55f * Step, 0, 3.9f, -150);
@@ -150,9 +180,9 @@ public partial class BarnView : Node3D
 	}
 
 	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
-	private void AddLight(string season)
+	private void AddLight()
 	{
-		var (top, low, sun, haze) = season switch
+		var (top, low, sun, haze) = _season switch
 		{
 			"summer" => ("#6BA4C6", "#F6E3B8", "#FFEBC4", "#EFE0BE"),
 			"fall" => ("#8AA7BC", "#F2C79A", "#FFD9A2", "#E8C9A4"),
@@ -168,7 +198,7 @@ public partial class BarnView : Node3D
 			{
 				BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky }, AmbientLightSource = Environment.AmbientSource.Color, AmbientLightColor = Color.FromHtml("#B4CFE0"), AmbientLightEnergy = 0.55f,
 				TonemapMode = Environment.ToneMapper.Linear, TonemapExposure = 1.12f, SsaoEnabled = true, SsaoRadius = 0.9f, SsaoIntensity = 1.4f,
-				FogEnabled = true, FogLightColor = Color.FromHtml(haze), FogDensity = season == "summer" ? 0.0010f : 0.0030f, FogSkyAffect = 0, FogSunScatter = 0.10f,
+				FogEnabled = true, FogLightColor = Color.FromHtml(haze), FogDensity = _season == "summer" ? 0.0010f : 0.0030f, FogSkyAffect = 0, FogSunScatter = 0.10f,
 			},
 		});
 		var towards = new Vector3(-0.42f, 0.36f, 0.83f);

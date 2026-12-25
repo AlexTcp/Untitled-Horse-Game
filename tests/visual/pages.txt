@@ -1,0 +1,39 @@
+# Every page once, for `godot-shot --path . --steps tests/visual/pages.txt --sheet`.
+wait 40
+shot title
+eval get_node("/root/Main").Stage("demo=New")
+wait 20
+shot new_season
+eval get_node("/root/Main").Stage("demo=Barn seed=5 week=1")
+wait 50
+shot barn_first
+eval get_node("/root/Main").Stage("demo=Barn seed=5 week=6 planned=1")
+wait 60
+shot barn
+eval get_node("/root/Main/SeasonFrame").Open("Condition Book")
+wait 20
+shot book
+eval get_node("/root/Main/SeasonFrame").Open("Sales")
+wait 20
+shot sales
+eval get_node("/root/Main/SeasonFrame").Open("Standings")
+wait 10
+shot standings
+eval get_node("/root/Main/SeasonFrame").Open("Deck & Crew")
+wait 10
+shot deck
+eval get_node("/root/Main").Stage("demo=Horse seed=5 week=6")
+wait 40
+shot horse
+eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 phase=RaceDay")
+wait 40
+shot race_day
+eval get_node("/root/Main").Stage("demo=Evening seed=5 week=6 phase=Evening")
+wait 40
+shot evening
+eval get_node("/root/Main").Stage("demo=Between_Meets seed=5 week=8 phase=Break")
+wait 30
+shot between_meets
+eval get_node("/root/Main").Stage("demo=End seed=5 week=24 phase=Over")
+wait 40
+shot end

@@ -46,12 +46,21 @@ public partial class BookPage : Page
 		if (S.Race(_race) is null)
 		{
 			_list = Math.Clamp(_list, 0, 3);
-			_race = Races().FirstOrDefault()?.Id ?? S.ThisWeek.FirstOrDefault()?.Id ?? 0;
+			_race = Suggested()?.Id ?? S.ThisWeek.FirstOrDefault()?.Id ?? 0;
 		}
 		if (S.Horse(_horse) is not { Stable: SeasonState.Mine })
 			_horse = 0;
 		List();
 		RacePage();
+	}
+
+	/// <summary>Where to open the page: a race one of yours is in, or the one that suits one of them best.</summary>
+	private RaceCard Suggested()
+	{
+		var races = Races().ToList();
+		var eyes = S.Horse(_horse) is { } one ? [one] : S.MyHorses.ToList();
+		return races.Find(r => r.Entries.Exists(e => eyes.Exists(h => h.Id == e.Horse)))
+			?? (from r in races from h in eyes where Conditions.Bar(h, r, Conditions.NeedsTag(h, r)) == null orderby Advice.Margin(h, r) descending select r).FirstOrDefault() ?? races.FirstOrDefault();
 	}
 
 	private IEnumerable<RaceCard> Races() => S.Book.Where(r => r.Week == S.Week + _list).OrderBy(r => r.Number);
@@ -76,7 +85,7 @@ public partial class BookPage : Page
 		{
 			(_list, _scrolled) = (i, 0);
 			if (i < stakes)
-				_race = Races().FirstOrDefault()?.Id ?? _race;
+				_race = Suggested()?.Id ?? _race;
 			Refresh();
 		});
 
@@ -108,6 +117,8 @@ public partial class BookPage : Page
 		var button = Buttons.Make(name, () =>
 		{
 			_horse = _horse == id ? 0 : id;
+			if (_horse != 0 && _list < 3)
+				_race = Suggested()?.Id ?? _race;
 			Refresh();
 		}, Theming.Choice, hint: id == 0 ? "Show every race" : $"Show how the races suit {name}");
 		button.ToggleMode = true;
@@ -203,8 +214,15 @@ public partial class BookPage : Page
 		if (_field && open)
 			Field(body, race, field);
 		else
-			foreach (var horse in Words.ByFit(S.MyHorses, race))
+		{
+			var barred = S.MyHorses.Where(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race)) != null).ToList();
+			foreach (var horse in Words.ByFit(S.MyHorses.Except(barred), race))
 				body.AddChild(Mine(horse, race));
+			if (barred.Count > 0)
+				body.AddChild(Lay.Pad(Say.Head(barred.Count == S.MyHorses.Count() ? "None of yours may run here" : "Not for this race", Skin.InkSoft, 14), 0, 4, 0, 0));
+			foreach (var reason in barred.GroupBy(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race))))
+				body.AddChild(Lay.Row(8, Icons.Icon("lock", 16, Skin.InkSoft).Top(), Say.Para($"{string.Join(", ", reason.Select(h => h.Name))}: {char.ToLowerInvariant(reason.Key[0])}{reason.Key[1..]}.", 16, Skin.InkSoft)));
+		}
 		var tabs = open ? Buttons.Choices([("Your horses", ""), ($"The field ({race.Entries.Count})", "Who else is in, and what they have done")], _field ? 1 : 0, i =>
 		{
 			_field = i == 1;
@@ -216,24 +234,15 @@ public partial class BookPage : Page
 	/// <summary>One of your horses and this race: does it fit, and what the crew would say about it.</summary>
 	private Control Mine(Horse horse, RaceCard race)
 	{
-		var bar = Conditions.Bar(horse, race, Conditions.NeedsTag(horse, race));
 		var fit = Advice.FitFor(horse, race);
 		var entry = race.Entries.Find(e => e.Horse == horse.Id);
-		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Data(Words.Kind(horse), 16, Skin.InkSoft), Lay.Push());
-		if (bar == null)
-			name.AddChild(Say.Bold(Advice.Word(fit), 18, Words.FitColor(fit)));
-		var text = Lay.Column(1, name).Wide();
-		if (bar != null)
-			text.AddChild(Say.Data(bar + ".", 16, Skin.InkSoft));
-		else
-		{
-			var (expect, doubt) = (Advice.Expected(horse, race.Furlongs, race.Surface), Advice.Doubt(horse, race.Furlongs));
-			var remarks = Advice.Remarks(horse, race, E.Look(horse), Game.Content);
-			text.AddChild(Say.Para($"Should run about {expect:0}, give or take {Math.Max(1, doubt):0}. {string.Join(" ", remarks)}", 16));
-		}
+		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Data(Words.Kind(horse), 16, Skin.InkSoft), Lay.Push(), Say.Bold(Advice.Word(fit), 18, Words.FitColor(fit)));
+		var (expect, doubt) = (Advice.Expected(horse, race.Furlongs, race.Surface), Advice.Doubt(horse, race.Furlongs));
+		var remarks = Advice.Remarks(horse, race, E.Look(horse), Game.Content);
+		var text = Lay.Column(1, name, Say.Para($"Should run about {expect:0}, give or take {Math.Max(1, doubt):0}. {string.Join(" ", remarks)}", 16)).Wide();
 		var action = Lay.Column(4);
 		action.Alignment = BoxContainer.AlignmentMode.Center;
-		if (race.Week == S.Week && bar == null && entry == null)
+		if (race.Week == S.Week && entry == null)
 		{
 			var other = S.EnteredIn(horse.Id);
 			var no = E.WhyNotEnter(horse, race);
@@ -249,7 +258,7 @@ public partial class BookPage : Page
 			column.AddChild(Sheet.Hair());
 			column.AddChild(new OrdersView { Frame = Frame, Horse = horse, Race = race });
 		}
-		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, bar == null ? 0.45f : 0.20f), 5, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.6f), 1, 10), column);
+		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, 0.45f), 5, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.6f), 1, 10), column);
 	}
 
 	private void Enter(Horse horse, RaceCard race)

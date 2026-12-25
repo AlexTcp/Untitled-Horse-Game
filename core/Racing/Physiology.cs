@@ -8,7 +8,7 @@ namespace HorseGame.Core.Racing;
 /// the reserve is left, top speed falls away: that is what tiring is. Cruising speed itself slips with the square of the
 /// distance run, slowly for a stayer and quickly for a sprinter, which is why the same horses finish in a different
 /// order over a different trip.
-/// Calibrated so a horse with all attributes at 60 runs six furlongs in about 1:11.5 and a mile and a quarter in about 2:04.
+/// Calibrated so a horse with all attributes at 60 runs six furlongs in about 1:11.6 and a mile and a quarter in about 2:06.
 /// </summary>
 public static class Physiology
 {

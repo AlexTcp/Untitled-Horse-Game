@@ -26,7 +26,7 @@ public partial class EndScreen : Control
 			SaveFiles.Remember(S);
 			Game.Save();
 		}
-		var left = Lay.Column(12, Say.Head($"The {S.Me.Name} yearbook"), Say.Title(Words.EndingTitle(S.Ending), 42, Skin.Burgundy), Sheet.Rule(), Say.Para(Story(), 19), Sheet.Hair(), Numbers(), Sheet.Hair(), Titles(), Lay.Push(),
+		var left = Lay.Column(12, Say.Head($"Yearbook of {S.Me.Name}"), Say.Title(Words.EndingTitle(S.Ending), 42, Skin.Burgundy), Sheet.Rule(), Say.Para(Story(), 19), Sheet.Hair(), Numbers(), Sheet.Hair(), Titles(), Lay.Push(),
 			Lay.Row(10, Buttons.Make("Title page", () => Leave(new TitleScreen()), icon: "left"), Buttons.Primary("Another season", () => Leave(new NewSeasonScreen()), "right")));
 		AddChild(Sheet.Of(Lay.Pad(left, 8), 24, ruled: true).Place(0, 0, 0.42f, 1, 20, 20, -8, -20));
 

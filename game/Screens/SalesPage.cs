@@ -65,7 +65,7 @@ public partial class SalesPage : Page
 		var buttons = Lay.Row(6,
 			Buttons.Make("Page", () => Frame.OpenHorse(horse.Id), icon: "ledger", hint: "Past performances and all that is known"),
 			Buttons.Make(sale.Checked ? "Checked" : $"Vet check {Words.Money(SeasonEngine.VetCheck)}", () => Frame.Do(E.Inspect(horse.Id), "coins"), icon: "vet", hint: "Jogged up and gone over from nose to tail: a much better idea of what it is.").Unless(sale.Checked ? "Your vet has been over it" : S.Money < SeasonEngine.VetCheck ? "Not enough money" : null),
-			Lay.Push(),
+			Say.Data(E.WhyNotBuy(sale) ?? "", 15, Skin.Burgundy, HorizontalAlignment.Right).Wide(),
 			Buttons.Primary("Buy", () => Buy(sale, horse)).Unless(E.WhyNotBuy(sale)));
 		var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.40f), 5, Skin.PaperEdge, 1, 12), Lay.Column(8, Lay.Row(12, HorsePicture.Of(horse, 130, 104).Top(), text.Wide()), notes.Tall(), buttons));
 		return panel.Sized(540, 262);
@@ -76,7 +76,7 @@ public partial class SalesPage : Page
 
 	private Control Own(Horse horse)
 	{
-		var text = Lay.Column(-2, Say.Bold(horse.Name, 17), Say.Data($"{Words.Kind(horse)}, would bring {Words.Money(E.SalePrice(horse))}", 15, Skin.InkSoft)).Wide();
-		return Lay.Row(8, HorsePicture.Of(horse, 54, 42), text, Buttons.Quiet("Page", () => Frame.OpenHorse(horse.Id), "ledger"));
+		var text = Lay.Column(-2, Say.Bold(horse.Name, 17), Say.Data($"Would bring {Words.Money(E.SalePrice(horse))}", 16, Skin.InkSoft)).Wide();
+		return Lay.Row(8, HorsePicture.Of(horse, 64, 48), text, Buttons.Quiet("Page", () => Frame.OpenHorse(horse.Id), "ledger"));
 	}
 }

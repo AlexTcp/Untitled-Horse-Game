@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using HorseGame.App;
+using HorseGame.Barn;
 using HorseGame.Core.Content;
 using HorseGame.Core.Season;
 using HorseGame.Core.Training;
@@ -85,9 +86,9 @@ public partial class CardView : Control
 		var head = Skin.Box(family, 6);
 		head.CornerRadiusBottomLeft = head.CornerRadiusBottomRight = 0;
 		DrawStyleBox(head, new Rect2(3, 3, Face.X - 6, 26));
-		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(9, 7, 18, 18), false, Skin.Paper);
-		DrawString(Skin.Heading, new Vector2(32, 21), Def.Family.ToString().ToUpperInvariant(), HorizontalAlignment.Left, 90, 13, new Color(Skin.Paper, 0.92f));
-		Cost(new Vector2(Face.X - 10, 16));
+		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(Face.X - 27, 7, 18, 18), false, Skin.Paper);
+		DrawString(Skin.Heading, new Vector2(Face.X - 122, 21), Def.Family.ToString().ToUpperInvariant(), HorizontalAlignment.Right, 90, 13, new Color(Skin.Paper, 0.92f));
+		Cost(new Vector2(10, 16));
 
 		// Name, on one line or two.
 		var y = 34f;
@@ -117,22 +118,65 @@ public partial class CardView : Control
 
 		// Foot: whom it is for.
 		var foot = Face.Y - 9;
+		Picture(family, y, foot - 16);
 		DrawLine(new Vector2(16, foot - 15), new Vector2(Face.X - 16, foot - 15), new Color(Skin.PaperEdge, 0.9f), 1);
 		DrawString(Skin.DataBold, new Vector2(10, foot), Target(), HorizontalAlignment.Left, 110, 13, Skin.InkSoft);
 		if (Def.Rarity != Rarity.Starter)
 			DrawString(Skin.DataBold, new Vector2(Face.X - 80, foot), Def.Rarity.ToString(), HorizontalAlignment.Right, 70, 13, Def.Rarity switch { Rarity.Rare => Skin.Burgundy, Rarity.Uncommon => Skin.Brass.Darkened(0.2f), _ => Skin.InkSoft });
 	}
 
-	/// <summary>One horseshoe for each set of the crew's time.</summary>
-	private void Cost(Vector2 right)
+	/// <summary>One horseshoe for each set of the crew's time. On the left, where a hand of cards still shows it.</summary>
+	private void Cost(Vector2 left)
 	{
 		if (Def.Sets == 0)
 		{
-			DrawString(Skin.DataBold, new Vector2(right.X - 60, right.Y + 5), "FREE", HorizontalAlignment.Right, 60, 14, Skin.BrassLight);
+			DrawString(Skin.DataBold, new Vector2(left.X, left.Y + 5), "FREE", HorizontalAlignment.Left, 60, 14, Skin.BrassLight);
 			return;
 		}
 		for (var i = 0; i < Def.Sets; i++)
-			DrawTextureRect(Icons.Get("gallop"), new Rect2(right.X - 17 - i * 18, right.Y - 8, 16, 16), false, Skin.BrassLight);
+			DrawTextureRect(Icons.Get("gallop"), new Rect2(left.X - 1 + i * 18, left.Y - 8, 16, 16), false, Skin.BrassLight);
+	}
+
+	/// <summary>The engraving, printed in the ink of its family in whatever room the text leaves.</summary>
+	private void Picture(Color family, float top, float bottom)
+	{
+		var room = bottom - top - 2;
+		if (room < 30)
+			return;
+		if (Press.Of(Def.Id) is not { } plate)
+		{
+			if (Press.Pictured(Def.Id))
+				return;
+			var side = Mathf.Min(room - 6, 58);
+			DrawTextureRect(Icons.Get(CardIcon()), new Rect2((Face.X - side) / 2, bottom - side - (room - side) / 2, side, side), false, new Color(family, 0.30f));
+			return;
+		}
+		// Whole plate when it fits, otherwise its middle.
+		var width = Face.X - 14;
+		var height = Mathf.Min(room, width * Press.Plate.Y / Press.Plate.X);
+		var part = new Vector2(Press.Plate.X, Press.Plate.X * height / width);
+		if (height < 62)
+		{
+			// Too low for a whole horse across the card: show it smaller instead of cutting it.
+			part = Press.Plate;
+			width = height * Press.Plate.X / Press.Plate.Y;
+		}
+		DrawTextureRectRegion(plate, new Rect2((Face.X - width) / 2, bottom - height, width, height), new Rect2(0, (Press.Plate.Y - part.Y) / 2, part), family.Darkened(0.25f));
+	}
+
+	private string CardIcon() => Def.Id switch
+	{
+		"clockers_notebook" => "work", "point_for_race" => "target", "secretary" or "extra_set" => "quill", "pedigree_study" => "leaf", "film_study" => "eye", "early_start" => "sun", "claim_eye" => "glass", "bloodstock_agent" => "letter",
+		"owners_breakfast" => "coin", "repeat_dose" => "cards", "call_a_favour" => "cap", _ => Words.FamilyIcon(Def.Family),
+	};
+
+	/// <summary>The picture may not be cut yet when the card is first shown.</summary>
+	public override void _Process(double delta)
+	{
+		if (Press.Pictured(Def.Id) && Press.Of(Def.Id) == null)
+			return;
+		SetProcess(false);
+		QueueRedraw();
 	}
 
 	/// <summary>What it does to condition, as up to three numbers in the colours of the bars.</summary>

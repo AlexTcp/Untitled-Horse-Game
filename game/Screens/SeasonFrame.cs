@@ -46,6 +46,7 @@ public partial class SeasonFrame : Control
 	private Control _desk, _bar, _holder, _advice, _sheets;
 	private Toasts _toasts;
 	private BarnView _barn;
+	private bool _visited;
 
 	public override void _Ready()
 	{
@@ -102,7 +103,10 @@ public partial class SeasonFrame : Control
 	private void Behind()
 	{
 		if (_page.ShowsBarn && _barn == null)
-			AddChild(_barn = new BarnView());
+		{
+			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Game.Content.Meet(Game.S.Week).Id));
+			MoveChild(_barn, 0);
+		}
 		_desk.Visible = !_page.ShowsBarn;
 		if (_barn != null)
 			_barn.Visible = _page.ShowsBarn;
@@ -112,8 +116,9 @@ public partial class SeasonFrame : Control
 	/// <summary>Goes and stands with a horse.</summary>
 	public void Visit(int horse)
 	{
-		_barn?.Sync();
-		_barn?.Visit(horse);
+		_barn?.Sync(BarnView.Mine, Game.S.Stalls);
+		_barn?.Visit(horse, atOnce: !_visited);
+		_visited = true;
 	}
 
 	public override void _ExitTree() => GetViewport().Disable3D = false;
