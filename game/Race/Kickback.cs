@@ -38,13 +38,13 @@ public sealed partial class Kickback : Node3D
 		for (var i = 0; i < 9; i++)
 			clod.Ball(Vector3.Zero, new Vector3(0.030f, 0.022f, 0.036f), Any(), 5, 3);
 		var bits = Painted("clods");
-		var (light, dark) = surface switch { Surface.Turf => ("6f8a45", "4a3a26"), Surface.Dirt => ("a07a55", "6b4c33"), _ => ("6d645a", "4c453e") };
+		var (light, dark) = surface switch { Surface.Turf => ("7d9a4e", "5d5a34"), Surface.Dirt => ("a07a55", "6b4c33"), _ => ("6d645a", "4c453e") };
 		if (wet > 0.6f && surface != Surface.Turf)
 			(light, dark) = ("a8a196", "4a3a2c"); // water and mud
 		bits.SetShaderParameter("light_bit", new Color(light));
 		bits.SetShaderParameter("dark_bit", new Color(dark));
-		bits.SetShaderParameter("size", surface switch { Surface.Turf => 1.25f, Surface.Dirt => 1f, _ => 0.6f });
-		kickback._clods = kickback.Layer(clod.Build(), bits, count);
+		bits.SetShaderParameter("size", surface switch { Surface.Turf => 0.7f + 0.5f * wet, Surface.Dirt => 1f, _ => 0.6f });
+		kickback._clods = kickback.Layer(clod.Build(thin: false), bits, count);
 
 		var disc = new Shapes();
 		for (var i = 0; i < 3; i++)
@@ -57,7 +57,7 @@ public sealed partial class Kickback : Node3D
 		dust.SetShaderParameter("thickness", (surface switch { Surface.Dirt => 0.34f, Surface.Turf => 0.05f, _ => 0.12f }) * dry + spray * 0.30f);
 		dust.SetShaderParameter("life", (float)Life);
 		dust.SetShaderParameter("spread", 1 - 0.35f * spray);
-		kickback._puffs = kickback.Layer(disc.Build(), dust, count);
+		kickback._puffs = kickback.Layer(disc.Build(thin: false), dust, count);
 		return kickback;
 	}
 

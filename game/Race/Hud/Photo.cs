@@ -13,6 +13,9 @@ public partial class Photo : PanelContainer
 
 	private static readonly Vector2I Print = new(600, 340);
 
+	/// <summary>Where on the print the finish line is, from left to right.</summary>
+	private const float Line = 0.7f;
+
 	private SubViewport _camera;
 	private Label _verdict;
 
@@ -25,13 +28,17 @@ public partial class Photo : PanelContainer
 	{
 		var photo = new Photo { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
 		photo.AddThemeStyleboxOverride("panel", Skin.Box(Skin.Paper, 3, Skin.Brass, 2, 14, 16));
-		photo._camera = new SubViewport { Size = Print, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
-		// It stands on the line outside the track and looks straight across, so whatever is on the line is in the middle of the print.
-		var target = wire + new Vector3(0, 1.45f, outside);
-		var camera = new Camera3D { Fov = 23, Near = 0.2f, Current = true };
+		photo._camera = new SubViewport { Size = Print, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+		// It stands on the line outside the track and looks straight across, so whatever is on the line is under the hair
+		// line of the print. The lens is shifted to have the horses in the picture and not the empty track before them.
+		var target = wire + new Vector3(0, 1.3f, outside);
+		const float near = 0.2f, high = near * 0.36f;
+		var camera = new Camera3D { Projection = Camera3D.ProjectionType.Frustum, Size = high, FrustumOffset = new Vector2((0.5f - Line) * high * Print.X / Print.Y, 0), Near = near, Far = 1800, Current = true };
 		photo._camera.AddChild(camera);
 		camera.LookAtFromPosition(target + new Vector3(0, 3.0f, 10.5f), target);
-		var print = new TextureRect { Texture = photo._camera.GetTexture(), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Hud/photo.gdshader") }, CustomMinimumSize = Print };
+		var paper = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Hud/photo.gdshader") };
+		paper.SetShaderParameter("line", Line);
+		var print = new TextureRect { Texture = photo._camera.GetTexture(), Material = paper, CustomMinimumSize = Print };
 		photo._verdict = Skin.Text(" ", Skin.TitleItalic, 24, Skin.Ink, HorizontalAlignment.Center);
 		photo.AddChild(Lay.Column(6, Skin.Text("PHOTO", Skin.TitleHeavy, 34, Skin.Burgundy, HorizontalAlignment.Center), print, photo._verdict));
 		photo.AddChild(photo._camera);
@@ -41,6 +48,9 @@ public partial class Photo : PanelContainer
 	}
 
 	private string _words;
+
+	/// <summary>Presses the button.</summary>
+	public void Take() => _camera.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
 
 	/// <param name="after">Seconds since the winner got to the wire.</param>
 	public void ShowAt(double after)

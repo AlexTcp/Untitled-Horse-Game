@@ -17,8 +17,9 @@ public sealed record Line(double At, double Until, string Text);
 /// </summary>
 public sealed class Caller
 {
-	/// <summary>Calls that may cut a sentence short.</summary>
+	/// <summary>Calls that may cut a sentence short, but never before it could be read.</summary>
 	private const int Urgent = 9;
+	private const double Read = 1.6;
 
 	private sealed record Note(double From, double Until, int Weight, Func<double, string> Say)
 	{
@@ -35,6 +36,9 @@ public sealed class Caller
 	private readonly Rng _rng;
 	private readonly List<Note> _notes = [];
 	private readonly Dictionary<string, int> _said = [];
+
+	/// <summary>The runner last said to be in front, and how often there was time for small talk.</summary>
+	private int _front = -1, _chats;
 
 	private Caller(RaceShow show)
 	{
@@ -55,28 +59,38 @@ public sealed class Caller
 		Finish();
 		var lines = new List<Line>();
 		var (quiet, weight) = (0.0, 0);
+		var (lastTurn, home) = (When(_path.StretchStart - Math.PI * _path.Course.TurnRadius), When(_path.StretchStart));
 		for (double time = 0; time < _wire + 16; time += 0.1)
 		{
+			string text = null;
 			// A sentence is allowed to end before the next begins, unless something big happens.
 			foreach (var note in _notes.Where(n => !n.Done && n.From <= time && time <= n.Until).OrderByDescending(n => n.Weight))
 			{
-				if (time < quiet && (note.Weight < Urgent || note.Weight <= weight || time < quiet - 2.2))
+				if (time < quiet && (note.Weight < Urgent || note.Weight <= weight || time < quiet - 2.2 || time < lines[^1].At + Read))
 					continue;
 				note.Done = true;
-				if (note.Say(time) is not { } text)
+				if ((text = note.Say(time)) == null)
 					continue;
-				var until = time + 2.8 + text.Length * 0.05;
-				(quiet, weight) = (time + 1.3 + text.Length * 0.042, note.Weight);
-				// Words about the leader are over when another horse takes the lead.
-				var change = _race.Events.FindIndex(e => e.Kind == RaceEventKind.Lead && e.Time > time);
-				if (time < _wire && change >= 0 && text.Contains(Name(Field(time)[0])))
-				{
-					var stale = Math.Max(_race.Events[change].Time + 0.2, time + 1.4);
-					(until, quiet) = (Math.Min(until, stale), Math.Min(quiet, stale));
-				}
-				lines.Add(new Line(time, until, text));
+				weight = note.Weight;
 				break;
 			}
+			// Nothing new for a while, and nothing about to happen: time for a look around.
+			if (text == null && time > quiet + (time < lastTurn ? 3 : 5) && time > 20 && time < home - 5 && !_notes.Exists(n => !n.Done && n.Weight is 4 or > 6 && n.From > time && n.From < time + 5))
+				(text, weight) = (LookAround(time), 1);
+			if (text == null)
+				continue;
+			// In the stretch nothing stays true for long.
+			var until = time + (time < home || time > _wire ? 2.8 + text.Length * 0.05 : 1.8 + text.Length * 0.034);
+			quiet = time + 1.3 + text.Length * 0.042;
+			// Words about the leader are over when another horse takes the lead.
+			var leader = Field(time)[0];
+			if (time < _wire && text.Contains(Name(leader)))
+			{
+				_front = leader.Runner;
+				var stale = Math.Max(LosesTheLead(leader.Runner, time, until), time + Read);
+				(until, quiet) = (Math.Min(until, stale), Math.Min(quiet, stale));
+			}
+			lines.Add(new Line(time, until, text));
 		}
 		return lines;
 	}
@@ -90,6 +104,18 @@ public sealed class Caller
 	{
 		var spots = Enumerable.Range(0, _race.Runners).Select(i => (Runner: i, Now: _race.At(time, i))).OrderByDescending(p => p.Now.S).ToArray();
 		return [.. spots.Select(p => new Spot(p.Runner, p.Now.S, p.Now.D, (spots[0].Now.S - p.Now.S) / Units.Length))];
+	}
+
+	/// <summary>When another horse has its head in front of this one, looking no further than <paramref name="until"/>.</summary>
+	private double LosesTheLead(int runner, double time, double until)
+	{
+		for (; time < until; time += RaceRecording.FrameTime)
+		{
+			var f = Field(time);
+			if (f[0].Runner != runner && f.First(s => s.Runner == runner).Behind > 0.12)
+				return time;
+		}
+		return until;
 	}
 
 	/// <summary>When the leader comes to a point of the course.</summary>
@@ -136,6 +162,25 @@ public sealed class Caller
 
 	// ---- What there is to say ----
 
+	/// <summary>In turn: the player's horses, the leader, those in the middle.</summary>
+	private string LookAround(double time)
+	{
+		var f = Field(time);
+		var mine = f.Where(s => _show.Runners[s.Runner].Mine).ToList();
+		var turn = _chats++;
+		if (turn % 2 == 0 && mine.Count > 0)
+		{
+			var own = mine[turn / 2 % mine.Count];
+			var place = Array.IndexOf(f, own);
+			return place == 0
+				? Pick($"{Name(own)} shows them the way, by {By(f[1].Behind)}.", $"{Name(own)} is still in front, with {By(f[1].Behind)} to spare.")
+				: Pick($"{Name(own)} is {Place(place)}{Lane(own)}, {By(own.Behind)} off the lead.", $"{Name(own)} is lying {Place(place)}{Lane(own)}, with {By(own.Behind)} to make up.", $"In {Place(place)}{Lane(own)} it's {Name(own)}, {By(own.Behind)} behind the leader.");
+		}
+		return turn % 4 == 1 || f.Length < 6
+			? Pick($"{Name(f[0])} shows them the way by {By(f[1].Behind)}, {Name(f[1])} is second.", $"It's {Name(f[0])} from {Name(f[1])} and {Name(f[2])}.")
+			: Pick($"{Name(f[2])} is third{Lane(f[2])}, then come {Name(f[3])} and {Name(f[4])}.", $"{Name(f[3])} is fourth, and {Name(f[4])} fifth{Lane(f[4])}.");
+	}
+
 	private void Start()
 	{
 		Tell(0.05, 0.5, Urgent + 1, _ => Pick("And they're off!", "They're off!", "And away they go!"));
@@ -162,6 +207,8 @@ public sealed class Caller
 		Tell(first.Time + 4.5, 9, 4, time =>
 		{
 			var f = Field(time);
+			if (_front != f[0].Runner)
+				return Pick($"Now {Name(f[0])} has gone on, {Name(f[1])} is second.", $"{Name(f[0])} has worked a way to the front, from {Name(f[1])}.");
 			return f.Length < 5 ? null : Pick(
 				$"{Name(f[1])} is second, {By(f[1].Behind)} back, then {Name(f[2])} and {Name(f[3])}.",
 				$"{Name(f[1])} sits second, {Name(f[2])} is third{Lane(f[2])}, and {Name(f[3])} is next.",
@@ -299,10 +346,10 @@ public sealed class Caller
 			return Pick($"An eighth of a mile to go, {Name(f[0])} by {By(f[1].Behind)}!", $"Inside the last furlong, {Name(f[0])} leads {Name(f[1])} by {By(f[1].Behind)}!", $"A furlong left, and it's {Name(f[0])} from {Name(f[1])}!");
 		});
 		foreach (var e in _race.Events.Where(e => e.Kind == RaceEventKind.Lead && e.Time > home + 1))
-			Tell(e.Time, 1.6, Urgent + 1, time => Field(time)[0].Runner != e.Runner ? null
+			Tell(e.Time, 1.6, Urgent + 1, time => Field(time)[0].Runner != e.Runner || _front == e.Runner ? null
 				: Pick($"{_show.Runners[e.Runner].Horse} takes over!", $"{_show.Runners[e.Runner].Horse} gets to the front!", $"And now it's {_show.Runners[e.Runner].Horse}!"));
 		foreach (var e in _race.Events.Where(e => e.Kind == RaceEventKind.Lead && e.Time <= home + 1 && e.Value > 400))
-			Tell(e.Time, 2.5, 7, time => Field(time)[0].Runner != e.Runner ? null
+			Tell(e.Time, 2.5, 7, time => Field(time)[0].Runner != e.Runner || _front == e.Runner ? null
 				: Pick($"{_show.Runners[e.Runner].Horse} takes over the lead.", $"There's a new leader, {_show.Runners[e.Runner].Horse}.", $"{_show.Runners[e.Runner].Horse} has got to the front."));
 		// The run to the wire, as it looks from the stand.
 		foreach (var (left, lasts) in new[] { (290.0, 3.0), (110.0, 2.0) })
@@ -317,10 +364,17 @@ public sealed class Caller
 					var (first, second) = (Name(f[0]), Name(f[1]));
 					return gap < 0.35 ? Pick($"{first} and {second}, nothing between them!", $"{second} is right there with {first}!", $"It's {first} and {second}, stride for stride!")
 						: gap < was - 0.25 ? Pick($"{second} is closing on {first}!", $"{second} is coming, {By(gap)} to make up!", $"Here comes {second}, after {first}!")
-						: gap > was + 0.25 && gap > 1.5 ? Pick($"{first} is drawing away!", $"{first} opens up by {By(gap)}!", $"They are not going to run with {first} today, {By(gap)} clear!")
+						: gap > was + 0.25 && gap > 4 ? Pick($"{first} is running away from them, {By(gap)} clear!", $"{first} opens up by {By(gap)}!")
+						: gap > was + 0.25 && gap > 1.5 ? Pick($"{first} is drawing away!", $"{first} opens up by {By(gap)}!")
 						: Pick($"{first} is holding on, {By(gap)} in front of {second}!", $"{second} is trying, but {first} keeps finding more!", $"{first} by {By(gap)}, {second} is second!");
 				});
 		}
+		// And when it is close in the last yards.
+		Tell(When(_path.Distance - 42), 1, 8, time =>
+		{
+			var f = Field(time);
+			return f[1].Behind > 0.6 ? null : Pick($"{Name(f[1])} and {Name(f[0])}, here's the wire!", $"They come to the wire, {Name(f[0])} and {Name(f[1])}!");
+		});
 	}
 
 	/// <summary>Whether a horse was already in front a while ago.</summary>
@@ -344,6 +398,8 @@ public sealed class Caller
 			Tell(order[2].Time + _race.ClockStart + (Photo.Taken(_show) ? Photo.Told : 1.5), 6, 8, _ => (!Photo.Taken(_show) ? "" : margin < 0.01 ? "The photo cannot split them, it's a dead heat! " : $"The photo says {winner}, by {By(margin)}. ")
 				+ (gap < 0.22 ? $"{second} was second, just ahead of {third}." : Pick($"{second} was second and {third} third.", $"{second} runs second, {third} is third.")));
 		}
-		Tell(_wire + 7, 8, 5, _ => $"The time, {Clock(_show.Result.FinalTime)}.");
+		var mine = order.Find(r => _show.Runners[r.Index].Mine);
+		if (mine is { Position: > 3 })
+			Tell(mine.Time + _race.ClockStart + 1, 9, 6, _ => $"{_show.Runners[mine.Index].Horse} comes home {Place(mine.Position - 1)}.");
 	}
 }

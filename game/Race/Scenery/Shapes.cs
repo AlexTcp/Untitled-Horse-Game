@@ -131,7 +131,8 @@ public sealed class Shapes
 		_uvs.Add(uv);
 	}
 
-	public ArrayMesh Build(Material material = null)
+	/// <param name="thin">Makes thinner versions for the distance. Not for pieces whose form only the shader knows.</param>
+	public ArrayMesh Build(Material material = null, bool thin = true)
 	{
 		var arrays = new Godot.Collections.Array();
 		arrays.Resize((int)Mesh.ArrayType.Max);
@@ -139,10 +140,19 @@ public sealed class Shapes
 		arrays[(int)Mesh.ArrayType.Normal] = _normals.ToArray();
 		arrays[(int)Mesh.ArrayType.Color] = _colors.ToArray();
 		arrays[(int)Mesh.ArrayType.TexUV] = _uvs.ToArray();
-		var mesh = new ArrayMesh();
-		mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-		mesh.SurfaceSetMaterial(0, material ?? Paint);
-		return mesh;
+		var mesh = new ImporterMesh();
+		if (thin)
+		{
+			// Triangles can only be saved where they share their corners.
+			var tool = new SurfaceTool();
+			tool.CreateFromArrays(arrays);
+			tool.Index();
+			arrays = tool.CommitToArrays();
+		}
+		mesh.AddSurface(Mesh.PrimitiveType.Triangles, arrays, null, null, material ?? Paint);
+		if (thin)
+			mesh.GenerateLods(60, 25, []);
+		return mesh.GetMesh();
 	}
 
 	/// <summary>The same as one object on its own.</summary>

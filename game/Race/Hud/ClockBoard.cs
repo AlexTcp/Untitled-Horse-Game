@@ -51,7 +51,7 @@ public partial class ClockBoard : PanelContainer
 		var path = _show.Recording.Path;
 		var left = (path.Distance - leader) / Units.Furlong;
 		// A race of eight and a half begins with that, then whole furlongs count down.
-		var poles = Math.Ceiling(left) > path.Furlongs ? $"{Math.Floor(path.Furlongs)}½" : Math.Ceiling(left).ToString();
+		var poles = Math.Ceiling(left) <= path.Furlongs ? $"{Math.Ceiling(left)}" : path.Furlongs % 1 > 0 ? $"{(int)path.Furlongs}½" : $"{path.Furlongs}";
 		_toGo.Text = time < 0 ? "In the gate" : left <= 0 ? "Final time" : left <= 1 ? "Final furlong" : $"{poles} furlongs to go";
 	}
 }

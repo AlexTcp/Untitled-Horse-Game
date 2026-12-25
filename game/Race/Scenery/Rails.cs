@@ -20,8 +20,9 @@ public static class Rails
 		}
 		if (oval.Chute > 0)
 			ChuteRails(oval, bars, posts);
-		// White in the sun is brighter than the picture can show: a shade less keeps its form.
-		var paint = new StandardMaterial3D { AlbedoColor = new Color("cfccc2"), Roughness = 0.55f };
+		// White in the sun is brighter than the picture can show: a shade less keeps its form. Its cap is too slim for the
+		// shadow map and would be flecked with its own shadow.
+		var paint = new StandardMaterial3D { AlbedoColor = new Color("cfccc2"), Roughness = 0.55f, DisableReceiveShadows = true };
 		parent.Strew(Kit.Mesh("rail_bar"), bars, material: paint);
 		parent.Strew(Kit.Mesh("rail_post"), posts, material: paint, seen: 420);
 		Poles(parent, path);

@@ -53,9 +53,70 @@ public sealed class RaceMotion
 	{
 		_recording = show.Recording;
 		_runners = new Runner[_recording.Runners];
+		var aside = OffTheHeels(_recording);
 		for (var i = 0; i < _runners.Length; i++)
-			_runners[i] = new Runner(_recording, i, figures[i], Rng.Stream(0, "stride:" + show.Runners[i].Horse));
+			_runners[i] = new Runner(_recording, i, aside[i], figures[i], Rng.Stream(0, "stride:" + show.Runners[i].Horse));
 		End = (_runners[0].Beats.Length - 1) * Step;
+	}
+
+	/// <summary>
+	/// The recording lets a horse tuck in right behind another. Its rider keeps it half a horse to the side then, off the
+	/// heels in front. For every runner and frame: how far, in metres, toward the outside.
+	/// </summary>
+	private static float[][] OffTheHeels(RaceRecording recording)
+	{
+		const double aside = 0.55, near = 2.8, clear = 4.6, beside = 1.05;
+		var aways = new float[recording.Runners][];
+		for (var i = 0; i < aways.Length; i++)
+		{
+			var away = aways[i] = new float[recording.Frames.Count];
+			var (followed, side) = (-1, 1);
+			for (var frame = 0; frame < away.Length; frame++)
+			{
+				var field = recording.Frames[frame];
+				var me = field[i];
+				var (ahead, gap) = (-1, clear);
+				for (var o = 0; o < field.Length; o++)
+					if (o != i && field[o].S - me.S > 1.5 && field[o].S - me.S < gap && Math.Abs(field[o].D - me.D) < aside)
+						(ahead, gap) = (o, field[o].S - me.S);
+				if (ahead < 0)
+				{
+					followed = -1;
+					continue;
+				}
+				// The room between the rail or a neighbour on the inside, and a neighbour on the outside.
+				var (inside, outside) = (me.D - 0.75, recording.Path.Course.Width - 1 - me.D);
+				for (var o = 0; o < field.Length; o++)
+					if (o != i && o != ahead && Math.Abs(field[o].S - me.S) < 3.2)
+						if (field[o].D > me.D)
+							outside = Math.Min(outside, field[o].D - me.D - beside);
+						else
+							inside = Math.Min(inside, me.D - field[o].D - beside);
+				var over = me.D - field[ahead].D;
+				if (ahead != followed)
+					(followed, side) = (ahead, Math.Abs(over) > 0.15 ? Math.Sign(over) : outside > inside ? 1 : -1);
+				var room = Math.Max(0, side > 0 ? outside : inside);
+				away[frame] = (float)(side * Math.Min(room, (aside - side * over) * (1 - Ease(near, clear, gap))));
+			}
+			Smooth(away, 9);
+		}
+		return aways;
+	}
+
+	/// <summary>Twice the mean over <paramref name="reach"/> frames to either side: no corners are left.</summary>
+	private static void Smooth(float[] values, int reach)
+	{
+		for (var round = 0; round < 2; round++)
+		{
+			var old = (float[])values.Clone();
+			for (var i = 0; i < values.Length; i++)
+			{
+				float sum = 0;
+				for (var k = -reach; k <= reach; k++)
+					sum += old[Math.Clamp(i + k, 0, old.Length - 1)];
+				values[i] = sum / (2 * reach + 1);
+			}
+		}
 	}
 
 	public Stance At(double time, int runner)
@@ -110,6 +171,7 @@ public sealed class RaceMotion
 		private readonly RaceRecording _recording;
 		private readonly RacePath _path;
 		private readonly int _index;
+		private readonly float[] _aside;
 		private readonly HorseFigure _figure;
 		private readonly double _rhythm, _carriage;
 		private readonly double _noseStanding, _noseGalloping, _noseCantering, _noseWalking, _noseReach;
@@ -118,9 +180,9 @@ public sealed class RaceMotion
 
 		public Beat[] Beats { get; }
 
-		public Runner(RaceRecording recording, int index, HorseFigure figure, Rng rng)
+		public Runner(RaceRecording recording, int index, float[] aside, HorseFigure figure, Rng rng)
 		{
-			(_recording, _path, _index, _figure) = (recording, recording.Path, index, figure);
+			(_recording, _path, _index, _aside, _figure) = (recording, recording.Path, index, aside, figure);
 			// Every horse has its own length of stride and carries its neck its own way.
 			_rhythm = rng.Normal(0.98, 0.014, 0.945, 1);
 			_carriage = rng.Normal(0, 0.055, -0.12, 0.12);
@@ -216,14 +278,14 @@ public sealed class RaceMotion
 			var fast = Beats[0];
 			fast.Gallop = 1;
 			var away = HorseFigure.JumpMetres * size + Nose(fast) - _noseStanding;     // the nose comes this far in the jump
-			var (x0, z0, _) = _path.Place(start, frames[0][_index].D);
+			var (x0, z0, _) = _path.Place(start, frames[0][_index].D + _aside[0]);
 			for (var i = 0; i < Beats.Length; i++)
 			{
 				ref var beat = ref Beats[i];
 				var frame = frames[Math.Min(i, last)][_index];
 				var nose = i <= last ? frame.S : 0;
 				var run = nose - frames[0][_index].S;
-				beat.Across = frame.D;
+				beat.Across = frame.D + _aside[Math.Min(i, last)];
 				var jumping = i <= last ? Math.Clamp(run / away, 0, 1) : 1;
 				var previous = i > 0 ? Beats[i - 1] : default;
 
@@ -298,22 +360,14 @@ public sealed class RaceMotion
 
 		private delegate ref float Part(ref Beat beat);
 
-		/// <summary>Twice the mean over <paramref name="reach"/> frames to either side: no corners are left.</summary>
 		private void Smooth(int reach, Part part)
 		{
 			var values = new float[Beats.Length];
-			for (var round = 0; round < 2; round++)
-			{
-				for (var i = 0; i < values.Length; i++)
-					values[i] = part(ref Beats[i]);
-				for (var i = 0; i < values.Length; i++)
-				{
-					float sum = 0;
-					for (var k = -reach; k <= reach; k++)
-						sum += values[Math.Clamp(i + k, 0, values.Length - 1)];
-					part(ref Beats[i]) = sum / (2 * reach + 1);
-				}
-			}
+			for (var i = 0; i < values.Length; i++)
+				values[i] = part(ref Beats[i]);
+			RaceMotion.Smooth(values, reach);
+			for (var i = 0; i < values.Length; i++)
+				part(ref Beats[i]) = values[i];
 		}
 	}
 }
