@@ -154,7 +154,7 @@ public partial class BookPage : Page
 		{
 			var able = S.MyHorses.Count(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race)) == null && Advice.FitFor(h, race) >= Fit.HasAChance);
 			if (able > 0)
-				marks.AddChild(Mark($"{Words.Count(able, "horse")} of yours", Skin.GreenMid));
+				marks.AddChild(Mark($"{able} with a chance", Skin.GreenMid));
 		}
 		return Pick.Row(Lay.Row(10, number, text, marks), chosen, () =>
 		{

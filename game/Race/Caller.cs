@@ -189,7 +189,9 @@ public sealed class Caller
 		if (slow.Count > 0)
 		{
 			var name = _show.Runners[slow[0].Runner].Horse;
-			Tell(1.7, 2.5, 7, _ => Pick($"{name} was slowly away.", $"{name} came out of there a step slow.", $"{name} missed the break."));
+			Tell(1.7, 2.5, 7, _ => slow[0].Value > 7
+				? Pick($"{name} was left standing in the gate!", $"{name} missed the break badly.", $"{name} came out long after the others.")
+				: Pick($"{name} was slowly away.", $"{name} missed the break.", $"{name} was slow to leave the gate."));
 		}
 		else
 			Tell(1.7, 1.5, 3, _ => Pick("A good, even start.", "They came away in good order.", "A clean break for all of them."));

@@ -58,8 +58,11 @@ public static class Form
 	{
 		var fronts = field.Count(h => Style(h) == RunStyle.FrontRunner);
 		var pressers = field.Count(h => Style(h) == RunStyle.Stalker);
+		var green = field.Count(h => Style(h) == null);
 		return fronts switch
 		{
+			0 when green == field.Count => ("Nobody knows", "None of them has ever run. Whoever breaks well may find himself in front.", fronts),
+			<= 1 when green * 2 >= field.Count => ("Hard to say", $"{green} of the {field.Count} have never run, and any of them may want the lead.", fronts),
 			0 when pressers <= 1 => ("Slow", "Nobody here wants the lead. Whoever takes it may get it cheaply.", fronts),
 			0 => ("Modest", "No confirmed front-runner. A stalker may inherit the lead.", fronts),
 			1 => ("Fair", "One horse wants the lead and may have it alone.", fronts),

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using HorseGame.App;
+using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Ui;
@@ -33,7 +34,7 @@ public partial class EveningPage : Page
 			column.AddChild(row);
 		}
 		if (S.Results.All(r => r.Week != S.Week || !r.Mine))
-			column.AddChild(Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18));
+			column.AddChild(Lay.Row(14, Engraving.Of("stall", 116, Skin.Walnut), Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18).Wide()));
 		var news = S.News.Where(n => n.Week == S.Week && n.Kind is not "win").Reverse().ToList();
 		if (news.Count > 0)
 		{
@@ -42,6 +43,8 @@ public partial class EveningPage : Page
 			foreach (var item in news)
 				column.AddChild(BarnPage.NewsLine(item));
 		}
+		if (S.Week < SeasonState.LastWeek)
+			Stalls(column);
 		return Lay.Column(8, Lay.Row(8, Say.Title("Saturday Night", 28), Lay.Push(), Say.Data($"Week {S.Week}", 17, Skin.InkSoft)), Sheet.Rule(), Lay.Scroll(Lay.Pad(column, 0, 0, 8, 0)).Tall());
 	}
 
@@ -97,9 +100,43 @@ public partial class EveningPage : Page
 			Tonight(column);
 		}
 		var away = SeasonEngine.Breaks.Contains(S.Week);
+		if (!last && !away)
+			Ahead(column);
 		var next = Buttons.Primary(last ? "The end of the season" : away ? "Pack up the barn" : $"On to week {S.Week + 1}", Next, away ? "van" : "right");
 		next.AddThemeFontSizeOverride("font_size", 24);
 		return Lay.Column(8, Lay.Scroll(Lay.Pad(column, 0, 0, 8, 0)).Tall(), Lay.Row(8, Say.Data(last || away ? "" : $"Leading trainer: {S.Standings()[0].Trainer}, {Words.Count(S.Standings()[0].MeetWins, "win")}. You: {S.Me.MeetWins}.", 17, Skin.InkSoft).Wide(), next));
+	}
+
+	/// <summary>How the week has left every horse, as the round with the lamp finds them.</summary>
+	private static void Stalls(Control column)
+	{
+		column.AddChild(Sheet.Hair());
+		column.AddChild(Say.Head("The last look round"));
+		var stalls = Lay.Grid(2, 22, 10);
+		foreach (var horse in S.MyHorses)
+		{
+			var (word, ink) = Words.State(horse);
+			var ready = Condition.Ready;
+			var bars = Lay.Column(4, Meter.Slim(Skin.Fitness, horse.Fitness, horse.Fitness, ready.Fitness), Meter.Slim(Skin.Freshness, horse.Freshness, horse.Freshness, ready.Freshness), Meter.Slim(Skin.Edge, horse.Edge, horse.Edge, ready.Edge));
+			var text = Lay.Column(4, Lay.Row(6, Say.Bold(horse.Name, 17).Wide(), Say.Data(word, 16, ink)), bars);
+			text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 62), text.Wide()).Wide().Hint("Fitness, freshness and edge tonight. The marks are what a horse needs to race its best."));
+		}
+		column.AddChild(stalls);
+	}
+
+	/// <summary>What next Saturday's book holds for the horses in the barn.</summary>
+	private static void Ahead(Control column)
+	{
+		var spots = S.Book.Where(r => r.Week == S.Week + 1)
+			.Select(r => (Race: r, Horses: Words.ByFit(S.MyHorses.Where(h => h.Setback is not { Weeks: > 1 } && Conditions.Bar(h, r, Conditions.NeedsTag(h, r)) == null && Advice.FitFor(h, r) >= Fit.FitsWell), r)))
+			.Where(x => x.Horses.Count > 0).OrderByDescending(x => x.Race.Purse).Take(5).ToList();
+		column.AddChild(Sheet.Hair());
+		column.AddChild(Say.Head("Next Saturday, for those who are ready"));
+		var table = Lay.Column(2);
+		foreach (var (race, horses) in spots)
+			table.AddChild(Lay.Row(10, Say.Bold($"R{race.Number}", 17, Skin.Burgundy).Sized(26), Say.Data($"{Conditions.Short(race)}, {Words.Trip(race)}, {Words.Money(race.Purse)}", 17).Wide(), Say.Bold(string.Join(", ", horses.Take(3).Select(h => h.Name)) + (horses.Count > 3 ? $" and {horses.Count - 3} more" : ""), 16, Skin.GreenMid, HorizontalAlignment.Right)));
+		column.AddChild(spots.Count > 0 ? table : Say.Para("Nothing in the book that suits the barn. A week for training, then.", 16, Skin.InkSoft));
 	}
 
 	/// <summary>Who stands in the barn on the last night, and what each has done for it.</summary>

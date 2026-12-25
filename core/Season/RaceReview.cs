@@ -76,7 +76,7 @@ public static class Reviews
 		double Path(RunnerResult r) => r.ExtraGround + r.DeepGoing;
 		var usual = others.Count > 0 ? others.Average(Path) : 0;
 		var broke = -mine.GateLoss / Units.Length;
-		Add("Break", broke, "Left the gate a step slow and gave them a start.", 0.7, "A clean break might have won it.");
+		Add("Break", broke, broke < -1.8 ? "Missed the break and gave them a long start." : "Left the gate a step slow.", 0.7, "A clean break might have won it.");
 		var ground = (usual - Path(mine)) / Units.Length;
 		var paths = (int)Math.Round(mine.PathsWide) + 1;
 		var inside = mine.PathsWide < 1.2;

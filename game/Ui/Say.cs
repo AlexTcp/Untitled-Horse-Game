@@ -16,6 +16,16 @@ public static class Say
 
 	public static Label Bold(string text, int size = 18, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Left) => Skin.Text(text, Skin.DataBold, size, color ?? Skin.Ink, align);
 
+	/// <summary>The chart caller's note in a table, on a second line when it needs one.</summary>
+	public static Label Note(string text)
+	{
+		var label = Data(text, 15, Skin.InkSoft);
+		label.CustomMinimumSize = new Vector2(60, 0);
+		label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		label.AddThemeConstantOverride("line_spacing", -4);
+		return label;
+	}
+
 	/// <summary>A table cell of a fixed width; text that is too long ends in dots.</summary>
 	public static Label Cell(string text, float width, int size = 17, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Left, bool bold = false)
 	{

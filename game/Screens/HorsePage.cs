@@ -180,23 +180,13 @@ public static class HorsePage
 			var row = Lay.Row(8);
 			for (var i = 0; i < columns.Length; i++)
 				row.AddChild(Say.Cell(cells[i], columns[i].Width, 16, won && i is 6 or 8 ? Skin.Burgundy : Skin.Ink, columns[i].Align, bold: i is 6 or 8));
-			row.AddChild(Comment(line.Note + (line.ClaimedBy != "" ? $". Claimed by {line.ClaimedBy}" : line.Tag > 0 && line.Class.StartsWith("OC") ? ". In for the tag" : "")).Wide().Hint($"{line.Note}\nWon by {line.Winner}{(line.Second != "" ? $" from {line.Second}" : "")} in {Units.Time(line.WinningTime)}{(line.Earned > 0 ? $". Earned {Words.Money(line.Earned)}" : "")}"));
+			row.AddChild(Say.Note(line.Note + (line.ClaimedBy != "" ? $". Claimed by {line.ClaimedBy}" : line.Tag > 0 && line.Class.StartsWith("OC") ? ". In for the tag" : "")).Wide().Hint($"{line.Note}\nWon by {line.Winner}{(line.Second != "" ? $" from {line.Second}" : "")} in {Units.Time(line.WinningTime)}{(line.Earned > 0 ? $". Earned {Words.Money(line.Earned)}" : "")}"));
 			rows.AddChild(row);
 			rows.AddChild(Sheet.Hair(new Color(Skin.PaperEdge, 0.4f)));
 		}
 		if (horse.Lines.Count == 0)
 			rows.AddChild(Say.Quote(horse.Career().Starts == 0 ? "Has never run." : "Ran far from here, and nobody has the charts.", 17));
 		return Lay.Column(2, head, Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
-	}
-
-	/// <summary>The chart caller's note, on a second line when it needs one.</summary>
-	private static Label Comment(string text)
-	{
-		var label = Say.Data(text, 15, Skin.InkSoft);
-		label.CustomMinimumSize = new Vector2(60, 0);
-		label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-		label.AddThemeConstantOverride("line_spacing", -4);
-		return label;
 	}
 
 	private static Overlay Rename(SeasonFrame frame, Horse horse)

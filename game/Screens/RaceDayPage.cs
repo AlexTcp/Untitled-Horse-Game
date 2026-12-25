@@ -160,15 +160,16 @@ public partial class RaceDayPage : Page
 	private static Control PaceMap(List<Entry> field, List<Horse> horses)
 	{
 		var map = Lay.Row(6);
-		foreach (var style in new[] { RunStyle.FrontRunner, RunStyle.Stalker, RunStyle.MidPack, RunStyle.Closer })
+		RunStyle?[] places = [RunStyle.FrontRunner, RunStyle.Stalker, RunStyle.MidPack, RunStyle.Closer];
+		foreach (var style in horses.Exists(h => Form.Style(h) == null) ? [.. places, null] : places)
 		{
 			var chips = Lay.Flow(3);
 			for (var i = 0; i < field.Count; i++)
-				if ((Form.Style(horses[i]) ?? RunStyle.MidPack) == style)
-					chips.AddChild(Cloth.Of(field[i].Post, 22).Hint(horses[i].Name + (Form.Style(horses[i]) == null ? ", who has never run" : "")));
+				if (Form.Style(horses[i]) == style)
+					chips.AddChild(Cloth.Of(field[i].Post, 22).Hint(horses[i].Name));
 			if (chips.GetChildCount() == 0)
 				chips.AddChild(Say.Data("Nobody", 16, new Color(Skin.InkSoft, 0.6f)));
-			map.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 4, null, 0, 6), Lay.Column(3, Say.Data(style switch { RunStyle.FrontRunner => "On the lead", RunStyle.Stalker => "Just behind", RunStyle.MidPack => "In the middle", _ => "Coming late" }, 14, Skin.InkSoft), chips)).Wide());
+			map.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 4, null, 0, 6), Lay.Column(3, Say.Data(style switch { RunStyle.FrontRunner => "On the lead", RunStyle.Stalker => "Just behind", RunStyle.MidPack => "In the middle", null => "Never run", _ => "Coming late" }, 14, Skin.InkSoft), chips)).Wide());
 		}
 		return map;
 	}
@@ -228,7 +229,7 @@ public partial class RaceDayPage : Page
 			var claimed = line.ClaimedBy != "" ? $". Claimed by {line.ClaimedBy}" : "";
 			rows.AddChild(Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(0, 0, 0, 0), 3, null, 0, 2), Lay.Row(8, Say.Cell(line.Finish.ToString(), 26, 19, Skin.Burgundy, HorizontalAlignment.Right, true), Cloth.Of(line.Post, 23),
 				Say.Cell(runner.Entrant.Name, 60, 18, color, bold: true).Wide(1.2f), Say.Cell(line.Jockey, 60, 16).Wide(), Say.Cell(string.Join(" ", line.Places.Take(line.Places.Count - 1)), 88, 16, Skin.InkSoft), Say.Cell(line.Finish == 1 ? "–" : Units.ShortMargin(line.Behind), 56, 17, null, HorizontalAlignment.Right),
-				Say.Cell(line.Figure.ToString(), 34, 17, null, HorizontalAlignment.Right, true), Say.Cell(line.Note + claimed, 60, 15, Skin.InkSoft).Wide(1.7f).Hint(line.Note + claimed))));
+				Say.Cell(line.Figure.ToString(), 34, 17, null, HorizontalAlignment.Right, true), Say.Note(line.Note + claimed).Wide(1.7f))));
 		}
 		table.AddChild(Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
 		column.AddChild(table.Tall());

@@ -92,6 +92,13 @@ public static class Words
 		_ => Skin.Brass.Darkened(0.15f),
 	};
 
+	/// <summary>How a horse is, in a word or two for a small space.</summary>
+	public static (string Text, Color Ink) State(Horse horse)
+	{
+		var word = Condition.Word(horse);
+		return (horse.Off ? $"Off {horse.Setback.Weeks}w" : horse.Watch ? "Vet's list" : word, horse.Watch ? Skin.Burgundy : ConditionColor(word));
+	}
+
 	public static string RoutineName(Routine routine) => routine switch { Routine.Rest => "Rest", Routine.Easy => "Easy days", _ => "Gallops" };
 
 	public static string RoutineIcon(Routine routine) => routine switch { Routine.Rest => "rest", Routine.Easy => "leaf", _ => "gallop" };

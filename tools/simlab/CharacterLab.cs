@@ -61,7 +61,7 @@ public static class CharacterLab
 				Console.WriteLine($"{low} to {high} points: {gaps.Average(x => x.Should),4:0.0} by nature, {gaps.Average(x => x.Was),5:+0.0;-0.0} in the races ({gaps.Count} pairs)");
 		}
 
-		Console.WriteLine("\ntrainer                 starts  claiming  stakes  turf  synthetic  sprints  two and three  five and up  early in front  weeks between  first three  wins: all  turf  synthetic  spring  summer  fall");
+		Console.WriteLine("\ntrainer                 starts  claiming  stakes  turf  synthetic  sprints  two and three  five and up  early in front  weeks between  first three  wins: all  turf  synthetic  spring  summer  fall  same horse, spring to fall");
 		var byBarn = runs.Where(r => r.Line.Week >= 1).GroupBy(r => r.Season.Stables[r.Line.StableWas].Def).ToDictionary(g => g.Key ?? "", g => g.ToList());
 		foreach (var def in SeasonLab.Content.Trainers.Where(t => !t.Small))
 			Row(def.Trainer, byBarn.GetValueOrDefault(def.Id) ?? []);
@@ -72,7 +72,8 @@ public static class CharacterLab
 			double Share(Func<Run, bool> what) => of.Count(what) / (double)Math.Max(1, of.Count);
 			string Wins(Func<Run, bool> where) => of.Where(where).ToList() is { Count: > 0 } some ? $"{some.Count(r => r.Line.Finish == 1) / (double)some.Count:0%}" : "-";
 			var rests = of.GroupBy(r => r.Horse).SelectMany(g => g.Select(r => r.Line.Week).Order().Zip(g.Select(r => r.Line.Week).Order().Skip(1), (a, b) => b - a)).ToList();
-			Console.WriteLine($"{name,-22} {of.Count / (double)seeds,7:0} {Share(r => r.Line.Tag > 0),9:0%} {Share(r => r.Line.Stakes),7:0%} {Share(r => r.Line.Surface == Surface.Turf),5:0%} {Share(r => r.Line.Surface == Surface.Synthetic),10:0%} {Share(r => r.Sprint),8:0%} {Share(r => r.Horse.Age <= 3),14:0%} {Share(r => r.Horse.Age >= 5),12:0%} {(of.Count > 0 ? of.Average(r => r.Early) : 0),15:0%} {(rests.Count > 0 ? rests.Average() : 0),14:0.0} {Share(r => r.Line.Finish <= 3),12:0%} {Wins(_ => true),10} {Wins(r => r.Line.Surface == Surface.Turf),5} {Wins(r => r.Line.Surface == Surface.Synthetic),10} {Wins(r => r.Line.Week <= 8),7} {Wins(r => r.Line.Week is > 8 and <= 16),7} {Wins(r => r.Line.Week > 16),5}");
+			var gains = (from g in of.GroupBy(r => r.Horse) let first = g.Where(r => r.Line.Week <= 8).ToList() let last = g.Where(r => r.Line.Week >= 17).ToList() where first.Count > 0 && last.Count > 0 select last.Average(r => (double)r.Line.Figure) - first.Average(r => (double)r.Line.Figure)).ToList();
+			Console.WriteLine($"{name,-22} {of.Count / (double)seeds,7:0} {Share(r => r.Line.Tag > 0),9:0%} {Share(r => r.Line.Stakes),7:0%} {Share(r => r.Line.Surface == Surface.Turf),5:0%} {Share(r => r.Line.Surface == Surface.Synthetic),10:0%} {Share(r => r.Sprint),8:0%} {Share(r => r.Horse.Age <= 3),14:0%} {Share(r => r.Horse.Age >= 5),12:0%} {(of.Count > 0 ? of.Average(r => r.Early) : 0),15:0%} {(rests.Count > 0 ? rests.Average() : 0),14:0.0} {Share(r => r.Line.Finish <= 3),12:0%} {Wins(_ => true),10} {Wins(r => r.Line.Surface == Surface.Turf),5} {Wins(r => r.Line.Surface == Surface.Synthetic),10} {Wins(r => r.Line.Week <= 8),7} {Wins(r => r.Line.Week is > 8 and <= 16),7} {Wins(r => r.Line.Week > 16),5} {(gains.Count > 0 ? gains.Average() : 0),12:+0.0;-0.0} points ({gains.Count})");
 		}
 	}
 
