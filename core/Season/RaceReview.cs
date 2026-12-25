@@ -147,18 +147,25 @@ public static class Reviews
 		if (mine.Position == 1)
 		{
 			var margin = result.Runners.Count > 1 ? result.Runners[1].Behind : 0;
+			var given = -review.Reasons.Where(r => r.Lengths < 0).Sum(r => r.Lengths);
 			if (worst is { Lengths: < -2.5 })
-				return worst == day ? "Not his best day, and still too good for them." : $"Won it the hard way. {worst.Text}";
-			return margin > 4 ? "Much the best today." : help != null ? $"A good win. {help.Text}" : "A good, honest win.";
+				return worst == day ? "Not his best day, and still too good for them." : $"Won it the hard way: gave away {given:0} lengths and still got there first.";
+			return margin > 4 ? "Much the best today." : help != null ? $"A good win, and {Named(help)} did no harm." : "A good, honest win.";
 		}
 		if (worst != null && mine.Behind + worst.Lengths < 0.5 && worst.Lengths <= -1.5)
 			return $"Beaten {Units.Margin(mine.Behind)}. {worst.Cure}";
 		if (mine.Behind < 2)
 			return $"Beaten {Units.Margin(mine.Behind)}, and ran a race to be proud of.";
 		if (worst is { Lengths: <= -2 })
-			return worst.Text;
+			return worst == day ? $"Beaten {Units.Margin(mine.Behind)}, and nowhere near his best." : $"Beaten {Units.Margin(mine.Behind)}, and {Named(worst)} cost him most.";
 		return Pick(NoExcuses, horse.Id + mine.Position);
 	}
+
+	/// <summary>A cause as the subject of a sentence. The reasons listed below the headline tell the rest.</summary>
+	private static string Named(Reason reason) => reason.What switch
+	{
+		"Break" => "the start", "Path" => "the path round the turns", "Traffic" => "the traffic", "Pace" => "the pace", "Condition" => "his condition", "Surface" => "the ground", "Distance" => "the distance", _ => "the day",
+	};
 
 	private static readonly string[] NoExcuses =
 	[

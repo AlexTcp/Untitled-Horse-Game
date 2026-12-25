@@ -11,7 +11,8 @@ namespace HorseGame.Dev;
 
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
-/// bot plays the weeks before. Nothing is saved. The harness goes on from there with <see cref="Main.Stage"/>.
+/// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
+/// on from there with <see cref="Main.Stage"/>.
 /// </summary>
 public static class Demo
 {
@@ -26,6 +27,7 @@ public static class Demo
 		if (page == "New")
 			return new NewSeasonScreen();
 		page = page.Replace('_', ' ');
+		Settings.Guide = args.ContainsKey("guide");
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var seed = (ulong)Number("seed", 5);
 		Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);

@@ -5,6 +5,8 @@ using Godot;
 
 namespace HorseGame.Dev;
 
+using Skin = Godot.Skin;
+
 /// <summary>
 /// Horse, jockey and tack put together as the game does it, in morning light: a bay with black points, a face marking
 /// and one white sock, a number on the cloth and two-coloured silks. It proves the masks, both UV sets, the shared bone

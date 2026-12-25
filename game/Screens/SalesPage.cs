@@ -20,9 +20,7 @@ public partial class SalesPage : Page
 	public override void Refresh()
 	{
 		this.Clear();
-		var lots = new HFlowContainer();
-		lots.AddThemeConstantOverride("h_separation", 14);
-		lots.AddThemeConstantOverride("v_separation", 14);
+		var lots = Lay.Grid(2, 14, 14);
 		var number = 1;
 		foreach (var sale in S.Market)
 			lots.AddChild(Lot(sale, number++));
@@ -68,7 +66,7 @@ public partial class SalesPage : Page
 			Say.Data(E.WhyNotBuy(sale) ?? "", 15, Skin.Burgundy, HorizontalAlignment.Right).Wide(),
 			Buttons.Primary("Buy", () => Buy(sale, horse)).Unless(E.WhyNotBuy(sale)));
 		var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.40f), 5, Skin.PaperEdge, 1, 12), Lay.Column(8, Lay.Row(12, HorsePicture.Of(horse, 130, 104).Top(), text.Wide()), notes.Tall(), buttons));
-		return panel.Sized(540, 262);
+		return panel.Wide().Sized(400, 262);
 	}
 
 	private void Buy(ForSale sale, Horse horse) =>
