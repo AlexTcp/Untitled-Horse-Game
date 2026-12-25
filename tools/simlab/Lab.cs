@@ -25,6 +25,7 @@ public static class Lab
 		["trips"] = ("How the race goes for each post: place and energy at every call", RaceExperiments.Trips),
 		["posts"] = ("Wins by post position", RaceExperiments.Posts),
 		["strength"] = ("How often the better horse wins, by how much better it is", RaceExperiments.Strength),
+		["condition"] = ("What fitness, freshness and edge are worth on race day", RaceExperiments.Condition),
 		["styles"] = ("Where each running style is early, and how it does", RaceExperiments.Styles),
 		["orders"] = ("What the trainer's instructions are worth, by horse and by pace", RaceExperiments.Orders),
 		["season"] = ("One bot season, week by week [--plan careful] [--seed n] [--barn id] [--news n]", SeasonLab.Diary),

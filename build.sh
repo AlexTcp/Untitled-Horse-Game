@@ -8,6 +8,7 @@
 #   bash build.sh test             build + unit + smoke
 #   bash build.sh lab ...          the simulation lab (tools/simlab), e.g. `lab distance`, `lab season --seeds 40`
 #   bash build.sh run              build, then play
+#   bash build.sh export           a Windows build in build/windows (needs the 4.8 .NET export templates)
 #
 # GODOT overrides the engine (default: `godot` on PATH). Automated runs are always muted.
 # On the portfolio machines `godot-build` compiles the game (it queues with other work); elsewhere plain dotnet does.
@@ -42,5 +43,6 @@ case "$cmd" in
 	test) build; console tests/core CoreTests; smoke ;;
 	lab) console tools/simlab SimLab "$@" ;;
 	run) build; "$GODOT" --path . ;;
-	*) sed -n '2,13p' "$0"; exit 2 ;;
+	export) mkdir -p build/windows; "$GODOT" --headless --audio-driver Dummy --path . --export-release Windows build/windows/UntitledHorseGame.exe ;;
+	*) sed -n '2,14p' "$0"; exit 2 ;;
 esac
