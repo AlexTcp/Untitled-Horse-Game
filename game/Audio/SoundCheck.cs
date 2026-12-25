@@ -308,7 +308,9 @@ public partial class SoundCheck : Node
 		var cheered = false;
 		for (double time = 0; time < 36; time += GetProcessDeltaTime())
 		{
-			var next = Math.Clamp(Array.FindIndex(race, p => p.At > time), 1, race.Length - 1);
+			var next = Array.FindIndex(race, 1, p => p.At > time);
+			if (next < 0)
+				next = race.Length - 1;                    // over: the last leg stays at its end
 			var (a, b) = (race[next - 1], race[next]);
 			var u = (float)Math.Clamp((time - a.At) / (b.At - a.At), 0, 1);
 			Sound.Race(Mathf.Lerp(a.Hooves, b.Hooves, u), Mathf.Lerp(a.Crowd, b.Crowd, u), "dirt");
