@@ -65,7 +65,7 @@ def bracket(part, reach, drop, thick=0.055, steps=4, ring=True):
         r = 0.115 * drop
         c = (0.27 * reach, -0.27 * drop)
         a, b = k.arc(*c, r, r, 0, 360, 6), k.arc(*c, r - 0.035, r - 0.035, 0, 360, 6)
-        part.ribbon(b, a, (-0.012, 0.012), "Iron", inside=False, outside=False)
+        part.ribbon(b, a, (-0.004, 0.004), "Iron", inside=False, outside=False)
 
 
 def outrigger(part, x, half):
@@ -226,8 +226,8 @@ def frame_line(part, x, half, tall=None):
     part.box((a, b), (TOP + 1.1, roof_y(REAR) - 0.1), (REAR, REAR + 0.14), "Trim", 0.0, hidden + "yY")
 
 
-def timber(part, x, half, p, q, height, width=0.15, mat="Wood", tone=0.92):
-    """A truss member in the plane of a column line, from (y, z) to (y, z)."""
+def timber(part, x, half, p, q, height, width=0.15, mat="Wood", tone=0.92, skip=None):
+    """A truss member in the plane of a column line, from (y, z) to (y, z). Its ends are open."""
     a, b = {0: (x - width / 2, x + width / 2), 1: (x, x + width / 2), -1: (x - width / 2, x)}[half]
     d = k.Vector((0, q[0] - p[0], q[1] - p[1])).normalized()
     n = k.Vector((0, -d.z, d.y)) * (height / 2)
@@ -240,7 +240,7 @@ def timber(part, x, half, p, q, height, width=0.15, mat="Wood", tone=0.92):
     for i in range(8):  # bit 0: x, bit 1: up, bit 2: towards +z
         base_point = p if i & 4 else q
         corners.append(k.Vector((b if i & 1 else a, 0, 0)) + base_point + (n if i & 2 else -n))
-    part.block(corners, mat, 0.0, {0: "zZ", 1: "zZx", -1: "zZX"}[half], tone)
+    part.block(corners, mat, 0.0, skip or {0: "zZ", 1: "zZx", -1: "zZX"}[half], tone)
 
 
 def truss(part, x, half):
@@ -267,13 +267,14 @@ def rear_fascia(part, x0, x1):
     part.box((x0, x1), (y - 0.20, y + 0.05), (REAR_EAVE_Z - 0.03, REAR_EAVE_Z + 0.05), "Trim", 0.0, "xXY")
 
 
-def ceiling(part, rng, x0, x1, boards=9):
-    """Painted boards under both slopes, with purlins. x0, x1: functions of z for the ends."""
+def ceiling(part, rng, end, boards=9, corners=()):
+    """Painted boards under both slopes, from the joint at -x to end(z). corners: where that end changes direction."""
     for z0, z1 in ((EAVE_Z, RIDGE_Z), (RIDGE_Z, REAR_EAVE_Z)):
         for i in range(boards):
             a, b = k.lerp(z0, z1, i / boards), k.lerp(z0, z1, (i + 1) / boards)
-            part.face([(x0(a), roof_y(a) - THICK, a), (x0(b), roof_y(b) - THICK, b), (x1(b), roof_y(b) - THICK, b),
-                       (x1(a), roof_y(a) - THICK, a)], "Trim", tone=k.vary(rng, 0.10, 0.015, 0.92))
+            right = [b] + [z for z in corners if b < z < a] + [a]
+            part.face([(-HALF, roof_y(z) - THICK, z) for z in (a, b)] + [(end(z), roof_y(z) - THICK, z) for z in right],
+                      "Trim", tone=k.vary(rng, 0.10, 0.015, 0.92))
 
 
 # ------------------------------------------------------------------------------------------------------- the modules
@@ -319,7 +320,7 @@ def grandstand_mid():
                     bracket(stand, 1.35, 1.35)
         outrigger(stand, x, half)
     beams(stand, -HALF, HALF)
-    ceiling(stand, rng, lambda z: -HALF, lambda z: HALF)
+    ceiling(stand, rng, lambda z: HALF)
     slope = math.hypot(EAVE_Z - RIDGE_Z, RIDGE_Y - EAVE_Y)
     with stand.at((0, EAVE_Y, EAVE_Z + 0.10), (lean(PITCH), 0, 0)):
         courses(stand, rng, slope + 0.11, lambda v: -HALF, lambda v: HALF, 12, 1.5)
@@ -345,7 +346,7 @@ def cresting(part, x0, x1, y, z, pitch=0.75):
     for i in range(n):
         x = x0 + (i + 0.5) * (x1 - x0) / n
         part.plate([(x - 0.05, y), (x + 0.05, y), (x + 0.11, y + 0.19), (x, y + 0.40), (x - 0.11, y + 0.19)],
-                   (z - 0.012, z + 0.012), "Iron", edge=False)
+                   (z - 0.005, z + 0.005), "Iron", edge=False)
 
 
 # The pavilion of the end module: its own steep roof runs from front to back over the outer two bays.
@@ -373,25 +374,42 @@ def pavilion_roof(part, rng):
     with part.at((MID + SPAN + LAP, level(0), 0), (lean(STEEP), 90, 0)):
         courses(part, rng, height, lambda v: 0.06 - BROW, lambda v: -TAIL - 0.04, count, 1.5)
 
-    def front_cut(v):
-        y = level(v)
-        return EAVE_Z + 0.1 - (y - EAVE_Y) / PITCH if y < RIDGE_Y else -99
-
-    def rear_cut(v):
-        y = level(v)
-        return RIDGE_Z - (RIDGE_Y - y) / PITCH if y < RIDGE_Y else 99
-
+    split = (RIDGE_Y - level(0)) / math.sin(angle)       # up to here the inner slope is cut by the valleys, above it is whole
     with part.at((MID - SPAN - LAP, level(0), 0), (lean(STEEP), -90, 0)):
-        courses(part, rng, height, lambda v: max(TAIL + 0.04, front_cut(v) - 0.05), lambda v: BROW - 0.06, count, 1.5)
-        courses(part, rng, height, lambda v: TAIL + 0.04, lambda v: max(TAIL + 0.04, min(rear_cut(v), front_cut(v) - 0.05, BROW)), count, 2.0)
-    # Boards underneath
-    for side in (1, -1):
-        for i in range(5):
-            a, b = (SPAN + LAP) * i / 5, (SPAN + LAP) * (i + 1) / 5
-            xa, xb = MID + side * a, MID + side * b
-            pts = [(xa, steep_y(xa) - THICK, BROW - 0.05), (xb, steep_y(xb) - THICK, BROW - 0.05),
-                   (xb, steep_y(xb) - THICK, TAIL + 0.05), (xa, steep_y(xa) - THICK, TAIL + 0.05)]
-            part.face(pts if side < 0 else pts[::-1], "Trim", tone=k.vary(rng, 0.10, 0.015, 0.92))
+        courses(part, rng, split, lambda v: RIDGE_Z + (RIDGE_Y - level(v)) / PITCH + 0.05, lambda v: BROW - 0.06, 5, 1.5)
+        courses(part, rng, split, lambda v: TAIL + 0.04, lambda v: max(TAIL + 0.04, RIDGE_Z - (RIDGE_Y - level(v)) / PITCH), 5, 2.0)
+    with part.at((MID - SPAN - LAP + split * math.cos(angle), RIDGE_Y, 0), (lean(STEEP), -90, 0)):
+        courses(part, rng, height - split, lambda v: TAIL + 0.04, lambda v: BROW - 0.06, 4, 1.5)
+    # Boards underneath. On the inner side they stop at the valleys, so the pavilion opens into the main roof.
+    front, rear = BROW - 0.05, TAIL + 0.05
+
+    def board(side, xa, xb, za, zb):
+        """One board from xa down to xb; za and zb are its two ends at each edge."""
+        ya, yb = steep_y(xa) - THICK, steep_y(xb) - THICK
+        pts = [(xa, ya, za[0]), (xb, yb, zb[0]), (xb, yb, zb[1]), (xa, ya, za[1])]
+        part.face(pts if side < 0 else pts[::-1], "Trim", tone=k.vary(rng, 0.10, 0.015, 0.92))
+
+    def valley(x):
+        """Where the slope over x comes out of the main roof, at the front and at the rear."""
+        drop = max(0.0, RIDGE_Y - steep_y(x)) / PITCH
+        return min(front, RIDGE_Z + drop), max(rear, RIDGE_Z - drop)
+
+    wide = SPAN + LAP
+    for i in range(5):
+        board(1, MID + wide * i / 5, MID + wide * (i + 1) / 5, (front, rear), (front, rear))
+    clear = (PEAK - RIDGE_Y) / STEEP       # above the main ridge the inner side is whole
+    stops = [0.0, clear / 2, clear, k.lerp(clear, wide, 1 / 3), k.lerp(clear, wide, 2 / 3), wide]
+    for a, b in zip(stops, stops[1:]):
+        xa, xb = MID - a, MID - b
+        if b <= clear:
+            board(-1, xa, xb, (front, rear), (front, rear))
+            continue
+        (fa, ra), (fb, rb) = valley(xa), valley(xb)
+        board(-1, xa, xb, (front, fa), (front, fb))
+        board(-1, xa, xb, (ra, rear), (rb, rear))
+    x = MID - wide                         # the short eaves at the foot of the inner slope
+    for za, zb in ((valley(x)[0], front), (rear, valley(x)[1])):
+        part.face([(x, steep_y(x) - THICK, za), (x, steep_y(x) - THICK, zb), (x, steep_y(x) + 0.02, zb), (x, steep_y(x) + 0.02, za)], "Trim", tone=0.9)
     part.box((MID - 0.09, MID + 0.09), (PEAK - 0.02, PEAK + 0.13), (TAIL, BROW), "Trim", 0.045, "y", along="z")
     with part.at((MID, 0, 0), (0, 90, 0)):
         cresting(part, -0.9, 4.3, PEAK + 0.12, 0.0)
@@ -488,14 +506,15 @@ def grandstand_end():
     slope = math.hypot(EAVE_Z - RIDGE_Z, RIDGE_Y - EAVE_Y)
     rise = math.sin(math.atan(PITCH))
     with stand.at((0, EAVE_Y, EAVE_Z + 0.10), (lean(PITCH), 0, 0)):
-        courses(stand, rng, slope + 0.11, lambda v: -HALF, lambda v: max(-2.5, meets(EAVE_Y + v * rise) + 0.12), 12, 1.5)
+        courses(stand, rng, slope + 0.11, lambda v: -HALF, lambda v: max(-2.42, meets(EAVE_Y + v * rise) + 0.12), 12, 1.5)
     with stand.at((0, roof_y(REAR_EAVE_Z), REAR_EAVE_Z), (lean(PITCH), 180, 0)):
-        courses(stand, rng, slope, lambda v: -max(-2.5, meets(roof_y(REAR_EAVE_Z) + v * rise) + 0.12), lambda v: HALF, 7, 3.0)
-    ceiling(stand, rng, lambda z: -HALF, lambda z: max(-2.42, meets(roof_y(z))), 6)
+        courses(stand, rng, slope, lambda v: -max(-2.42, meets(roof_y(REAR_EAVE_Z) + v * rise) + 0.12), lambda v: HALF, 7, 3.0)
+    start = (RIDGE_Y - steep_y(-2.42)) / PITCH      # the valleys start this far in front of the ridge and behind it
+    ceiling(stand, rng, lambda z: max(-2.42, meets(roof_y(z))), 6, (RIDGE_Z + start, RIDGE_Z - start))
     ridge(stand, -HALF, meets(RIDGE_Y) + 0.05)
     rear_fascia(stand, -HALF, -2.42)
-    timber(stand, -2.42, 0, (roof_y(1.12) - 0.05, 1.12), (roof_y(-1.6) - 0.05, -1.6), 0.24, 0.07, "Trim", 1.0)
-    timber(stand, -2.42, 0, (roof_y(-9.4) - 0.05, -9.4), (roof_y(REAR_EAVE_Z) - 0.05, REAR_EAVE_Z), 0.24, 0.07, "Trim", 1.0)
+    timber(stand, -2.42, 0, (roof_y(1.12) - 0.05, 1.12), (roof_y(-0.58) - 0.05, -0.58), 0.24, 0.07, "Trim", 1.0, "z")
+    timber(stand, -2.42, 0, (roof_y(-10.42) - 0.05, -10.42), (roof_y(REAR_EAVE_Z) - 0.05, REAR_EAVE_Z), 0.24, 0.07, "Trim", 1.0, "Z")
     with stand.at((0, 0, EAVE_Z + 0.03)):
         valance(stand, -HALF, -2.42, EAVE_Y - 0.12, ends="X")
     pavilion_roof(stand, rng)
@@ -503,11 +522,12 @@ def grandstand_end():
     top = k.cupola(stand, rng, (MID, PEAK, -5.4), 0.72, 0.75)
     with stand.at((MID, top, -5.4)):
         stand.lathe([(0.030, 0.0), (0.022, 2.35), (0.070, 2.40), (0.0, 2.52)], "Trim", 5, 60)
-    pennant(stand, (MID + 0.03, top + 2.25, -5.4), 2.0, 0.95)
+    flag = Part("Pennant", (MID, top + 2.25, -5.4))        # a node of its own on the axis of the pole: it turns with the wind
+    pennant(flag, (MID + 0.03, top + 2.25, -5.4), 2.0, 0.95)
     with stand.at((MID + SPAN + LAP - 0.04, 0, 0), (0, 90, 0)):
         valance(stand, -BROW + 0.1, -TAIL, steep_y(MID + SPAN + LAP) - 0.20, 0.95, 0.30, back=True, ends="xX")
-    k.shade_by_occlusion([stand], 0.95, reach=2.6)
-    k.write("grandstand_end", [stand], 5000)
+    k.shade_by_occlusion([stand, flag], 0.95, reach=2.6)
+    k.write("grandstand_end", [stand, flag], 5000)
 
 
 MODELS = {"grandstand_mid": grandstand_mid, "grandstand_end": grandstand_end}

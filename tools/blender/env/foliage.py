@@ -143,12 +143,13 @@ class Clumps:
         uneven *= 0.15 + 0.85 * np.clip(-self.field(points + out * 0.6)[0] / 0.45, 0, 1)      # but calm in the creases
         return points, points + out * (uneven * rough * cell)[:, None], quads, uneven
 
-    def paint(self, points, uneven, tint, light, shade):
-        """(normal, colour) at each point of the skin; what stands out catches a little more light."""
+    def paint(self, points, uneven, tint, light, shade, low=False):
+        """(normal, colour) at each point of the skin; what stands out catches a little more light. low: a bed of
+        plants, lit from above as a whole, not a crown that turns away from the light on all sides."""
         _, out, share = self.field(points)
         big = self.field(points, slice(0, self.masses))[1]
         middle = (self.at[:self.masses] * self.half[:self.masses].prod(axis=1, keepdims=True)).sum(axis=0) / self.half[:self.masses].prod(axis=1).sum()
-        whole = points - middle
+        whole = points - middle if not low else np.zeros_like(points) + (0, 1, 0)
         whole /= np.linalg.norm(whole, axis=1, keepdims=True)
         normal = out * 0.52 + big * 0.28 + whole * 0.20
         normal /= np.linalg.norm(normal, axis=1, keepdims=True)
@@ -171,9 +172,17 @@ class Clumps:
         return normal, colour
 
 
-def cover(part, clumps, budget, tint=1.0, light=(1.02, 1.00, 0.84), shade=(0.22, 0.36, 0.44), mat="Leaf"):
-    smooth, points, quads, uneven = clumps.skin(budget)
-    normals, colours = clumps.paint(smooth, uneven, tint, light, shade)
+def cover(part, clumps, budget, tint=1.0, light=(1.02, 1.00, 0.84), shade=(0.22, 0.36, 0.44), mat="Leaf", ground=None):
+    """Draw the skin of the clumps. ground: a bed of plants standing in the soil at this height; what is below is left out."""
+    asked = budget
+    for _ in range(1 if ground is None else 4):
+        smooth, points, quads, uneven = clumps.skin(asked)
+        if ground is not None:
+            quads = quads[(points[quads][:, :, 1] > ground).any(axis=1)]
+        if ground is None or budget * 0.94 <= len(quads) * 2 <= budget:
+            break
+        asked = round(asked * budget * 0.97 / (len(quads) * 2))
+    normals, colours = clumps.paint(smooth, uneven, tint, light, shade, ground is not None)
     sheet = part.new_sheet()
     points, normals = [Vector(p) for p in points.tolist()], [Vector(n) for n in normals.tolist()]
     colours = [tuple(c) for c in colours.tolist()]
@@ -245,19 +254,14 @@ def clipped(part, rng, path, width, height, cell=0.15, tiled=False, rough=0.036,
 
     part.grid(lambda u, v: at(round(u * n), round(v * (m - 1))), n, m - 1, mat, tone=lambda u, v: tone(round(u * n), round(v * (m - 1))),
               normal=lambda u, v: sums[round(u * n), round(v * (m - 1))].normalized())
-    for i, way in ((0, -1), (n, 1)):
-        d = Vector((across[i % n if tiled else i].z, 0, -across[i % n if tiled else i].x)) * way
+    for i, way in ((0, -1), (n, 1)):  # the two ends, slightly rounded; where pieces meet they are hidden inside
+        side = across[wrap(i)] if tiled else across[i]
+        d = Vector((side.z, 0, -side.x)) * way
         ring = [at(i, j) for j in range(m)]
-        heart = path[i] + Vector((0, height * 0.5, 0))
-        if tiled:  # seen only at the end of a row; a little smaller, so that nothing shows at a joint
-            ring = [heart + (q - heart) * 0.97 for q in ring]
-            part.face(ring if way > 0 else ring[::-1], mat, tone=0.8)
-            continue
-        inner = [heart + (q - heart) * 0.55 + d * 0.05 for q in ring]
+        inner = [path[i] + (q - path[i]) * 0.62 + d * 0.06 for q in ring]
         for j in range(m - 1):
-            quad = [ring[j], ring[j + 1], inner[j + 1], inner[j]]
-            part._facing(quad, mat, None, d, [k.times(tone(i, c), 0.92) for c in (j, j + 1, j + 1, j)])
-        part._facing(inner, mat, None, d, 0.80)
+            part._facing([ring[j], ring[j + 1], inner[j + 1], inner[j]], mat, None, d, [k.times(tone(i, c), 0.92) for c in (j, j + 1, j + 1, j)])
+        part._facing(inner, mat, None, d, [k.times(tone(i, j), 0.92) for j in range(m)])
 
 
 def bloom(part, rng, centre, facing, size, colour, sides=6, full=True):
@@ -316,24 +320,23 @@ def posy(part, rng, centre, radius, height, count, colours, size, sides=9):
               (c, max(0.0, up) * radius / height + 0.30, s), size, colours[(i * 7 + i // 3) % len(colours)], 5)
 
 
-def plant(part, rng, foot, radius, height, count, colours, size, sides=8):
-    """A bedding plant: a leafy skirt with a cluster of flower heads on top."""
-    x, y, z = foot
-    turn = rng.random() * 360
-    reach = [(1.12 if i % 2 else 0.86) * rng.uniform(0.92, 1.08) for i in range(sides)]
-    levels = [(0.70, 0.0, 0.40), (1.0, 0.46, 0.62), (0.62, 0.86, 0.80)]
-
-    def spot(u, v):
-        j, i = round(v * 2), round(u * sides) % sides
-        r, h, _ = levels[j]
-        c, s = k.polar(radius * r * reach[i], turn - 360 * i / sides)
-        return x + c, y + height * h * (1.0 if j != 1 or i % 2 else 0.80), z + s
-
-    tint = k.vary(rng, 0.10, 0.03, (0.82, 0.95, 0.86))
-    part.grid(spot, sides, 2, "Leaf", wrap=True, tone=lambda u, v: k.times(tint, levels[round(v * 2)][2] * (1.0 if round(u * sides) % 2 else 0.86)))
-    part._facing([spot(i / sides, 1) for i in range(sides)], "Leaf", None, Vector((0, 1, 0)), k.times(tint, 0.70))
-    for i in range(count):
-        r = math.sqrt((i + 0.3) / count) * 0.86
-        c, s = k.polar(radius * r, turn + i * 137.5 + rng.uniform(-10, 10))
-        bloom(part, rng, (x + c, y + height * (1.0 - 0.36 * r * r) - size * 0.12 + rng.uniform(-0.01, 0.01), z + s), (c / radius * 0.9, 1, s / radius * 0.9),
-              size, colours[i % len(colours)], 5)
+def bedding(part, rng, plants, budget, tint=(0.80, 0.95, 0.84), melt=0.030):
+    """Bedding plants grown together into one soft leafy mass with flower heads on it. budget: triangles for the leaves.
+    plants: (foot, radius, height, count of flowers, colours, size of a flower)."""
+    big = 10.0       # the measures of the skin suit a tree, so the bed is grown ten times as large and set down small
+    balls = [((x * big, (y + h * 0.40) * big, z * big), (r * big, h * 0.64 * big, r * big)) for (x, y, z), r, h, *_ in plants]
+    clumps = Clumps(rng, balls, 0, melt=melt * big, base=1.0)
+    clumps.gain = np.array([rng.uniform(0.88, 1.10) for _ in balls])
+    clumps.warm = np.array([rng.uniform(-0.05, 0.05) for _ in balls])
+    with part.at(scale=(1 / big, 1 / big, 1 / big)):
+        cover(part, clumps, budget, tint, ground=min(y for (_, y, _), *_ in plants) * big)
+    for (x, y, z), radius, height, count, colours, size in plants:
+        turn = rng.random() * 360
+        for i in range(count):
+            c, s = k.polar(radius * 0.80 * math.sqrt((i + 0.35) / count), turn + i * 137.5 + rng.uniform(-10, 10))
+            column = np.array([(x + c, h, z + s) for h in np.linspace(y, y + height * 1.3, 40)]) * big
+            deep, out, _ = clumps.field(column)
+            top = max((n for n in range(40) if deep[n] > 0), default=0)
+            foot = Vector(column[top].tolist()) / big
+            facing = Vector(out[top].tolist()) + Vector((0, 0.8, 0))
+            bloom(part, rng, foot + facing.normalized() * size * rng.uniform(-0.05, 0.15), facing, size, colours[i % len(colours)], 5)

@@ -54,8 +54,8 @@ public abstract partial class EnvPreview : Node3D
 		return node;
 	}
 
-	/// <summary>A flat piece of ground in two colours: bands across x (mown grass) or along it (harrowed dirt).</summary>
-	protected void Ground(float x0, float x1, float z0, float z1, float y, Color light, Color dark, float band, bool along = false)
+	/// <summary>A flat piece of ground: grass mown in broad bands across x, or dirt combed along x by the harrow.</summary>
+	protected void Ground(float x0, float x1, float z0, float z1, float y, Color light, Color dark, float band, bool harrowed = false)
 	{
 		var shader = new Shader
 		{
@@ -64,7 +64,7 @@ public abstract partial class EnvPreview : Node3D
 				uniform vec3 light : source_color;
 				uniform vec3 dark : source_color;
 				uniform float band = 6.0;
-				uniform bool along = false;
+				uniform bool harrowed = false;
 				varying vec3 world;
 				float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 				float noise(vec2 p) {
@@ -74,12 +74,22 @@ public abstract partial class EnvPreview : Node3D
 				}
 				void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 				void fragment() {
-					float s = along ? world.z : world.x;
-					float width = fwidth(s) / band + 0.04;
-					float mown = smoothstep(-width, width, sin(s * PI / band) * 0.5);
-					float fade = clamp(1.0 - fwidth(s) / band, 0.0, 1.0);
-					vec3 c = mix(dark, light, mix(0.5, mown, fade));
-					c *= 0.93 + 0.14 * (0.6 * noise(world.xz * 0.35) + 0.4 * noise(world.xz * 2.7));
+					vec2 p = world.xz;
+					float mixed;
+					if (harrowed) {  // tine marks that wander a little, and wide passes of the harrow
+						float s = p.y + 0.05 * noise(vec2(p.x * 0.35, p.y * 0.8));
+						float fine = 1.0 - smoothstep(0.25, 0.9, fwidth(s) / band);
+						float tines = 0.5 + 0.5 * sin(s * TAU / band + 2.0 * noise(vec2(p.x * 0.5, floor(s / band))));
+						float passes = noise(vec2(p.x * 0.02, p.y * 0.45));
+						float clods = noise(p * vec2(5.0, 11.0)) * fine;
+						mixed = 0.30 + 0.34 * tines * fine + 0.17 * (1.0 - fine) + 0.42 * (passes - 0.5) + 0.22 * clods;
+					} else {
+						float width = fwidth(p.x) / band + 0.05;
+						float mown = smoothstep(-width, width, sin(p.x * PI / band) * 0.5);
+						mixed = mix(0.5, mown, clamp(1.0 - fwidth(p.x) / band, 0.0, 1.0));
+					}
+					vec3 c = mix(dark, light, mixed);
+					c *= 0.92 + 0.16 * (0.6 * noise(p * 0.35) + 0.4 * noise(p * 2.7));
 					ALBEDO = c;
 					ROUGHNESS = 1.0;
 					SPECULAR = 0.1;
@@ -90,7 +100,7 @@ public abstract partial class EnvPreview : Node3D
 		material.SetShaderParameter("light", light);
 		material.SetShaderParameter("dark", dark);
 		material.SetShaderParameter("band", band);
-		material.SetShaderParameter("along", along);
+		material.SetShaderParameter("harrowed", harrowed);
 		AddChild(new MeshInstance3D
 		{
 			Mesh = new PlaneMesh { Size = new Vector2(x1 - x0, z1 - z0) },
@@ -99,6 +109,10 @@ public abstract partial class EnvPreview : Node3D
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
 		});
 	}
+
+	/// <summary>Turns the pennant or vane of an end piece into the wind. A mirrored piece has its x the other way round.</summary>
+	protected static void Wind(Node3D end, string part, float degrees, bool mirrored) =>
+		((Node3D)end.FindChild(part)).RotationDegrees = new Vector3(0, mirrored ? 180 - degrees : degrees, 0);
 
 	protected void Trees(int count, Rect2 area, string[] kinds)
 	{
@@ -113,28 +127,27 @@ public abstract partial class EnvPreview : Node3D
 	{
 		var sky = new ProceduralSkyMaterial
 		{
-			SkyTopColor = new Color("6fa6c4"), SkyHorizonColor = Horizon, SkyCurve = 0.17f,
+			SkyTopColor = new Color("6ba4c6"), SkyHorizonColor = Horizon, SkyCurve = 0.13f,
 			GroundHorizonColor = Horizon, GroundBottomColor = new Color("8d9a72"), GroundCurve = 0.06f,
-			SunAngleMax = 24, SunCurve = 0.12f,
+			SunAngleMax = 30, SunCurve = 0.10f,
 		};
 		var environment = new Environment
 		{
 			BackgroundMode = Environment.BGMode.Sky,
 			Sky = new Sky { SkyMaterial = sky },
 			AmbientLightSource = Environment.AmbientSource.Color,
-			AmbientLightColor = new Color("b9cfd8"),
-			AmbientLightEnergy = 0.62f,
-			TonemapMode = Environment.ToneMapper.Filmic,
-			TonemapWhite = 3.2f,
-			SsaoEnabled = true, SsaoRadius = 1.0f, SsaoIntensity = 1.6f,
-			FogEnabled = true, FogLightColor = new Color("ecd9ba"), FogDensity = 0.0011f, FogSkyAffect = 0, FogSunScatter = 0.12f,
+			AmbientLightColor = new Color("b4cfe0"),
+			AmbientLightEnergy = 0.55f,
+			TonemapMode = Environment.ToneMapper.Linear, TonemapExposure = 1.12f,       // linear keeps the palette as it is
+			SsaoEnabled = true, SsaoRadius = 0.9f, SsaoIntensity = 1.4f,
+			FogEnabled = true, FogLightColor = new Color("ecdcc0"), FogDensity = 0.0007f, FogSkyAffect = 0, FogSunScatter = 0.10f,
 		};
 		AddChild(new WorldEnvironment { Environment = environment });
 		float azimuth = Mathf.DegToRad(Sun.X), height = Mathf.DegToRad(Sun.Y);
 		var towards = new Vector3(Mathf.Cos(height) * Mathf.Sin(azimuth), Mathf.Sin(height), Mathf.Cos(height) * Mathf.Cos(azimuth));
 		AddChild(new DirectionalLight3D
 		{
-			LightColor = new Color("ffe0b2"), LightEnergy = 1.55f, LightAngularDistance = 0.5f, ShadowEnabled = true,
+			LightColor = new Color("ffe9c6"), LightEnergy = 1.05f, LightAngularDistance = 0.5f, ShadowEnabled = true,
 			DirectionalShadowMaxDistance = 130, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
 			ShadowBlur = 1.2f, Basis = Basis.LookingAt(-towards, Vector3.Up),
 		});
