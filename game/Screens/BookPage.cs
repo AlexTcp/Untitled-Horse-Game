@@ -276,7 +276,7 @@ public partial class BookPage : Page
 	}
 
 	/// <summary>Whether the tag of a race is well below what the horse is worth.</summary>
-	private static bool Cheap(Horse horse, RaceCard race) => Figures.Value(horse) > race.Tag * 1.25;
+	public static bool Cheap(Horse horse, RaceCard race) => Figures.Value(horse) > race.Tag * 1.25;
 
 	private void Enter(Horse horse, RaceCard race)
 	{

@@ -12,7 +12,8 @@ namespace HorseGame.Dev;
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
-/// on from there with <see cref="Main.Stage"/>.
+/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or full, cheap, winner, cup) the bot plays on, into
+/// the next season number if need be, until there is such a moment.
 /// </summary>
 public static class Demo
 {
@@ -29,15 +30,53 @@ public static class Demo
 		page = page.Replace('_', ' ');
 		Settings.Guide = args.ContainsKey("guide");
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
-		var seed = (ulong)Number("seed", 5);
-		Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);
-		var bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == args.GetValueOrDefault("plan", "careful")), seed);
 		var week = Number("week", 1);
 		var phase = Enum.Parse<Phase>(args.GetValueOrDefault("phase", "Planning"));
-		while (Game.S.Phase != Phase.Over && (Game.S.Week < week || Game.S.Phase != phase))
-			bot.Step();
+		var moment = args.GetValueOrDefault("until", "");
+		var focus = Number("focus", 0);
+		SeasonBot bot = null;
+		for (var seed = (ulong)Number("seed", 5); bot == null || moment != "" && Game.S.Phase == Phase.Over; seed++)
+		{
+			Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);
+			bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == args.GetValueOrDefault("plan", "careful")), seed);
+			while (Game.S.Phase != Phase.Over && (Game.S.Week < week || !(moment != "" ? Come(moment, ref focus) : Game.S.Phase == phase)))
+				bot.Step();
+		}
 		if (Number("planned", 0) > 0)
 			bot.PlanWeek();
-		return Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame { Opening = page, Focus = Number("focus", 0) };
+		return Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame { Opening = page, Focus = focus };
+	}
+
+	/// <summary>Moments that come when they come. The horse they are about is put in focus.</summary>
+	private static bool Come(string moment, ref int focus)
+	{
+		var s = Game.S;
+		if (moment == "cup")
+			return s.Phase == Phase.Evening && Game.Engine.Outcomes.Values.Any(o => o.Race.Cup && s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine);
+		// A letter lies on top of everything else.
+		if (s.Phase != Phase.Planning || s.Event is { Choice: < 0 } != (moment == "letter"))
+			return false;
+		switch (moment)
+		{
+			case "letter":
+				return true;
+			case "full":
+				return s.MyHorses.Count() >= 9;
+			case "winner":
+				var best = s.MyHorses.MaxBy(h => h.Career().Wins);
+				focus = best.Id;
+				return s.Pictures.Count(p => p.Horse == best.Id) >= 4;
+			case "cheap":
+				// A horse that would win a claiming race, and be gone for much less than it is worth.
+				foreach (var race in s.ThisWeek.Where(r => r.ForSale))
+					foreach (var horse in s.MyHorses.Where(h => Game.Engine.WhyNotEnter(h, race) == null && BookPage.Cheap(h, race) && Advice.FitFor(h, race) >= Fit.FitsWell))
+					{
+						BookPage.Remember(race.Id, horse.Id);
+						return true;
+					}
+				return false;
+			default:
+				throw new ArgumentException($"until={moment}");
+		}
 	}
 }

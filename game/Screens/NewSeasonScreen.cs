@@ -187,9 +187,14 @@ public partial class NewSeasonScreen : Control
 		var slot = _slot > 0 ? _slot : Enumerable.Range(1, SaveFiles.Slots).MinBy(SaveFiles.Modified);
 		void Go()
 		{
-			Game.Start(new SeasonOptions { Seed = seed, Barn = _barn.Id, Class = _class, StableName = _stable.Trim(), TrainerName = _trainer.Trim(), Silks = _silks }, slot);
-			BookPage.Forget();
-			Main.Go(new SeasonFrame());
+			var options = new SeasonOptions { Seed = seed, Barn = _barn.Id, Class = _class, StableName = _stable.Trim(), TrainerName = _trainer.Trim(), Silks = _silks };
+			SeasonEngine made = null;
+			Main.Go(() => made = SeasonEngine.Start(Game.Content, options), () =>
+			{
+				Game.Begin(made, slot);
+				BookPage.Forget();
+				return new SeasonFrame();
+			});
 		}
 		if (_slot > 0)
 			Go();

@@ -1,0 +1,58 @@
+# Moments the tour of the pages does not reach, for `godot-shot --path . --steps tests/visual/moments.txt --sheet`.
+wait 40
+click text=New season
+wait 40
+key Escape
+wait 40
+shot escaped_to_title
+eval get_node("/root/Main").Stage("demo=Barn seed=5 week=5 until=letter")
+wait 60
+shot letter
+click text=Look at the horses first
+wait 20
+shot letter_waits
+eval get_node("/root/Main").Stage("demo=Condition_Book seed=5 week=6 until=cheap")
+wait 40
+shot book_tag
+click text=Enter for the tag
+wait 20
+shot book_ask
+click text=Enter anyway
+wait 25
+shot book_entered
+click text=Change rider
+wait 20
+shot riders
+key Escape
+wait 15
+click text=Stakes calendar
+wait 20
+shot stakes
+eval get_node("/root/Main").Stage("demo=Horse seed=7 until=winner")
+wait 50
+shot horse_wins
+eval get_node("/root/Main").Stage("demo=Race_Day seed=7 week=12 phase=RaceDay")
+wait 40
+shot race_day
+click text=Only the result
+wait 40
+shot chart_lesson
+eval get_node("/root/Main").Stage("demo=Evening seed=3 until=cup barn=star plan=star")
+wait 50
+shot evening_cup
+eval get_node("/root/Main").Stage("demo=Barn seed=6 until=full barn=claiming plan=bigbarn")
+wait 60
+shot barn_full
+key Escape
+wait 15
+click text=How to play
+wait 20
+shot help
+eval get_node("/root").set("content_scale_factor", 1.2)
+wait 10
+eval get_node("/root/Main").Stage("demo=Barn seed=6 until=full barn=claiming plan=bigbarn")
+wait 60
+shot large_barn_full
+eval get_node("/root/Main").Stage("demo=Condition_Book seed=5 week=6 until=cheap")
+wait 40
+shot large_book

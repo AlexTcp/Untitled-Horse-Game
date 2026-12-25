@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Godot;
 using HorseGame.App;
 using HorseGame.Audio;
@@ -15,6 +16,7 @@ public partial class Main : Control
 	private static Main _it;
 	private Control _screen;
 	private ColorRect _curtain;
+	private Label _patience;
 	private Tween _fade;
 	private bool _changing;
 
@@ -30,6 +32,11 @@ public partial class Main : Control
 		Settings.Load();
 		_curtain = new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 100 }.Cover();
 		AddChild(_curtain);
+		_patience = Say.Title("The vans are on their way", 28, Skin.BrassLight).Cover();
+		_patience.HorizontalAlignment = HorizontalAlignment.Center;
+		_patience.VerticalAlignment = VerticalAlignment.Center;
+		_patience.Visible = false;
+		_curtain.AddChild(_patience);
 		Put(Demo.Start() ?? new TitleScreen());
 		Fade(0);
 	}
@@ -37,16 +44,23 @@ public partial class Main : Control
 	/// <summary>Leaves the present screen for another.</summary>
 	public static void Go(Control screen) => _it.Change(() => _it.Put(screen));
 
+	/// <summary>Leaves for a screen that needs something long to be done first. It is done beside the picture, so nothing stands still.</summary>
+	public static void Go(Action work, Func<Control> screen) => _it.Change(() => _it.Put(screen()), work);
+
 	/// <summary>Changes something big in the dark: the curtain falls, the change, the curtain rises.</summary>
 	public static void Cut(Action change) => _it.Change(change);
 
-	private async void Change(Action change)
+	private async void Change(Action change, Action work = null)
 	{
 		if (_changing)
 			return;
 		_changing = true;
 		_curtain.MouseFilter = MouseFilterEnum.Stop;
+		var ready = work == null ? Task.CompletedTask : Task.Run(work);
 		await ToSignal(Fade(1), Tween.SignalName.Finished);
+		_patience.Visible = !ready.IsCompleted;
+		await ready;
+		_patience.Visible = false;
 		change();
 		// What the old screen still asked for was dropped. The new one may ask at once.
 		_changing = false;

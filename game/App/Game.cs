@@ -17,10 +17,13 @@ public static class Game
 	/// <summary>The save slot of the season being played, 1 to <see cref="SaveFiles.Slots"/>. 0 is never written: tests and demos.</summary>
 	public static int Slot { get; private set; }
 
-	public static void Start(SeasonOptions options, int slot)
+	public static void Start(SeasonOptions options, int slot) => Begin(SeasonEngine.Start(Content, options), slot);
+
+	/// <summary>The first morning of a season that has just been made.</summary>
+	public static void Begin(SeasonEngine made, int slot)
 	{
 		Slot = slot;
-		Engine = SeasonEngine.Start(Content, options);
+		Engine = made;
 		Engine.KeepsMorning = true;
 		Save();
 	}
