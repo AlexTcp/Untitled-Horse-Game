@@ -1,0 +1,52 @@
+shader_type spatial;
+// Racing tack. CUSTOM0.w is the piece: 0 leather, 1 steel, 2 the numbered cloth, 3 girth, 4 blinkers.
+// The cloth's UV runs 0 to 1 on each side so that the number reads the right way round from both.
+
+uniform vec3 cloth : source_color;
+uniform vec3 number_colour : source_color;
+uniform int number = 1;
+uniform sampler2D numbers : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float wet = 0.0;
+uniform float mud = 0.0;
+
+varying vec4 rest;
+
+void vertex() {
+	rest = CUSTOM0;
+}
+
+void fragment() {
+	int piece = int(rest.w + 0.5);
+	vec3 c;
+	float rough = 0.6;
+	float metal = 0.0;
+	if (piece == 0) {
+		c = vec3(0.105, 0.036, 0.016);
+		rough = 0.42;
+	} else if (piece == 1) {
+		c = vec3(0.62, 0.63, 0.65);
+		rough = 0.28;
+		metal = 0.8;
+	} else if (piece == 2) {
+		c = cloth;
+		// The number stands toward the back of the cloth, clear of the rider's leg.
+		vec2 at = (UV - vec2(rest.x > 0.0 ? 0.32 : 0.0, 0.10)) / vec2(0.68, 0.84);
+		if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
+			vec2 cell = vec2(float((number - 1) % 4), float((number - 1) / 4));
+			c = mix(c, number_colour, texture(numbers, (cell + at) / 4.0).a);
+		}
+		rough = 0.75;
+	} else if (piece == 3) {
+		c = vec3(0.62, 0.58, 0.50);
+		rough = 0.8;
+	} else {
+		c = vec3(0.028, 0.060, 0.040);
+		rough = 0.7;
+	}
+	if (mud > 0.0)
+		c = mix(c, vec3(0.115, 0.075, 0.048), mud * 0.35 * smoothstep(1.5, 1.1, rest.y));
+	ALBEDO = c * mix(1.0, 0.72, wet);
+	ROUGHNESS = mix(rough, rough * 0.55, wet);
+	METALLIC = metal;
+	SPECULAR = 0.4;
+}
