@@ -6,6 +6,7 @@ using Godot;
 using HorseGame.App;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Season;
+using HorseGame.Race;
 using HorseGame.Screens;
 using HorseGame.Ui;
 
@@ -75,20 +76,24 @@ public partial class SmokeTest : Node
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 	}
 
-	/// <summary>Waits for a screen to come up behind the curtain.</summary>
-	private async Task<T> Screen<T>() where T : Control
+	/// <summary>Waits until something is there. By the clock: without a window, frames pass faster than the curtain falls.</summary>
+	private async Task<T> Until<T>(Func<T> find, string what) where T : class
 	{
-		for (var i = 0; i < 600; i++)
+		var end = Time.GetTicksMsec() + 20000;
+		while (Time.GetTicksMsec() < end)
 		{
 			await Frames(1);
-			if (_main.GetChildren().OfType<T>().LastOrDefault(s => !s.IsQueuedForDeletion()) is { } screen)
+			if (find() is { } found)
 			{
 				await Frames(2);
-				return screen;
+				return found;
 			}
 		}
-		throw new InvalidOperationException($"{typeof(T).Name} never came up");
+		throw new InvalidOperationException($"{what} never came");
 	}
+
+	/// <summary>Waits for a screen to come up behind the curtain.</summary>
+	private Task<T> Screen<T>() where T : Control => Until(() => _main.GetChildren().OfType<T>().LastOrDefault(s => !s.IsQueuedForDeletion()), typeof(T).Name);
 
 	private static IEnumerable<Button> ButtonsOf(Node node) => node.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => !b.IsQueuedForDeletion() && b.IsVisibleInTree());
 
@@ -184,14 +189,39 @@ public partial class SmokeTest : Node
 		if (s.Phase == Phase.Planning)
 			await Press(frame, "Go on to Saturday");
 		Check(s.Phase == Phase.RaceDay, "Saturday did not come");
-		await Press(frame, "Only the result");
+		await WatchRace(frame, "To the gate");
 		Check(Game.Engine.Outcomes.Count == 1, "The race was not run");
+		await WatchRace(frame, "Watch it again");
+		Check(Game.Engine.Outcomes.Count == 1, "Watching a race again ran it again");
 		await Press(frame, "Home to the barn");
 		Check(s.Phase == Phase.Evening, "The evening did not come");
 		if (s.Offer.Count > 0)
 			await Press(frame, "None of these");
 		await Press(frame, "On to week 2");
 		Check(s.Week == 2 && s.Phase == Phase.Planning, "Week 2 did not come");
+	}
+
+	/// <summary>Looks at a race: some of the start, a bit from every camera, the end, a replay, and the result board.</summary>
+	private async Task WatchRace(SeasonFrame frame, string button)
+	{
+		await Press(frame, button);
+		var race = await Until(() => frame.FindChildren("*", "Control", true, false).OfType<RaceView>().FirstOrDefault(), "The race");
+		await Frames(20);
+		race.Speed = 4;
+		foreach (var camera in Enum.GetValues<CameraChoice>())
+		{
+			race.Camera = camera;
+			foreach (var at in new[] { -1.0, 3, 20, 45 })
+			{
+				race.Seek(at);
+				await Frames(3);
+			}
+		}
+		await Press(race, "To the end");
+		await Press(race, "Replay");
+		await Press(race, "To the end");
+		await Press(race, "Continue");
+		await Until(() => IsInstanceValid(race) ? null : ButtonsOf(frame).FirstOrDefault(b => b.Text == "Watch it again"), "The chart after the race");
 	}
 
 	private async Task SaveAndLoad()

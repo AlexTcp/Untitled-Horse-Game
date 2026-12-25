@@ -183,9 +183,11 @@ public partial class RaceDayPage : Page
 	{
 		var outcome = E.Run(race.Id);
 		if (watch)
+		{
 			Frame.Watch(outcome);
-		else
-			Sound.Play("page");
+			return;
+		}
+		Sound.Play("page");
 		Refresh();
 	}
 

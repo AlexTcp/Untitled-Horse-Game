@@ -6,6 +6,7 @@ using HorseGame.App;
 using HorseGame.Audio;
 using HorseGame.Barn;
 using HorseGame.Core.Season;
+using HorseGame.Race;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -46,6 +47,7 @@ public partial class SeasonFrame : Control
 	private Control _desk, _bar, _holder, _advice, _sheets;
 	private Toasts _toasts;
 	private BarnView _barn;
+	private RaceScreen _race;
 	private bool _visited;
 
 	public override void _Ready()
@@ -106,6 +108,13 @@ public partial class SeasonFrame : Control
 		{
 			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Game.Content.Meet(Game.S.Week).Id));
 			MoveChild(_barn, 0);
+		}
+		else if (_phase != Phase.Planning && _barn != null)
+		{
+			// Races use the same 3D world.
+			RemoveChild(_barn);
+			_barn.QueueFree();
+			(_barn, _visited) = (null, false);
 		}
 		_desk.Visible = !_page.ShowsBarn;
 		if (_barn != null)
@@ -174,10 +183,34 @@ public partial class SeasonFrame : Control
 			Open("Condition Book");
 	}
 
-	/// <summary>Shows a race that has been run. The pages wait behind it.</summary>
+	/// <summary>Shows a race that has been run. The pages wait out of sight, already knowing the result.</summary>
 	public void Watch(RaceOutcome outcome)
 	{
-		_toasts.Say("The race view comes with the next merge.");
+		var show = RaceShow.From(Game.Engine, outcome);
+		Main.Cut(() =>
+		{
+			Pages(false);
+			GetViewport().Disable3D = false;
+			_page.Refresh();
+			AddChild(_race = RaceScreen.Of(show, outcome.Race.Surface, () => Main.Cut(Back)));
+		});
+	}
+
+	/// <summary>From the race back to its chart.</summary>
+	private void Back()
+	{
+		RemoveChild(_race);
+		_race.QueueFree();
+		_race = null;
+		Pages(true);
+		Behind();
+	}
+
+	private void Pages(bool shown)
+	{
+		foreach (var part in new[] { _holder, _advice, _bar, _sheets, _toasts })
+			part.Visible = shown;
+		_desk.Visible = shown && !_page.ShowsBarn;
 	}
 
 	// ---- The board along the top ----
@@ -232,7 +265,7 @@ public partial class SeasonFrame : Control
 
 	public override void _UnhandledKeyInput(InputEvent input)
 	{
-		if (input is not InputEventKey { Pressed: true, Echo: false } key || _sheets.GetChildCount() > 0)
+		if (input is not InputEventKey { Pressed: true, Echo: false } key || _sheets.GetChildCount() > 0 || _race != null)
 			return;
 		if (key.Keycode == Key.Escape)
 			Put(MenuSheet.Open(this));
