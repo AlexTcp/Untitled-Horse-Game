@@ -20,8 +20,10 @@ public static class Rails
 		}
 		if (oval.Chute > 0)
 			ChuteRails(oval, bars, posts);
-		parent.Strew(Kit.Mesh("rail_bar"), bars);
-		parent.Strew(Kit.Mesh("rail_post"), posts, seen: 420);
+		// White in the sun is brighter than the picture can show: a shade less keeps its form.
+		var paint = new StandardMaterial3D { AlbedoColor = new Color("cfccc2"), Roughness = 0.55f };
+		parent.Strew(Kit.Mesh("rail_bar"), bars, material: paint);
+		parent.Strew(Kit.Mesh("rail_post"), posts, material: paint, seen: 420);
 		Poles(parent, path);
 	}
 
@@ -90,23 +92,8 @@ public static class Rails
 			var stripe = sixteenth % 4 == 0 ? new Color("a8272f") : sixteenth % 2 == 0 ? new Color("2f6b43") : new Color("26282b");
 			var pole = Kit.Piece("pole");
 			pole.Transform = new Transform3D(new Basis(Vector3.Up, (float)heading) * Basis.FromScale(Vector3.One * (sixteenth % 2 == 0 ? 1 : 0.8f)), new Vector3((float)x, 0, (float)z));
-			Paint(pole, "StripeA", stripe);
+			pole.Paint("StripeA", stripe);
 			parent.AddChild(pole);
 		}
-	}
-
-	/// <summary>Gives every surface of one material a colour of its own on this piece only.</summary>
-	private static void Paint(Node node, string material, Color color)
-	{
-		if (node is MeshInstance3D { Mesh: { } mesh } instance)
-			for (var i = 0; i < mesh.GetSurfaceCount(); i++)
-				if (mesh.SurfaceGetMaterial(i) is BaseMaterial3D old && old.ResourceName == material)
-				{
-					var painted = (BaseMaterial3D)old.Duplicate();
-					painted.AlbedoColor = color;
-					instance.SetSurfaceOverrideMaterial(i, painted);
-				}
-		foreach (var child in node.GetChildren())
-			Paint(child, material, color);
 	}
 }

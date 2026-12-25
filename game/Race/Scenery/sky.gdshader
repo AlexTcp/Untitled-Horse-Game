@@ -2,6 +2,8 @@ shader_type sky;
 // A painted sky: warm at the horizon, clouds with flat bases lit from the sun's side. It stands still, so the light it
 // gives is worked out once.
 
+#include "res://game/Figures/noise.gdshaderinc"
+
 uniform vec3 top : source_color = vec3(0.42, 0.643, 0.776);
 uniform vec3 middle : source_color = vec3(0.66, 0.80, 0.85);
 uniform vec3 horizon : source_color = vec3(0.965, 0.851, 0.69);
@@ -10,18 +12,6 @@ uniform vec3 cloud_shade : source_color = vec3(0.72, 0.74, 0.80);
 uniform vec3 sun_glow : source_color = vec3(1.0, 0.86, 0.62);
 uniform vec3 to_sun = vec3(0.6, 0.5, 0.3);
 uniform float cover = 0.45;                 // 0 clear to 1 overcast
-
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.345);
-	return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
 
 float billow(vec2 p) {
 	float sum = 0.0, size = 0.5;
