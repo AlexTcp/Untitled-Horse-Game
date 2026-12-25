@@ -217,7 +217,7 @@ public partial class BarnPage : Page
 			cards.AddChild(new HandSlot { View = view, Up = card == _card });
 		}
 		if (S.Hand.Count == 0)
-			cards.AddChild(Say.Quote("Nothing left in your hand this week. The routines go on without it.", 18, new Color(Skin.PaperShade, 0.8f)).Sized(420).Snug());
+			cards.AddChild(Say.Quote("Nothing left in your hand this week. The routines go on without it.", 18, new Color(Skin.PaperShade, 0.8f)).Sized(640).Snug());
 
 		var sets = Lay.Row(3);
 		for (var i = 0; i < Math.Max(S.Sets, SeasonEngine.SetsAWeek); i++)

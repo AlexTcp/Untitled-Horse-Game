@@ -37,3 +37,18 @@ shot between_meets
 eval get_node("/root/Main").Stage("demo=End seed=5 week=24 phase=Over")
 wait 40
 shot end
+eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 phase=RaceDay")
+wait 20
+click text=To the gate
+wait 200
+shot race_gate
+wait 420
+shot race_start
+wait 1500
+shot race_middle
+eval get_node("/root/Main/SeasonFrame").find_children("RaceView", "", true, false)[0].SkipToEnd()
+wait 30
+shot race_result
+click text=Continue
+wait 40
+shot chart

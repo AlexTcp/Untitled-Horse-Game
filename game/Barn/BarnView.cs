@@ -31,7 +31,7 @@ public partial class BarnView : Node3D
 	private float _at, _to;
 
 	/// <summary>Where the camera stands and looks, from the middle of the door it visits.</summary>
-	private Vector3 _eye = new(-3.6f, 1.75f, 2.5f), _look = new(0.882f, -0.150f, -0.430f);
+	private Vector3 _eye = new(-2.4f, 1.75f, 2.85f), _look = new(0.763f, -0.112f, -0.638f);
 
 	/// <summary>Everyone in your barn today.</summary>
 	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Look, h.Off))];

@@ -102,11 +102,12 @@ public partial class RaceDayPage : Page
 		var head = Lay.Row(18, Lay.Column(2, Say.Head($"Race {race.Number}"), Say.Title(Conditions.Title(race), 28, race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Ink),
 			Say.Data($"{Units.DistanceName(race.Furlongs)}, {Words.Surface(race.Surface)} ({going.ToString().ToLowerInvariant()}). {Words.Money(race.Purse)}. {Words.Who(race)}.", 17, Skin.InkSoft), picked).Wide(), TrackMap.Of(course, race.Furlongs, 200));
 
-		var rows = Lay.Column(3);
+		var rows = Lay.Column(0);
 		foreach (var entry in field)
 			rows.AddChild(Runner(race, entry));
 
-		var column = Lay.Column(8, head, Sheet.Rule(), Lay.Row(16, PaceMap(field, horses).Wide(), Lay.Column(0, Say.Bold($"Early pace: {pace.Word}", 17, Skin.Burgundy), Say.Para(pace.Text, 16)).Sized(330)), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
+		var column = Lay.Column(8, head, Sheet.Rule(), Lay.Row(16, PaceMap(field, horses).Wide(), Lay.Column(0, Say.Bold($"Early pace: {pace.Word}", 17, Skin.Burgundy), Say.Para(pace.Text, 16)).Sized(330)),
+			Lay.Column(2, Lay.Pad(Line(Lay.Gap(54, 1), "HORSE", "", "TRAINER", "RIDER", "LBS", "STYLE", "RECORD", "LAST", "FIGURES", Lay.Gap(48, 1), 13, Skin.InkSoft), 6, 0, 14, 0), Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall()).Tall());
 		foreach (var entry in field.Where(e => S.Horse(e.Horse).Stable == SeasonState.Mine))
 			column.AddChild(Paddock(race, entry));
 		var watch = Buttons.Primary(Mine(race) ? "To the gate" : "Watch it", () => Run(race, watch: true), "flag", sound: "bell_small");
@@ -121,16 +122,19 @@ public partial class RaceDayPage : Page
 		var stable = S.Stables[horse.Stable];
 		var mine = horse.Stable == SeasonState.Mine;
 		var jockey = Game.Content.Jockeys[entry.Jockey];
-		var row = Lay.Row(10, Cloth.Of(entry.Post, 28), Badge.Of(stable.Silks, 32),
-			Lay.Column(-4, Say.Bold(horse.Name, 18, mine ? Skin.Burgundy : Skin.Ink), Say.Data($"{Words.Kind(horse)}, {stable.Trainer}", 15, Skin.InkSoft)).Wide(1.3f),
-			Lay.Column(-4, Say.Data(Words.Rider(jockey), 16), Say.Data($"{entry.Weight - jockey.Allowance} pounds{(horse.Blinkers ? ", blinkers" : "")}", 15, Skin.InkSoft)).Wide(),
-			Lay.Column(-4, Say.Data(Words.Style(horse), 16), Say.Data(horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), 15, Skin.InkSoft)).Sized(104),
-			Lay.Column(-4, Say.Data($"Last {Words.Finishes(horse, 4)}", 16), Say.Data($"Figures {Words.LastFigures(horse)}", 15, Skin.InkSoft)).Sized(124),
-			Slim(Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id))));
-		if (race.ForSale || entry.ForTag)
-			row.GetChild<Control>(2).AddChild(Say.Data(race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one" : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: should run about {Advice.Expected(horse, race.Furlongs, race.Surface):0}" : "", 14, Skin.GreenMid));
-		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.35f : 0.15f), 3, null, 0, 3), row);
+		var row = Line(Lay.Row(4, Cloth.Of(entry.Post, 24), Badge.Of(stable.Silks, 26)).Sized(54), horse.Name, Words.Kind(horse), stable.Trainer, Words.Rider(jockey), $"{entry.Weight - jockey.Allowance}", Words.Style(horse),
+			horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), Words.Finishes(horse, 4), Words.LastFigures(horse), Slim(Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id))).Sized(48), 16, mine ? Skin.Burgundy : Skin.Ink);
+		Control lines = row;
+		var remark = race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one." : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: should run about {Advice.Expected(horse, race.Furlongs, race.Surface):0}." : "";
+		if (remark != "" && !mine)
+			lines = Lay.Column(-4, row, Lay.Pad(Say.Data(remark, 15, Skin.GreenMid), 64, 0, 0, 0));
+		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.40f : 0.05f), 3), Lay.Pad(lines, 6, 2, 6, 2));
 	}
+
+	/// <summary>One line of the program. The heading has the same columns.</summary>
+	private static HBoxContainer Line(Control badge, string horse, string kind, string trainer, string rider, string weight, string style, string record, string last, string figures, Control form, int size, Color color) => Lay.Row(9, badge,
+		Say.Cell(horse, 60, size + (size > 14 ? 2 : 0), color, bold: true).Wide(1.35f), Say.Cell(kind, 122, size - 1, Skin.InkSoft), Say.Cell(trainer, 60, size, size > 14 ? null : color).Wide(), Say.Cell(rider, 60, size, size > 14 ? null : color).Wide(1.1f), Say.Cell(weight, 28, size, size > 14 ? null : color),
+		Say.Cell(style, 88, size, size > 14 ? null : color), Say.Cell(record, 68, size, size > 14 ? null : color), Say.Cell(last, 58, size, size > 14 ? null : color), Say.Cell(figures, 66, size, size > 14 ? null : color, bold: size > 14), form);
 
 	/// <summary>A button no higher than its row of the table.</summary>
 	private static Button Slim(Button button)

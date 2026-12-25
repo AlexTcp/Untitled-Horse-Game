@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using HorseGame.App;
 using HorseGame.Audio;
 using HorseGame.Core.Racing;
 using HorseGame.Race;
@@ -26,6 +27,7 @@ public partial class RaceScreen : Control
 		_view.Cue += Hear;
 		_view.Done += _done;
 		AddChild(_view);
+		_view.Speed = Settings.RaceSpeed;
 		Sound.Play("call_to_post", 0.7f, 0);
 	}
 
