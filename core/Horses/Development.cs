@@ -31,6 +31,12 @@ public static class Development
 	}
 
 	/// <summary>
+	/// How fast an attribute is learned. Manners come quicker than legs: a few mornings at the gate make a racehorse of a
+	/// green one, while speed takes a season. A lesson of any kind is so worth about the same (`lab worth`).
+	/// </summary>
+	public static double Quick(Attr attr) => attr switch { Attr.Gate or Attr.Sense => 2.5, Attr.Foot => 1.8, _ => 1 };
+
+	/// <summary>
 	/// Work turns into ability by how the horse responds, how much room it has left, and whether it is fresh enough to
 	/// take anything in.
 	/// </summary>
@@ -46,7 +52,7 @@ public static class Development
 			Temperament.Idle => 0.92,
 			_ => 1.0,
 		};
-		var gain = amount * horse.Response * room * fresh * temper * help;
+		var gain = amount * Quick(attr) * horse.Response * room * fresh * temper * help;
 		Add(horse, i, gain, seen: 0.85);
 		return gain;
 	}
@@ -54,7 +60,7 @@ public static class Development
 	/// <summary>A race teaches too, most of all a first one.</summary>
 	public static void Learn(Horse horse, int racesBefore)
 	{
-		var fresh = racesBefore == 0 ? 2.6 : racesBefore < 4 ? 1.4 : 0.35;
+		var fresh = racesBefore == 0 ? 1.05 : racesBefore < 4 ? 0.55 : 0.14;
 		Train(horse, Attr.Sense, fresh);
 		Train(horse, Attr.Gate, fresh * 0.8);
 	}

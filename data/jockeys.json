@@ -12,7 +12,7 @@
   { "name": "Ignacio Belmar", "tactics": 0.64, "hands": 0.66, "drive": 0.60, "about": "A turf man with nice timing." },
   { "name": "Hettie Osgood", "tactics": 0.50, "hands": 0.70, "drive": 0.56, "about": "Steady. Does what you tell her." },
   { "name": "Lev Tarasov", "tactics": 0.52, "hands": 0.52, "drive": 0.66, "about": "Rides everything he is offered and never complains." },
-  { "name": "Pip Larkin", "tactics": 0.36, "hands": 0.62, "drive": 0.54, "allowance": 7, "about": "Apprentice: seven pounds off, and a future." },
-  { "name": "June Abernathy", "tactics": 0.44, "hands": 0.50, "drive": 0.62, "allowance": 5, "about": "Apprentice, five pounds off, fearless on the rail." },
+  { "name": "Pip Larkin", "tactics": 0.36, "hands": 0.62, "drive": 0.54, "allowance": 7, "about": "An apprentice with a future." },
+  { "name": "June Abernathy", "tactics": 0.44, "hands": 0.50, "drive": 0.62, "allowance": 5, "about": "An apprentice, and fearless on the rail." },
   { "name": "Osmund Greer", "tactics": 0.46, "hands": 0.44, "drive": 0.50, "about": "Been everywhere, ridden everything, falls asleep in the jocks' room." }
 ]

@@ -121,12 +121,15 @@ public sealed partial class SeasonEngine
 
 	// ---- Between meets ----
 
-	/// <summary>The points that bring each number of stalls at the next track. Hardly anything brings three; nothing brings none.</summary>
+	/// <summary>
+	/// The points that bring each number of stalls at the next track. Hardly anything brings three; nothing brings none. A
+	/// better class asks more for the good stalls, but one win is enough for the worst of them everywhere.
+	/// </summary>
 	public (int Points, int Stalls)[] StallSteps(int week)
 	{
 		var harder = 1 + (S.Class - 1) * 0.15;
 		(int Points, int Stalls)[] steps = week <= 8 ? [(3, 3), (8, 5), (16, 6), (30, 8), (48, 10)] : [(5, 3), (12, 5), (24, 8), (42, 10), (64, 12)];
-		return [.. steps.Select(s => ((int)(s.Points * harder), s.Stalls))];
+		return [.. steps.Select((s, i) => (i == 0 ? s.Points : (int)(s.Points * harder), s.Stalls))];
 	}
 
 	public StallAnswer Application(int week, int points)

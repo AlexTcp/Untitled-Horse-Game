@@ -209,7 +209,8 @@ public sealed class HorseMaker(GameContent content)
 			}
 			else
 				name = $"{rng.Pick(names.First)} {rng.Pick(names.Second)}";
-			if (name.Length <= 18 && name.Split(' ').Distinct().Count() == name.Split(' ').Length && !Famous.Contains(name) && _names.Add(name))
+			var words = name.Split(' ');
+			if (name.Length <= 18 && words.Distinct().Count() == words.Length && !words.Any((horse.Sex == Sex.Female ? names.His : names.Hers).Contains) && !Famous.Contains(name) && _names.Add(name))
 				return name;
 		}
 		return $"Number {_names.Count + 1}";

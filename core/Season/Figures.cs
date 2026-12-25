@@ -47,18 +47,26 @@ public static class Figures
 		});
 	}
 
-	public static double Of(double time, RacePath path, Going going)
+	/// <summary>
+	/// What the state of the rail does to the times of a whole field, in points. Whoever makes figures takes it off: the
+	/// same race is worth the same on a quick day and on a deep one. Measured with `lab variant`.
+	/// </summary>
+	public static double Variant(double rail) => (RaceTuning.FairRail - rail) * (rail < RaceTuning.FairRail ? 130 : 100);
+
+	public static double Of(double time, RacePath path, Going going, double rail)
 	{
 		var par = Par(path, going);
-		return 60 + PerPercent(path.Furlongs) * 100 * (par - time) / par;
+		return 60 + PerPercent(path.Furlongs) * 100 * (par - time) / par - Variant(rail);
 	}
 
 	/// <summary>What a horse with these attributes would run at its best over a trip.</summary>
 	public static double Rating(IReadOnlyList<double> now, double furlongs)
 	{
 		var share = SpeedShare(furlongs);
+		// Too little turn of foot costs lengths. Plenty of it mostly decides when to make the run. Measured with `lab worth`.
+		var foot = now[(int)Attr.Foot] - 60;
 		return share * now[(int)Attr.Speed] + (1 - share) * now[(int)Attr.Stamina]
-			+ 0.08 * (now[(int)Attr.Foot] - 60) + 0.04 * (now[(int)Attr.Gate] - 60) * (furlongs < 7.6 ? 1.3 : 0.7) + 0.06 * (now[(int)Attr.Sense] - 60);
+			+ (foot < 0 ? 0.14 : 0.04) * foot + (furlongs < 7.6 ? 0.05 : 0.03) * (now[(int)Attr.Gate] - 60) + 0.045 * (now[(int)Attr.Sense] - 60);
 	}
 
 	/// <summary>The figure it usually takes to win a race of this kind.</summary>
@@ -126,9 +134,9 @@ public static class Figures
 		}
 		else
 			figure = horse.Age <= 2 ? 53 : 51;
-		// Promise: what the public can guess from age and breeding, not the hidden ceiling itself.
+		// Promise: what the public hopes for from the young. It has not seen them work, and does not know what a barn knows.
 		if (horse.Age <= 3)
-			figure += horse.Lines.Count == 0 ? 5 + (horse.Known.Ceiling[0].Mean + horse.Known.Ceiling[2].Mean) / 2 * 0.12 - 8 : horse.Lines.Count < 6 ? 3 : 1;
+			figure += horse.Lines.Count == 0 ? 5 : horse.Lines.Count < 6 ? 3 : 1;
 		if (horse.Age >= 6)
 			figure -= (horse.Age - 5) * 1.2;
 		if (horse.Career().Wins == 0 && horse.Lines.Count >= 4)

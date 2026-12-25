@@ -48,7 +48,7 @@ public static class CardText
 		"lookSurfaces" => "Shows which surfaces should suit it",
 		"surface" => $"Learns {(e.What == "Turf" ? "turf" : "the synthetic")}, and you see how it likes it",
 		"settle" => e.Amount >= 0.12 ? "Calms the horse a good deal" : "Calms the horse a little",
-		"teach" => e.What == "kickback" ? "Eases a dislike of kickback" : "Eases a habit of hanging",
+		"teach" => e.What switch { "kickback" => "Eases a dislike of kickback", "gate_dawdler" => "Eases dreaming in the gate", _ => "Eases a habit of hanging" },
 		"nature" => e.Amount >= 0.7 ? "Tells you much about its nature" : "Tells you something about its nature",
 		"hard" => "Hard on the legs",
 		"gentle" => "Easy on the legs",

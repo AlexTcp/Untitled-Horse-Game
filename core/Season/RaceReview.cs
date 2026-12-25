@@ -64,7 +64,7 @@ public static class Reviews
 
 		var full = Alone(Factors.All);
 		var usualWaste = wasted;
-		var review = new RaceReview { Horse = horse.Id, Figure = Figures.Of(mine.Time, path, going) };
+		var review = new RaceReview { Horse = horse.Id, Figure = Figures.Of(mine.Time, path, going, rail) };
 		void Add(string what, double lengths, string text, double least, string cure)
 		{
 			if (Math.Abs(lengths) >= least)
@@ -96,7 +96,7 @@ public static class Reviews
 
 		// The run for home: a horse has only one, and it can be asked for too late or too soon.
 		var late = mine.RunUnused > mine.RunSpent;
-		Add("Run", -Math.Max(mine.RunUnused, mine.RunSpent) / Units.Length, late ? "Was still finding his stride at the wire. He takes a while to get going." : "Made his run too soon, and it was over before the race was.", 0.7,
+		Add("Run", -Math.Max(mine.RunUnused, mine.RunSpent) / Units.Length, late ? $"Was still finding his stride at the wire. {(Advice.Run(horse) > LongRun ? "He takes a while to get going." : "He was asked too late.")}" : "Made his run too soon, and it was over before the race was.", 0.7,
 			late ? "Asked a little sooner he might have won it." : "Asked a little later he might have won it.");
 		var timing = (usualWaste - mine.RunUnused - mine.RunSpent) / Units.Length;
 
@@ -104,11 +104,13 @@ public static class Reviews
 		var pace = -(Lengths(mine.Time - full) + ground - usual / Units.Length + broke + traffic + dirt + crowd + ride + timing);
 		var easyLead = mine.Calls.Count > 2 && mine.Calls[0].Position == 1 && mine.Calls[1].Position == 1 && mine.Calls[1].Behind < 0.01;
 		var spent = mine.ReserveAtHalf;
+		var fought = mine.Fought > 0.12;
 		Add("Pace", pace, pace < 0
-			? mine.Fought > 0.12 ? "Fought the rider early and left some of the race back there. Let him roll along if that is what he wants, or give him a rider with good hands."
+			? fought ? "Fought the rider early and left some of the race back there. Let him roll along if that is what he wants, or give him a rider with good hands."
 				: spent < 0.45 ? easyLead ? "Set a pace that was always going to hurt." : "Chased a fast early pace and paid for it late."
 				: "Never quite got into a rhythm: too much stopping and starting."
-			: easyLead ? "Left alone in front and allowed to set a comfortable pace." : "Sat in behind the others with cover and saved energy.", 1.0, "A gentler early pace might have won it.");
+			: easyLead ? "Left alone in front and allowed to set a comfortable pace." : "Sat in behind the others with cover and saved energy.", 1.0,
+			fought ? "Had he settled early on he might have won it." : spent < 0.45 ? "A gentler early pace might have won it." : "With a smoother trip he might have won it.");
 
 		// The horse on the day.
 		var shape = Lengths(Alone(Factors.All & ~Factors.Condition) - full);
@@ -139,6 +141,9 @@ public static class Reviews
 	}
 
 	private const string TheDay = "On the day";
+
+	/// <summary>Metres from which a horse's run for home is a long one.</summary>
+	public const double LongRun = 425;
 
 	private static readonly string[] FlatDays =
 	[

@@ -12,6 +12,12 @@ public static class Condition
 	/// <summary>Below this freshness the vet will not pass a horse to race.</summary>
 	public const double FitToRun = 35;
 
+	/// <summary>
+	/// The marks on the bars: with all three there a horse runs within half a point of its best. What it loses below them
+	/// was measured with `lab condition`, and <see cref="Season.Advice.Readiness"/> says the same.
+	/// </summary>
+	public static readonly Change Ready = new(80, 80, 60);
+
 	/// <summary>Edge that is still there a week later.</summary>
 	public const double EdgeKept = 0.78;
 
@@ -94,7 +100,7 @@ public static class Condition
 			return "Dull";
 		if (horse.Fitness < 50)
 			return "Short of work";
-		if (horse.Edge >= 60 && horse.Freshness >= 70 && horse.Fitness >= 70)
+		if (horse.Edge >= Ready.Edge && horse.Freshness >= Ready.Freshness && horse.Fitness >= Ready.Fitness)
 			return "Spot on";
 		return horse.Edge >= 58 ? "Sharp" : horse.Freshness >= 80 ? "Fresh" : "Well";
 	}

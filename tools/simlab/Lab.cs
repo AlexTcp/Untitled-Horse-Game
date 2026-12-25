@@ -16,6 +16,8 @@ public static class Lab
 	{
 		["times"] = ("Solo times by ability and distance, against real benchmarks", RaceBasics.Times),
 		["weights"] = ("What a point of each attribute is worth at each distance", RaceBasics.Weights),
+		["worth"] = ("What ten points of each attribute bring in company, against what the figures count for them [--races n]", FigureLab.Worth),
+		["variant"] = ("The average figure of ordinary fields by the state of the rail [--races n]", FigureLab.Variant),
 		["chart"] = ("Run one race and print its chart [--seed n] [--distance f] [--field n]", RaceBasics.Chart),
 		["trace"] = ("One race, everyone's place every two seconds [--seed n] [--distance f] [--until s] [--every s]", RaceBasics.Trace),
 		["distance"] = ("Sprinter against stayer as the trip grows", RaceExperiments.Distance),

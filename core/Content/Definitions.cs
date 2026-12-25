@@ -312,6 +312,10 @@ public sealed class NamesDef
 	public string[] People { get; set; } = [];
 	public string[] Surnames { get; set; } = [];
 	public string[] OldSires { get; set; } = [];
+
+	/// <summary>Words that only suit a filly or a mare, and those that only suit a colt or a gelding.</summary>
+	public string[] Hers { get; set; } = [];
+	public string[] His { get; set; } = [];
 }
 
 public sealed class TermDef

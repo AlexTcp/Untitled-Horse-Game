@@ -49,5 +49,7 @@
   ],
   "oldSires": [
     "Quarterdeck", "Grand Piano", "Weathercock", "Stately Oak", "Marching Orders", "Old Copperplate", "Second Bishop", "Lamplighter's Boy", "Paper Tiger's Eye", "Cold Harbor", "Sundial", "Threepenny Bit"
-  ]
+  ],
+  "hers": [ "Queen", "Duchess", "Lady", "Miss", "Girl", "Maid", "Madame", "Mrs.", "Sister", "Aunt", "Mother", "Widow's", "Annie", "Sue", "Agnes", "Philomena", "Marigold" ],
+  "his": [ "Baron", "Squire", "Boy", "Son", "Mister", "King", "Prince", "Duke", "Sir" ]
 }

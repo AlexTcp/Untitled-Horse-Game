@@ -23,7 +23,7 @@ public sealed partial class SeasonEngine
 	/// </summary>
 	private void RunElsewhere(Horse horse)
 	{
-		if (horse.Lines.Count > 0 || horse.Before.Starts == 0 || horse.Stable == SeasonState.Mine)
+		if (horse.Lines.Count > 0 || horse.Before.Starts == 0)
 			return;
 		var rng = Stream($"elsewhere:{horse.Id}");
 		var track = Content.Tracks.Find(t => t.Away);
@@ -43,13 +43,26 @@ public sealed partial class SeasonEngine
 				if (RunAway(horse, race, course, harder, rng) is { } line)
 				{
 					horse.Lines.Add(line);
-					horse.Before.Starts--;
-					horse.Before.Seconds -= line.Finish == 2 && horse.Before.Seconds > 0 ? 1 : 0;
-					horse.Before.Thirds -= line.Finish == 3 && horse.Before.Thirds > 0 ? 1 : 0;
-					horse.Before.Earnings = Math.Max(0, horse.Before.Earnings - line.Earned);
+					TakeOut(horse.Before, line);
 					break;
 				}
 		}
+	}
+
+	/// <summary>
+	/// A race that is written out is one of the starts already counted, if there is one like it among them. Otherwise it
+	/// is one more: a horse that was placed every time cannot also have been eighth.
+	/// </summary>
+	private static void TakeOut(CareerTotals before, RaceLine line)
+	{
+		if (line.Finish == 2 && before.Seconds > 0)
+			before.Seconds--;
+		else if (line.Finish == 3 && before.Thirds > 0)
+			before.Thirds--;
+		else if (before.Starts <= before.Wins + before.Seconds + before.Thirds)
+			return;
+		before.Starts--;
+		before.Earnings = Math.Max(0, before.Earnings - line.Earned);
 	}
 
 	/// <summary>A race such a horse would have been in.</summary>
@@ -99,7 +112,7 @@ public sealed partial class SeasonEngine
 		var mine = result.Runners.First(r => r.Entrant.HorseId == horse.Id);
 		if (mine.Position == 1)
 			return null;
-		var line = LineOf(race, going, result, mine, post, PlainWeight, Content.Jockeys[riders[post % riders.Count]].Name);
+		var line = LineOf(race, going, RaceTuning.FairRail, result, mine, post, PlainWeight, Content.Jockeys[riders[post % riders.Count]].Name);
 		line.Tag = race.Tag;
 		line.StableWas = horse.Stable;
 		line.Earned = mine.Position <= Shares.Length ? (int)Math.Round(race.Purse * Shares[mine.Position - 1]) : 0;
@@ -111,12 +124,12 @@ public sealed partial class SeasonEngine
 	}
 
 	/// <summary>What the chart of a race says about one runner.</summary>
-	private RaceLine LineOf(RaceCard race, Going going, RaceResult result, RunnerResult runner, int post, int weight, string jockey) => new()
+	private RaceLine LineOf(RaceCard race, Going going, double rail, RaceResult result, RunnerResult runner, int post, int weight, string jockey) => new()
 	{
 		Week = race.Week, Track = Content.Track(race.Track).Code, Race = race.Number, Class = Conditions.Short(race), RaceName = race.Name, Stakes = race.Type == RaceType.Stakes,
 		Surface = race.Surface, Going = going, Furlongs = race.Furlongs, Field = result.Runners.Count, Post = post, Finish = runner.Position, Behind = Math.Round(runner.Behind, 2),
 		Places = [.. runner.Calls.Select(c => c.Position)], Margins = [.. runner.Calls.Select(c => Math.Round(c.Behind, 1))], Time = Math.Round(runner.Time, 2), WinningTime = Math.Round(result.FinalTime, 2),
-		Figure = (int)Math.Clamp(Math.Round(Figures.Of(runner.Time, result.Path, going)), 1, 120), Jockey = jockey, Weight = weight,
+		Figure = (int)Math.Clamp(Math.Round(Figures.Of(runner.Time, result.Path, going, rail)), 1, 120), Jockey = jockey, Weight = weight,
 		Winner = result.Runners[0].Entrant.Name, Second = result.Runners.Count > 1 ? result.Runners[1].Entrant.Name : "", Note = Reviews.Note(runner, result),
 	};
 }

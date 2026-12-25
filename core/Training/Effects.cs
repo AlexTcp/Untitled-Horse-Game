@@ -216,7 +216,7 @@ public static class Effects
 		{
 			Growth.Early => "He is a man against boys already. There may not be much more to come.",
 			Growth.Late => "He is still growing into himself. Give him time.",
-			_ => "He is coming along the way they should.",
+			_ => "He is coming along just as he should.",
 		} : null);
 		Slow(ref notes, known.Response, known.Response += amount * 0.4, horse.Response > 1.12 ? "Shows him something once and he has it." : horse.Response < 0.88 ? "Everything has to be done twice with him." : null);
 		Slow(ref notes, known.Consistency, known.Consistency += amount * 0.4, horse.Consistency > 0.68 ? "He brings the same race every time." : horse.Consistency < 0.42 ? "You never know which horse will come out of the stall." : null);

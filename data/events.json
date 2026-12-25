@@ -42,7 +42,7 @@
     "choices": [
       { "text": "Bring out the kindest one", "result": "Twenty-two carrots. One very round horse.", "effects": [ { "kind": "reputation", "amount": 2 }, { "kind": "settleAll", "amount": 0.05 } ] },
       { "text": "Let them watch the works from the rail", "result": "They count in fifths by the end of it.", "effects": [ { "kind": "reputation", "amount": 1 } ] } ] },
-  { "id": "vet_bill", "picture": "legs", "title": "The Vet's Van", "text": "The vet is on the backstretch all day and has a gap at ten.", "weight": 1,
+  { "id": "vet_bill", "picture": "stand", "title": "The Vet's Van", "text": "The vet is on the backstretch all day and has a gap at ten.", "weight": 1,
     "choices": [
       { "text": "Have the whole barn looked over", "cost": 2200, "result": "One warm spot found early. Everyone else is clean.", "effects": [ { "kind": "soundAll" } ] },
       { "text": "They all look fine", "result": "They do all look fine." } ] },

@@ -40,6 +40,8 @@ public static class PlaythroughTests
 			}
 			Check.That(engine.S.Ending != Ending.None, "with an ending");
 			Check.That(engine.S.MyHorses.All(h => engine.Epilogue(h).Length > 20), "and a word about every horse");
+			var odd = engine.S.Horses.Find(h => h.Name.Split(' ').Any((h.Sex == Sex.Female ? Shared.Content.Names.His : Shared.Content.Names.Hers).Contains));
+			Check.Equal(null, odd?.Name, $"{name} {seed}: names suit the horses ({odd?.SexName})");
 		}
 	}
 
@@ -56,6 +58,7 @@ public static class PlaythroughTests
 		{
 			Check.That(horse.Stable >= 0 && horse.Stable < s.Stables.Count, where + ": every horse lives somewhere");
 			Check.That(horse.Fitness is >= 0 and <= 100 && horse.Freshness is >= 0 and <= 100 && horse.Edge is >= 0 and <= 100, where + $": {horse.Name}'s condition is in its scale");
+			Check.That(horse.Before.Starts >= horse.Before.Wins + horse.Before.Seconds + horse.Before.Thirds, where + $": the record of {horse.Name} adds up ({horse.Before})");
 			for (var i = 0; i < 5; i++)
 				Check.That(horse.Now[i] <= horse.Ceiling[i] + 1e-9 && horse.Now[i] >= 0, where + $": {horse.Name} is not past its ceiling");
 		}

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace HorseGame.Core.Racing;
@@ -111,9 +112,11 @@ public sealed class RunnerProfile
 		Early = early,
 	};
 
-	public static double GateDelayOf(double gate) => 0.30 - 0.0023 * gate;
+	/// <summary>Seconds from the bell to the first jump. From a green one to a cork it is a fifth of a second: about a length and a half.</summary>
+	public static double GateDelayOf(double gate) => 0.162 - 0.0046 * (gate - 60);
 
-	public static double PoorStartOf(double gate) => gate >= 90 ? 0.01 : 0.01 + (90 - gate) * 0.0017;
+	/// <summary>Chance of a bad start: a stumble, a look at the crowd, a wall of horses closing in front.</summary>
+	public static double PoorStartOf(double gate) => Math.Max(0.01, 0.061 - 0.0022 * (gate - 60));
 
 	public RunnerProfile Copy() => (RunnerProfile)MemberwiseClone();
 }

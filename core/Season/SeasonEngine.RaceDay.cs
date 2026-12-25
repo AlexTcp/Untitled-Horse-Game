@@ -46,6 +46,7 @@ public sealed partial class SeasonEngine
 	/// <summary>
 	/// The season as it should be saved now. In the middle of race day that is the morning, the orders given since and the
 	/// races already run: small, and it brings back the recordings and reviews too, because a race run again is the same race.
+	/// The orders of a horse that was claimed today count as well: it ran under them.
 	/// </summary>
 	public SeasonState Document()
 	{
@@ -54,7 +55,7 @@ public sealed partial class SeasonEngine
 		var morning = Saves.Read(_morning);
 		morning.Ran = [.. _ran];
 		foreach (var race in S.ThisWeek)
-			foreach (var entry in race.Entries.Where(e => Mine(e.Horse) != null))
+			foreach (var entry in race.Entries)
 				if (morning.Race(race.Id).Entries.Find(e => e.Horse == entry.Horse) is { } then)
 					then.Tactics = entry.Tactics;
 		return morning;
@@ -203,7 +204,7 @@ public sealed partial class SeasonEngine
 			var entry = race.Entries.Find(e => e.Horse == horse.Id);
 			if (horse.Stable == SeasonState.Mine && race.Week >= 1)
 				outcome.Reviews.Add(Reviews.Of(Content, horse, race, going, setup.RailDepth, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, days[entry.Post - 1], Occasion(race), result, runner));
-			var line = LineOf(race, going, result, runner, entry.Post, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, Content.Jockeys[entry.Jockey].Name);
+			var line = LineOf(race, going, setup.RailDepth, result, runner, entry.Post, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, Content.Jockeys[entry.Jockey].Name);
 			line.CountsOpen = race.Type is RaceType.Allowance1 or RaceType.Allowance2 or RaceType.Stakes || race.Type == RaceType.OptionalClaiming && !entry.ForTag;
 			line.Tag = race.ForSale || entry.ForTag ? race.Tag : 0;
 			line.Blinkers = horse.Blinkers;

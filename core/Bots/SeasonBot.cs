@@ -13,7 +13,7 @@ namespace HorseGame.Core.Bots;
 using Figures = HorseGame.Core.Season.Figures;
 
 /// <summary>How a bot runs its barn. Each plan stands for a way a person might play.</summary>
-public sealed class BotPlan
+public sealed record BotPlan
 {
 	public string Name = "careful";
 	public string Barn = "homebred";
@@ -296,12 +296,18 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		var worth = Shape(after) - Shape(before) - after.Risk * 12;
 		var ahead = Math.Max(0, SeasonState.LastWeek - S.Week) / Math.Max(2.0, plan.Rhythm);
 		var trip = Figures.BestTrip(Advice.Now(horse));
-		var share = Figures.SpeedShare(trip);
+		double Point(Attr attr)
+		{
+			var now = Advice.Now(horse);
+			var rating = Figures.Rating(now, trip);
+			now[(int)attr]++;
+			return (Figures.Rating(now, trip) - rating) * Development.Quick(attr);
+		}
 		foreach (var e in def.Effects)
 			worth += e.Kind switch
 			{
 				"train" => e.Attrs.Sum(a => Math.Clamp((horse.Known.Ceiling[(int)a].Mean - horse.Known.Now[(int)a].Mean) / 14, 0, 1) * 1.25
-					* (a switch { Attr.Speed => share, Attr.Stamina => 1 - share, Attr.Sense => 0.09, _ => 0.06 })) * e.Amount * ahead * 0.7,
+					* Point(a)) * e.Amount * ahead * 0.7,
 				"look" => e.Attrs.Sum(a => Math.Max(0, horse.Known.Now[(int)a].Sigma - 3)) * 0.04,
 				"lookCeiling" => 0.04 * horse.Known.Ceiling.Sum(x => Math.Max(0, x.Sigma - 4)),
 				"surface" or "lookSurfaces" => 0.25 * Like(e.What == "" ? "Turf" : e.What),

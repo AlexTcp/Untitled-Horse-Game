@@ -364,7 +364,8 @@ public sealed partial class SeasonEngine
 	{
 		var horses = S.MyHorses.Count();
 		Pay("Feed, stalls and grooms", -Upkeep * horses);
-		var wages = S.Staff.Sum(m => Content.StaffMember(m.Def).Wage);
+		// Whoever starts today had this week's wages when they were hired.
+		var wages = S.Staff.Where(m => m.Since != S.Week).Sum(m => Content.StaffMember(m.Def).Wage);
 		if (wages > 0)
 			Pay("Wages", -wages);
 	}

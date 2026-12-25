@@ -100,6 +100,13 @@ public static class Advice
 		return (good[0], good[^1]);
 	}
 
+	/// <summary>"six furlongs to a mile" in short, or that it is all the same to the horse.</summary>
+	public static string TripWords(Horse horse)
+	{
+		var (low, high) = Trips(horse);
+		return high - low >= 5 ? "any distance" : low == high ? Units.ShortDistance(low) : $"{Units.ShortDistance(low)} to {Units.ShortDistance(high)}";
+	}
+
 	/// <summary>What the crew would mention about sending this horse to this race. The worrying things first.</summary>
 	/// <param name="day">Condition on race day. Nothing for a race further off: much can change until then.</param>
 	public static List<string> Remarks(Horse horse, RaceCard race, Outlook? day, GameContent content)
@@ -111,9 +118,9 @@ public static class Advice
 		else if (day is { Fitness: < 58 })
 			list.Add("He is short of work for a race.");
 		var longest = horse.Lines.Count == 0 ? 0 : horse.Lines.Max(l => l.Furlongs);
-		if (horse.Lines.Count == 0)
+		if (horse.Career().Starts == 0)
 			list.Add("It would be his first race.");
-		else if (race.Furlongs > longest + 0.9)
+		else if (longest > 0 && race.Furlongs > longest + 0.9)
 			list.Add($"He has never gone further than {Units.DistanceName(longest).ToLowerInvariant()}.");
 		var (low, high) = Trips(horse);
 		if (race.Furlongs < low - 0.4)
@@ -140,7 +147,7 @@ public static class Advice
 		if (now[(int)Attr.Foot].Sigma > 6.5)
 			return null;
 		var run = Physiology.RunLength(Physiology.Sharpness(now[(int)Attr.Foot].Mean, now[(int)Attr.Speed].Mean, now[(int)Attr.Stamina].Mean));
-		return horse.Quirks.Contains("hangs") && horse.Known.KnowsQuirk("hangs") ? run * Preparation.StopsEarly : run;
+		return horse.Quirks.Contains("hangs") && horse.Known.KnowsQuirk("hangs") ? run * (1 - (1 - Preparation.StopsEarly) * (1 - horse.Taught.GetValueOrDefault("hangs"))) : run;
 	}
 
 	/// <summary>
@@ -151,7 +158,10 @@ public static class Advice
 	public static List<string> ForTheRider(Horse horse, RaceCard race, double rail, int fronts)
 	{
 		var list = new List<string>();
-		bool Knows(string quirk) => horse.Quirks.Contains(quirk) && horse.Known.KnowsQuirk(quirk);
+		// A habit that is mostly schooled away is nothing to ride around.
+		bool Knows(string quirk) => horse.Quirks.Contains(quirk) && horse.Known.KnowsQuirk(quirk) && horse.Taught.GetValueOrDefault(quirk) < 0.5;
+		// There is one order for the path, so only one is asked for.
+		var clear = Knows("claustrophobic") || Knows("kickback") && race.Surface == Surface.Dirt;
 		var deep = race.Surface != Surface.Synthetic && rail >= RaceTuning.DeepRail;
 		if (Knows("needs_lead"))
 			list.Add(fronts == 0 ? "He sulks unless he is in front, and nobody else wants the lead: send him there." : "He sulks unless he is in front, and he will have company up there.");
@@ -159,7 +169,7 @@ public static class Advice
 			list.Add("He hates dirt in his face: keep him clear.");
 		if (Knows("claustrophobic"))
 			list.Add("He backs out of tight spots: keep him clear of the others.");
-		if (Knows("inside_shy") && !deep)
+		if (Knows("inside_shy") && !deep && !clear)
 			list.Add("He drifts off the rail by himself: tell the rider to save ground.");
 		if (Knows("hangs") && Tactics.MoveFor(Run(horse) ?? 0) == MoveCall.Wait)
 			list.Add("He stops once he is in front: wait for the stretch.");
@@ -172,7 +182,7 @@ public static class Advice
 			}
 		if (deep)
 			list.Add("The rail is deep this week: this is no day to save ground.");
-		else if (race.Surface != Surface.Synthetic && rail <= RaceTuning.QuickRail && !Knows("claustrophobic") && !(Knows("kickback") && race.Surface == Surface.Dirt))
+		else if (race.Surface != Surface.Synthetic && rail <= RaceTuning.QuickRail && !clear)
 			list.Add("The rail is quick this week: saving ground pays.");
 		return [.. list.Select(text => Training.Effects.Speak(horse, text))];
 	}
@@ -182,7 +192,7 @@ public static class Advice
 	{
 		null => null,
 		> 560 => "One long, even run of about three furlongs. He has to be asked early.",
-		> 425 => "One run of about two and a half furlongs. He takes a while to get going.",
+		> Reviews.LongRun => "One run of about two and a half furlongs. He takes a while to get going.",
 		< 255 => "One short, sharp run of about a furlong. It has to wait for the stretch.",
 		_ => "One run of a furlong and a half or two, like most horses.",
 	};

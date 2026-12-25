@@ -110,11 +110,23 @@ public static class SeasonLab
 		var level = options.Whole("class", 1);
 		var only = options.Text("plan");
 		var barn = options.Text("barn");
+		// What if: the same plan with another habit, or the same barn with another start.
+		BotPlan If(BotPlan plan) => plan with
+		{
+			Rhythm = options.Whole("rhythm", plan.Rhythm), Horses = options.Whole("horses", plan.Horses), Reserve = options.Whole("reserve", plan.Reserve),
+			Buys = options.Number("buys", plan.Buys), Claims = options.Number("claims", plan.Claims), Fresh = options.Number("fresh", plan.Fresh),
+		};
+		foreach (var def in Content.Barns)
+		{
+			def.Money = options.Whole("money", def.Money);
+			def.Stalls = options.Whole("stalls", def.Stalls);
+			def.Horses.ForEach(h => h.Level += options.Number("better", 0));
+		}
 		Console.WriteLine($"{seasons} seasons each at class {level}{(barn != null ? $", all from the {barn} barn" : "")}");
 		Console.WriteLine($"{"plan",-10}{"success",9}{"fall",6}{"cup",6}{"earlier",8}{"lost wk8",10}{"wk16",6}{"broke",7} | {"points",7}{"rank",6}{"best rival",11}{"spring",8}{"summer",7}{"wins",6}{"best",6} | {"starts",7}{"win%",6}{"money%",8}{"stakes",8}{"earned",10}{"money",10}{"horses",8}{"vet",5}");
 		foreach (var plan in BotPlan.All.Where(p => only == null || only.Split(',').Contains(p.Name)))
 		{
-			var all = Lab.Many(seasons, seed => Play(plan, seed, level, barn));
+			var all = Lab.Many(seasons, seed => Play(If(plan), seed, level, barn));
 			double Of(Func<Season, bool> test) => all.Count(test) / (double)all.Length;
 			var starts = all.Sum(x => x.Me.Starts);
 			Console.WriteLine($"{plan.Name,-10}{Of(x => x.Ending >= Ending.LeadingTrainer),9:0%}{Of(x => x.Ending is Ending.LeadingTrainer or Ending.GrandSeason),6:0%}{Of(x => x.Ending is Ending.CupWinner or Ending.GrandSeason),6:0%}{all.Average(x => x.Titles),8:0.00}{Of(x => x.Ending == Ending.NoStalls && x.Week == 8),10:0%}{Of(x => x.Ending == Ending.NoStalls && x.Week == 16),6:0%}{Of(x => x.Ending == Ending.Broke),7:0%} | "
