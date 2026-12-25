@@ -142,7 +142,7 @@ class Limb:
         f = a - (a * t).sum(1, keepdims=True) * t
         f /= np.linalg.norm(f, axis=1, keepdims=True)
         s = np.cross(t, f)
-        s *= np.where(s[:, :1] < 0, -1., 1.)          # `out` is always away from the midline
+        s *= -1. if s[:, 0].sum() < 0 else 1.         # `out` is away from the midline
         self.t, self.f, self.s, self.cap = t, f, s, cap
         reach = self.r.max(1, keepdims=True)
         self.lo, self.hi = (self.p - reach).min(0), (self.p + reach).max(0)
