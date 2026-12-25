@@ -23,6 +23,9 @@ public sealed class Director
 	/// <summary>Seconds before the start from which there is something to see.</summary>
 	private const double Before = 10;
 
+	/// <summary>Where the player's own camera rides, in metres from the horse.</summary>
+	private const double Behind = 8.4, Outside = 3.0;
+
 	private readonly record struct Shot(double From, Func<double, View> Look);
 
 	private readonly RacePath _path;
@@ -31,16 +34,17 @@ public sealed class Director
 	private readonly int _mine;
 	private readonly List<Shot> _shots = [];
 
-	// Every tenth of a second from Before: the middle of the action, how many metres of it to show, how far out it runs and
-	// how far out the widest horse is.
-	private readonly double[] _middle, _span, _out, _widest, _leader, _follow, _followOut;
+	// Every tenth of a second from Before: the middle of the action, how many metres of it to show, how far out it runs, how
+	// far out the widest horse is, and for the player's own camera whether others run under it or before it (0 to 1).
+	private readonly double[] _middle, _span, _out, _widest, _leader, _follow, _followOut, _inTheWay;
 
 	/// <param name="mine">The runner the player's own camera follows.</param>
 	public Director(RaceShow show, RaceField field, int mine)
 	{
 		(_path, _field, _width, _mine) = (show.Recording.Path, field, (float)show.Recording.Path.Course.Width, mine);
 		var count = (int)((field.End + Before) / Step) + 1;
-		(_middle, _span, _out, _widest, _leader, _follow, _followOut) = (new double[count], new double[count], new double[count], new double[count], new double[count], new double[count], new double[count]);
+		(_middle, _span, _out, _widest) = (new double[count], new double[count], new double[count], new double[count]);
+		(_leader, _follow, _followOut, _inTheWay) = (new double[count], new double[count], new double[count], new double[count]);
 		Study();
 		Plan(show);
 	}
@@ -67,18 +71,26 @@ public sealed class Director
 	{
 		var runners = _field.Now.Length;
 		var along = new double[runners];
+		var stances = new Stance[runners];
 		for (var i = 0; i < _middle.Length; i++)
 		{
 			var time = i * Step - Before;
 			double across = 0;
 			for (var r = 0; r < runners; r++)
 			{
-				var stance = _field.At(time, r);
+				var stance = stances[r] = _field.At(time, r);
 				along[r] = stance.Along;
 				across += stance.Across / runners;
 				_widest[i] = Math.Max(_widest[i], stance.Across);
-				if (r == _mine)
-					(_follow[i], _followOut[i]) = (stance.Along, stance.Across);
+			}
+			(_follow[i], _followOut[i]) = (stances[_mine].Along, stances[_mine].Across);
+			foreach (var other in stances)
+			{
+				// From the heels of the player's horse to somewhat behind the camera, along the line of sight.
+				var gap = _follow[i] - other.Along;
+				var aside = other.Across - _followOut[i] - Outside * Math.Clamp(gap / Behind, 0, 1);
+				var near = Mathf.SmoothStep(1.0, 2.6, gap) * (1 - Mathf.SmoothStep(Behind + 3, Behind + 7, gap));
+				_inTheWay[i] = Math.Max(_inTheWay[i], near * (1 - Mathf.SmoothStep(1.4, 3.4, Math.Abs(aside))));
 			}
 			var own = along[_mine];
 			Array.Sort(along);
@@ -99,6 +111,7 @@ public sealed class Director
 		Smooth(_leader, 6);
 		Smooth(_follow, 4);
 		Smooth(_followOut, 9);
+		Smooth(_inTheWay, 12);
 	}
 
 	/// <summary>Twice the mean over some frames to either side.</summary>
@@ -255,11 +268,12 @@ public sealed class Director
 		return new View(eye, Place(s, At(_out, time) * 0.5 + 2, 2.7), 25);
 	}
 
+	/// <summary>Behind the player's horse and a little outside. While others run there it rises, to look over them.</summary>
 	private View MyHorse(double time)
 	{
-		var (s, d) = (At(_follow, time), At(_followOut, time));
+		var (s, d, over) = (At(_follow, time), At(_followOut, time), At(_inTheWay, time));
 		// Behind them stands the gate until they are well away from it.
-		return s < 0 ? Gate(time) : new View(Place(s - 8.4, d + 3.0, 3.1), Place(s + 7, d - 0.4, 1.5), 52);
+		return s < 0 ? Gate(time) : new View(Place(s - Behind, d + Outside, 3.1 + 2.4 * over), Place(s + 7 - 3.5 * over, d - 0.4, 1.5), 52);
 	}
 
 	private View Overhead(double time)
