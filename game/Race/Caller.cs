@@ -366,6 +366,7 @@ public sealed class Caller
 						: gap < was - 0.25 ? Pick($"{second} is closing on {first}!", $"{second} is coming, {By(gap)} to make up!", $"Here comes {second}, after {first}!")
 						: gap > was + 0.25 && gap > 4 ? Pick($"{first} is running away from them, {By(gap)} clear!", $"{first} opens up by {By(gap)}!")
 						: gap > was + 0.25 && gap > 1.5 ? Pick($"{first} is drawing away!", $"{first} opens up by {By(gap)}!")
+						: gap > 2.5 ? Pick($"{first} by {By(gap)}, {second} is second!", $"Still {By(gap)} for {first}, and {second} is next!")
 						: Pick($"{first} is holding on, {By(gap)} in front of {second}!", $"{second} is trying, but {first} keeps finding more!", $"{first} by {By(gap)}, {second} is second!");
 				});
 		}

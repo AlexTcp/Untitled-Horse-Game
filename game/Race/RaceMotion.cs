@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HorseGame.Core;
 using HorseGame.Core.Racing;
 using HorseGame.Figures;
@@ -237,7 +238,10 @@ public sealed class RaceMotion
 		{
 			var frames = _recording.Frames;
 			var last = frames.Count - 1;
-			var speed = (double)frames[last][_index].V;
+			// After the recording they slow down together, and each soon goes at the pace of the others: nobody runs up on
+			// the horse in front.
+			var pack = frames[last].Average(r => (double)r.V);
+			var own = frames[last][_index].V - pack;
 			for (var i = 0; i < Beats.Length; i++)
 			{
 				var frame = frames[Math.Min(i, last)][_index];
@@ -258,8 +262,8 @@ public sealed class RaceMotion
 					reach += 0.09;
 				beat.Reach = (float)reach;
 				if (i > last)
-					speed = Math.Max(WalkingPace, speed - PullUp * Step);
-				beat.Speed = i > last ? (float)speed : frame.V;
+					(pack, own) = (Math.Max(WalkingPace, pack - PullUp * Step), own * 0.92);
+				beat.Speed = i > last ? (float)(pack + own) : frame.V;
 			}
 			Smooth(4, (ref Beat b) => ref b.Drive);
 			Smooth(7, (ref Beat b) => ref b.Ease);
