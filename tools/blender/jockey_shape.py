@@ -1,7 +1,7 @@
 """The jockey's form, in his racing crouch, as clay by material. Numpy only.
 
 His origin is the horse's `Saddle` bone: `P(f, z, x)` here is metres in front of the seat, above it and to the left. He is 1.60 m tall
-standing and slight: thigh 0.41 m, shin 0.38, upper arm 0.275, forearm 0.24.
+standing and slight: thigh 0.39 m, shin 0.37, upper arm 0.275, forearm 0.24.
 """
 import numpy as np
 from sdf import Clay, Egg, Limb, smooth, unit
@@ -23,13 +23,13 @@ def elbow_at(shoulder, wrist, upper, fore, way):
     return shoulder + u * a + unit(e) * h
 
 
-UPPER, FORE_ARM, THIGH, SHIN = .275, .240, .410, .380
-HOLD = P(.655, .098, .070)                       # where the rein lies in the hand on the mean of the gallop
-J = {'hips': P(-.100, .262), 'spine': P(-.030, .283), 'chest': P(.150, .318), 'neck': P(.352, .368), 'head': P(.408, .430), 'crown': P(.455, .620),
-     'shoulder': P(.318, .338, .150), 'wrist': P(.588, .142, .088), 'knuckle': P(.650, .110, .074),
-     'hip': P(-.088, .238, .082), 'ankle': P(.008, -.238, .243), 'ball': P(.112, -.292, .250)}
+UPPER, FORE_ARM, THIGH, SHIN = .275, .240, .390, .370
+HOLD = P(.550, .036, .082)                       # where the rein lies in the hand on the mean of the gallop
+J = {'hips': P(-.100, .262), 'spine': P(-.030, .283), 'chest': P(.150, .318), 'neck': P(.352, .368), 'head': P(.433, .387), 'crown': P(.475, .562),
+     'shoulder': P(.318, .338, .150), 'wrist': P(.483, .080, .100), 'knuckle': P(.545, .048, .086),
+     'hip': P(-.088, .238, .082), 'ankle': P(.095, -.280, .240), 'ball': P(.198, -.322, .250)}
 J['elbow'] = elbow_at(J['shoulder'], J['wrist'], UPPER, FORE_ARM, P(-.45, -.75, .55))
-J['knee'] = elbow_at(J['hip'], J['ankle'], THIGH, SHIN, P(1., .25, -.20))
+J['knee'] = elbow_at(J['hip'], J['ankle'], THIGH, SHIN, P(1., .25, -.10))
 UP = np.array([0., -.17, 1.])                    # out of his back
 
 
@@ -109,7 +109,7 @@ def glove():
 FACE = unit(P(1., -.05))
 CROWN = unit(np.cross(np.array([1., 0, 0]), FACE))
 CROWN = CROWN if CROWN[2] > 0 else -CROWN
-SKULL = P(.458, .505)
+SKULL = P(.478, .447)
 
 
 def F(a, b, x=0.):
@@ -128,14 +128,13 @@ def face():
     c.add(Egg(F(.096, -.038, .011), (.010, .008, .008), (FACE, side, CROWN)), .008)
     c.add(Egg(F(.062, -.018, .036), (.024, .020, .018), (FACE, side, CROWN)), .025)                # cheek bone
     c.add(Egg(F(.080, .018, .026), (.012, .024, .010), (FACE, side, CROWN)), .018)                 # brow
-    c.add(Egg(F(.083, -.0535, 0), (.0150, .0235, .0085), (FACE, side, CROWN)), .012)               # lips
-    c.add(Egg(F(.080, -.0680, 0), (.0150, .0205, .0090), (FACE, side, CROWN)), .012)
-    c.swell([F(.100, -.0605, 0), F(.092, -.0610, .013), F(.079, -.0620, .026)], .0080, -.0030)     # between them
-    c.swell([F(.095, -.0800, 0), F(.088, -.0800, .012)], .0120, -.0030)                            # over the chin
+    c.add(Limb([F(.0835, -.0545), F(.0812, -.0550, .0140), F(.0745, -.0575, .0270)], [.0070, .0066, .0040], ahead=FACE), .010)      # lips, round the face
+    c.add(Limb([F(.0820, -.0685), F(.0798, -.0680, .0130), F(.0740, -.0655, .0245)], [.0072, .0066, .0040], ahead=FACE), .010)
+    c.swell([F(.0930, -.0613), F(.0890, -.0616, .0150), F(.0790, -.0622, .0290)], .0075, -.0026)   # between them
+    c.swell([F(.0930, -.0815), F(.0880, -.0810, .0140)], .0130, -.0020)                            # over the chin
     c.add(Egg(F(-.012, -.016, .074), (.019, .008, .029), (unit(FACE + CROWN * .2), side, unit(CROWN - FACE * .2))), .008)     # ear
     c.swell(F(-.008, -.012, .082), .013, -.004)
-    c.add(Limb([P(.330, .360), J['neck'] + P(.012, .020), F(-.030, -.060), F(-.015, -.020)], [(.054, .050), (.048, .050), (.046, .052), (.050, .055)], ahead=P(1, 0)), .025)       # neck
-    c.swell([F(-.045, -.060, .035), F(-.02, -.085, .030), P(.385, .395, .012)], .016, .003)        # its cord
+    c.add(Limb([P(.325, .358), J['neck'] + P(.024, .010), F(-.040, -.050), F(-.012, -.010)], [(.054, .052), (.049, .052), (.047, .052), (.052, .056)], ahead=P(.3, -1.)), .025)       # neck
     return c
 
 
