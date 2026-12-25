@@ -134,7 +134,7 @@ def reach(names, start, target, way):
     return frame(mid - start, n1) @ frame(b - a, n0).T, frame(target - mid, n1) @ frame(c - b, n0).T, mid, far / (one + two)
 
 
-ELBOW, KNEE = P(-.45, -.75, .55), P(1., .25, -.10)
+ELBOW, KNEE = P(-.45, -.75, .55), P(1., .25, -.04)
 ACROSS = {'.L': np.ones(3), '.R': FLIP}
 reached = [0.]                                   # how straight the arms of the last pose are (1: all they have)
 
@@ -142,7 +142,7 @@ reached = [0.]                                   # how straight the arms of the 
 def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=None, heel=0., elbow=ELBOW, knee=KNEE, turn=0., roll=0.):
     """A pose. `hips`: where the hip bone lies (forward, up), against the crouch; `lean`: its pitch, and `back` what spine and chest add, in degrees
     above the crouch; `look`: the face's pitch (0 level); `neck`: what the neck adds to its share of chest and face; `hands`: where each hand holds
-    the rein; `tilt`: the hands' pitch above the crouch's; `heel`: how far the foot rocks about the iron."""
+    the rein; `tilt`: the hands' pitch above the crouch's; `heel`: how far the foot rocks about the iron, below 0 heel down."""
     out = {'Root': (np.eye(3), HEAD['Root'])}
     r = ry(roll) @ rx(lean)
     h = HEAD['Hips'] + P(*hips)
@@ -166,7 +166,7 @@ def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=N
         out['Hand' + side] = (t, mid + two @ (HEAD['Hand' + side] - HEAD['Forearm' + side]))
         t = rx(-heel)
         ball = J['ball'] * s
-        ankle = ball + t @ (HEAD['Foot' + side] - ball)
+        ankle = ball + t @ (HEAD['Foot' + side] - ball) + [.006 * s[0], 0, 0]      # a little out on the tread, clear of the flap
         start = h + r @ (HEAD['Thigh' + side] - HEAD['Hips'])
         one, two, mid, _ = reach(['Thigh' + side, 'Shin' + side, 'Foot' + side], start, ankle, knee * s)
         out['Thigh' + side], out['Shin' + side], out['Foot' + side] = (one, start), (two, mid), (t, ankle)
@@ -258,7 +258,7 @@ def ride_loop(t):
     hands, tilt = grips(u, t)
     over = wave(t, .50)                          # the horse's weight on its forelegs: he goes a little forward and down over it
     return ride(d + [.012 * over - .024, -.008 * over - .033], a - 5.2 - 1.5 * over, (-.5, -.5 + .5 * over), look=-u.saddle(t)[0] * .8 - 1.5, neck=-9.,
-                hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 1)
+                hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 11.)
 
 
 def drive_loop(t):
@@ -268,7 +268,7 @@ def drive_loop(t):
     push = wave(t, .47, 1.25)
     hands, tilt = grips(u, t, push=-.030 + .200 * push)
     return ride(d + [-.030 + .046 * push, -.040 - .014 * push], a - 7.5 - 3.5 * push, (-1.5 - 1. * push, -2. - 1.5 * push), look=-u.saddle(t)[0] * .8 + 1. - 3. * push, nod=.6, neck=-5.,
-                hands=hands, tilt=tilt, heel=5. * push - 2.)
+                hands=hands, tilt=tilt, heel=4. * push - 11.)
 
 
 def sit_loop(t):
@@ -279,7 +279,7 @@ def sit_loop(t):
     glance = smooth(np.array((t - 1.1) / .35)) * (1 - smooth(np.array((t - 2.0) / .4)))
     hands, tilt = grips(u, t)
     return ride([.040 + .003 * np.sin(turn), -.0935 + .0015 * breath], 37. + .5 * np.sin(turn), (6 + .8 * breath, 5 + .9 * breath), look=-2. - 2. * glance, nod=.2, turn=9. * float(glance),
-                hands=hands, tilt=tilt, heel=0.)
+                hands=hands, tilt=tilt, heel=-7.)
 
 
 def easy_loop(t):
@@ -291,7 +291,7 @@ def easy_loop(t):
 
     def at(lean):
         reached[0] = 0
-        return ride(d + [.030 + .008 * rise, .100 + .012 * rise], lean, (2., 1.), look=1. - u.saddle(t)[0] * .7, nod=.25, hands=hands, tilt=tilt, heel=-3. - 2. * rise)
+        return ride(d + [.030 + .008 * rise, .100 + .012 * rise], lean, (2., 1.), look=1. - u.saddle(t)[0] * .7, nod=.25, hands=hands, tilt=tilt, heel=-9. - 3. * rise)
     # His trunk swings with the reins at the length of his arms.
     lo, hi = -10., 45.
     for _ in range(24):

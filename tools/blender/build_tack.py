@@ -2,6 +2,9 @@
 
 Racing tack on the horse's own skeleton (same bones, same rest pose), so the game can lay its meshes over the horse and move them with the same
 pose. The leather that touches the horse follows the skin under it; seat and irons keep to the `Saddle` bone, where the jockey is.
+
+The number goes on `Cloth`: `UV0` runs 0 to 1 over a panel of 0.50 by 0.42 m on each side and reads the right way round on both, so one picture
+serves. In the middle of that square, u 0.27 to 0.73 and v 0.25 to 0.95, neither the flap nor the rider's leg covers it at any time in the stride.
 """
 import os
 import sys
