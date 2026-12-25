@@ -173,7 +173,7 @@ public partial class SoundCheck : Node
 		{
 			await Frame();
 			time += GetProcessDeltaTime();
-			var own = Playing("Ambience").ToDictionary(File, p => p.VolumeLinear / (File(p) == "track" ? Mathf.DbToLinear(3) : 1));
+			var own = Playing("Ambience").ToDictionary(File, p => p.VolumeLinear / (File(p) == "track" ? Mathf.DbToLinear(2) : 1));
 			var power = Math.Sqrt(own.Values.Sum(v => v * v));
 			(low, high) = (Math.Min(low, power), Math.Max(high, power));
 			jump = Math.Max(jump, Math.Abs(own.GetValueOrDefault("barn") - before));

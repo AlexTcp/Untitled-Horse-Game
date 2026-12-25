@@ -15,7 +15,7 @@ public partial class Sound : Node
 	private const string MusicBus = "Music", AmbienceBus = "Ambience", EffectsBus = "Effects", HoovesBus = "Hooves";
 
 	// Levels in dB with the slider at the top. They suit sliders that start out near 0.8, 0.9, 0.6 and 0.7.
-	private const float EffectsLevel = 3, MusicLevel = 8, AmbienceLevel = 5;
+	private const float EffectsLevel = 0, MusicLevel = 9, AmbienceLevel = 6;
 
 	/// <summary>
 	/// How a sound is used: its level in dB on top of that of its bus, when to let go of it early (in seconds), and whether
@@ -26,20 +26,20 @@ public partial class Sound : Node
 	private static readonly Dictionary<string, Way> Ways = new()
 	{
 		// Under the player's hand all the time, so kept small.
-		["click"] = new(-3), ["page"] = new(-4), ["draw"] = new(-4), ["play"] = new(-2), ["cant"] = new(-1), ["stamp"] = new(-2),
-		["coins"] = new(-2), ["spend"] = new(-2), ["nail"] = new(-1), ["bell_small"] = new(-3), ["gold"] = new(-1), ["good"] = new(-2),
-		["bad"] = new(-1),
+		["click"] = new(-3), ["page"] = new(-3), ["draw"] = new(-4), ["play"] = new(-2), ["cant"] = new(-1), ["stamp"] = new(-2),
+		["coins"] = new(-2), ["spend"] = new(-2), ["nail"] = new(-2), ["bell_small"] = new(-2), ["gold"] = new(-1), ["good"] = new(-2),
+		["bad"] = new(-2),
 		// Horses in the barn and on the training track. The munching is a loop; a few bites answer a card.
-		["snort"] = new(-4), ["munch"] = new(-4, End: 2.6f, Alone: true), ["hoof_step"] = new(-4), ["canter"] = new(-1, Alone: true),
+		["snort"] = new(-5), ["munch"] = new(-9, End: 2.6f, Alone: true), ["hoof_step"] = new(-4), ["canter"] = new(-3, Alone: true),
 		// The races.
-		["call_to_post"] = new(-2, Alone: true), ["gate_bell"] = new(1, Alone: true), ["crowd_cheer"] = new(3, Alone: true),
-		["shutter"] = new(-1), ["hoof_dirt"] = new(-3), ["hoof_turf"] = new(-3),
+		["call_to_post"] = new(1, Alone: true), ["gate_bell"] = new(2, Alone: true), ["crowd_cheer"] = new(2, Alone: true),
+		["shutter"] = new(1), ["hoof_dirt"] = new(-2), ["hoof_turf"] = new(-2),
 	};
 
 	/// <summary>The same for loops: dB on top of the level of the bus.</summary>
 	private static readonly Dictionary<string, float> LoopLevels = new()
 	{
-		["track"] = 3, ["rain"] = 2, ["hooves_dirt"] = 3, ["hooves_turf"] = 3, ["hooves_wet"] = 3, ["crowd_roar"] = 3,
+		["track"] = 2, ["rain"] = 1, ["hooves_dirt"] = 3, ["hooves_turf"] = 3, ["hooves_wet"] = 3, ["crowd_roar"] = 0,
 	};
 
 	/// <summary>
