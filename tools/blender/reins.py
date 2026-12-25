@@ -11,7 +11,7 @@ import horse_gaits
 import horse_rig as R
 from horse_shape import H
 
-GRIP = {'.L': np.array([.070, -.655, .098]), '.R': np.array([-.070, -.655, .098])}          # left, back, up (the model's axes)
+GRIP = {'.L': np.array([.082, -.550, .036]), '.R': np.array([-.082, -.550, .036])}          # left, back, up (the model's axes)
 BIT = {'.L': H(.488, -.112, .055), '.R': H(.488, -.112, -.055)}                             # the bit's rings, on the standing horse
 
 

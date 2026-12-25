@@ -40,7 +40,7 @@ def past(p, place, way, width):
 
 
 UPWARD = P(.94, .30)
-NECK = P(.75, .66)
+NECK = P(.90, .43)
 
 
 def trunk(p):
@@ -50,7 +50,7 @@ def trunk(p):
 
 def throat(p, w):
     """Lets the skin at the collar go over from chest to neck to head."""
-    k, h = past(p, P(.372, .394), NECK, .036), past(p, J['head'] + P(.004, .012), P(.25, 1.), .034)
+    k, h = past(p, P(.383, .381), NECK, .036), past(p, J['head'] + P(.004, .008), P(.72, .70), .034)
     h = np.maximum(h, smooth(((p - K.SKULL) @ K.FACE + .012) / .032))              # the jaw goes with the head
     out = {n: x * (1 - k) for n, x in w.items()}
     out['Neck'], out['Head'] = k * (1 - h), k * h
@@ -134,7 +134,7 @@ def reach(names, start, target, way):
     return frame(mid - start, n1) @ frame(b - a, n0).T, frame(target - mid, n1) @ frame(c - b, n0).T, mid, far / (one + two)
 
 
-ELBOW, KNEE = P(-.45, -.75, .55), P(1., .25, -.20)
+ELBOW, KNEE = P(-.45, -.75, .55), P(1., .25, -.10)
 ACROSS = {'.L': np.ones(3), '.R': FLIP}
 reached = [0.]                                   # how straight the arms of the last pose are (1: all they have)
 
@@ -257,7 +257,7 @@ def ride_loop(t):
     d, a = u.quiet(t, .62, .70)
     hands, tilt = grips(u, t)
     over = wave(t, .50)                          # the horse's weight on its forelegs: he goes a little forward and down over it
-    return ride(d + [.012 * over - .006, -.010 * over + .008], a - 4. - 1.5 * over, (-1., -.5 + .5 * over), look=-u.saddle(t)[0] * .8 - 1.5, hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 1)
+    return ride(d + [.012 * over - .024, -.008 * over - .022], a - 4. - 1.5 * over, (-.5, -.5 + .5 * over), look=-u.saddle(t)[0] * .8 - 1.5, hands=hands, tilt=tilt, heel=2.5 * wave(t, .42) - 1)
 
 
 def drive_loop(t):
@@ -265,8 +265,8 @@ def drive_loop(t):
     u = under('gallop_left')
     d, a = u.quiet(t, .55, .60)
     push = wave(t, .47, 1.25)
-    hands, tilt = grips(u, t, push=-.035 + .125 * push)
-    return ride(d + [-.012 + .040 * push, -.034 - .016 * push], a - 5. - 5. * push, (-1.5 - 1.5 * push, -2. - 2. * push), look=-u.saddle(t)[0] * .8 + 1. - 3. * push, nod=.6,
+    hands, tilt = grips(u, t, push=-.030 + .200 * push)
+    return ride(d + [-.030 + .046 * push, -.040 - .014 * push], a - 7.5 - 3.5 * push, (-1.5 - 1. * push, -2. - 1.5 * push), look=-u.saddle(t)[0] * .8 + 1. - 3. * push, nod=.6,
                 hands=hands, tilt=tilt, heel=5. * push - 2.)
 
 
@@ -277,7 +277,7 @@ def sit_loop(t):
     breath = np.sin(2 * turn)
     glance = smooth(np.array((t - 1.1) / .35)) * (1 - smooth(np.array((t - 2.0) / .4)))
     hands, tilt = grips(u, t)
-    return ride([.040 + .003 * np.sin(turn), -.080 + .0015 * breath], 37. + .5 * np.sin(turn), (6 + .8 * breath, 5 + .9 * breath), look=-2. - 2. * glance, nod=.55, turn=9. * float(glance),
+    return ride([.040 + .003 * np.sin(turn), -.0935 + .0015 * breath], 37. + .5 * np.sin(turn), (6 + .8 * breath, 5 + .9 * breath), look=-2. - 2. * glance, nod=.2, turn=9. * float(glance),
                 hands=hands, tilt=tilt, heel=0.)
 
 
@@ -290,7 +290,7 @@ def easy_loop(t):
 
     def at(lean):
         reached[0] = 0
-        return ride(d + [.030 + .008 * rise, .100 + .012 * rise], lean, (2., 1.), look=1. - u.saddle(t)[0] * .7, hands=hands, tilt=tilt, heel=-3. - 2. * rise)
+        return ride(d + [.030 + .008 * rise, .100 + .012 * rise], lean, (2., 1.), look=1. - u.saddle(t)[0] * .7, nod=.25, hands=hands, tilt=tilt, heel=-3. - 2. * rise)
     # His trunk swings with the reins at the length of his arms.
     lo, hi = -10., 45.
     for _ in range(24):

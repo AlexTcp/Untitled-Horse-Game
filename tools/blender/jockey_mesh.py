@@ -98,8 +98,8 @@ WRIST = unit(J['wrist'] - J['elbow'])
 def silk(neck):
     c = K.silk()
     size = sizes(.047, ([J['shoulder'], J['elbow'], K.between('elbow', 'wrist', .6)], .07, .0330, .25), ([J['elbow']], .05, .0240, .2),
-                 ([J['wrist']], .03, .0170, .16), ([P(.345, .372, .055), P(.345, .425, 0)], .02, .0210, .3))
-    v, f = cast(c, *box(c), .012, size, cut=[before(WAIST - AXIS * .028, -AXIS), outside(neck, .010), before(J['wrist'] - WRIST * .004, WRIST)],
+                 ([J['wrist']], .03, .0170, .16), ([P(.360, .372, .055), P(.360, .430, 0)], .02, .0210, .3))
+    v, f = cast(c, *box(c), .012, size, cut=[before(WAIST - AXIS * .028, -AXIS), outside(neck, .022), before(J['wrist'] - WRIST * .004, WRIST)],
                 lines=[(on_sleeve, None), (inner_seam, lambda p: (on_sleeve(p) > -1e-4) & (np.cos(round_line(SLEEVE, p, SIDE)[1]) < 0))])
     uv, arm = silk_map(v, f)
     return Piece('Silk', v, f, normals(c, v, .009), uv)
@@ -107,8 +107,8 @@ def silk(neck):
 
 def collar(neck):
     """A band round the neck, over the jacket's opening."""
-    place, way = P(.371, .394), unit(P(.75, .66))
-    fore = unit(P(.66, -.75))
+    place, way = P(.383, .381), unit(P(.90, .43))
+    fore = unit(P(.43, -.90))
     a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
     d = np.cos(a)[:, None] * -fore + np.sin(a)[:, None] * SIDE
     rows = []
@@ -155,8 +155,8 @@ def glove():
 
 def face(collar, helmet):
     c = K.face()
-    size = sizes(.026, ([F(.10, -.03)], .012, .0085, .18), ([F(.095, -.061), F(.080, -.063, .025)], .008, .0095, .18), ([F(-.012, -.016, .080)], .025, .0125, .25))
-    v, f = cast(c, *box(c, .01), .005, size, cut=[outside(collar, .012), lambda p: .013 - K.above_rim(p)])
+    size = sizes(.026, ([F(.10, -.03)], .012, .0085, .18), ([F(.093, -.061), F(.080, -.062, .026)], .009, .0072, .18), ([F(-.012, -.016, .080)], .025, .0125, .25))
+    v, f = cast(c, *box(c, .01), .005, size, cut=[outside(collar, .022), lambda p: .013 - K.above_rim(p)])
     return Piece('Skin', v, f, normals(c, v, .004))
 
 
