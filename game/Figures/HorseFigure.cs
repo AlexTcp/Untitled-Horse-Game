@@ -21,6 +21,9 @@ public struct Moment
 	/// <summary>Seconds on a clock of its own, for standing about.</summary>
 	public double Idle;
 
+	/// <summary>Metres one stride covers on a horse of ordinary height: the feet are set to it. 0 leaves them as the clips have them.</summary>
+	public float Length;
+
 	/// <summary>1 gallops, 0 canters. A walk takes the place of both by <see cref="Walk"/>.</summary>
 	public float Gallop, Walk;
 
@@ -40,13 +43,15 @@ public partial class HorseFigure : Node3D
 	/// <summary>Seconds the jump out of the gate takes, and how far the horse has come by then: it covers <c>4 t²</c> metres.</summary>
 	public const double JumpLength = 0.8, JumpMetres = 2.56;
 
-	/// <summary>Metres one stride of each gait covers on a horse of ordinary height. With these the feet do not slide.</summary>
+	/// <summary>Metres one full stride of each gait covers on a horse of ordinary height.</summary>
 	public const double GallopStride = 7.1, CanterStride = 3.4, WalkStride = 1.7;
 
 	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", "Coat", "Hair", "Hoof", "Eye"));
 	private static readonly Lazy<FigureModel> Riders = new(() => new FigureModel("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", "Goggle", "Glove"));
 	private static readonly Lazy<FigureModel> Racing = new(() => new FigureModel(TackModel, "Leather", "Steel", "Cloth", "Girth"));
 	private static readonly Lazy<FigureModel> Hoods = new(() => new FigureModel(TackModel, "", "", "", "", "Blinkers"));
+	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride)];
+	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
 	private const string TackModel = "res://assets/models/tack.glb";
 	private static readonly Shader RiderShader = GD.Load<Shader>("res://game/Figures/rider.gdshader");
 	private static readonly Shader TackShader = GD.Load<Shader>("res://game/Figures/tack.gdshader");
@@ -124,6 +129,16 @@ public partial class HorseFigure : Node3D
 		ShowIdle();
 	}
 
+	/// <summary>Rain in the coat and the silks, and mud thrown over both. 0 to 1 each. After tack and rider are on.</summary>
+	public void Soak(float wet, float mud)
+	{
+		foreach (var material in new[] { _coat, _tack, _silks })
+		{
+			material?.SetShaderParameter("wet", wet);
+			material?.SetShaderParameter("mud", mud);
+		}
+	}
+
 	/// <summary>Lets the figure move by itself, as in the barn and the paddock.</summary>
 	public void Play(Gait gait, double blend = 0.25)
 	{
@@ -167,6 +182,8 @@ public partial class HorseFigure : Node3D
 	{
 		SetProcess(false);
 		Take(m);
+		if (m.Length > 0)
+			SetFeet(m);
 		_pose.Write(_horse);
 		if (_rider == null)
 			return;
@@ -174,7 +191,7 @@ public partial class HorseFigure : Node3D
 		_riderPose.Mix(rides["ride"], m.Strides);
 		_riderPose.Mix(rides["drive"], m.Strides, m.Drive);
 		_riderPose.Mix(rides["easy"], m.Strides, m.Ease);
-		_riderPose.Mix(rides["sit"], m.Idle, 1 - Mathf.SmoothStep(0.05f, 0.45f, (float)m.Jump));
+		_riderPose.Mix(rides["sit"], m.Idle, 1 - Mathf.SmoothStep(0, 0.5f, (float)m.Jump));
 		SeatRider();
 	}
 
@@ -215,6 +232,36 @@ public partial class HorseFigure : Node3D
 		_pose.Nod(_neck[1], m.Reach * 0.35f);
 		_pose.Nod(_neck[2], m.Reach * 0.20f);
 		_pose.Nod(_neck[3], -m.Reach * 0.55f);
+	}
+
+	/// <summary>Leads the hooves to where a stride of this length has them.</summary>
+	private void SetFeet(in Moment m)
+	{
+		var (clips, legs) = (_model.Clips, Steps.Value);
+		if (m.Jump < JumpLength)
+		{
+			// The jump ends in a full stretched stride. When the next one is shorter, the feet draw together on the way down.
+			var gather = Mathf.SmoothStep(0.45f, (float)JumpLength, (float)m.Jump);
+			for (var leg = 0; gather > 0 && leg < Legs.Count; leg++)
+			{
+				var (now, high) = legs.Hoof(_pose, leg);
+				var shift = legs.Step(clips["gallop_left"], leg, 0, m.Length / (float)GallopStride).Forward - legs.Step(clips["gallop_left"], leg, 0, 1).Forward;
+				legs.Lead(_pose, leg, now + shift * gather, high);
+			}
+			return;
+		}
+		Span<float> weights = [(1 - m.RightLead) * m.Gallop * (1 - m.Walk), m.RightLead * m.Gallop * (1 - m.Walk), (1 - m.Gallop) * (1 - m.Walk), m.Walk];
+		for (var leg = 0; leg < Legs.Count; leg++)
+		{
+			var (forward, high) = (0f, 0f);
+			for (var i = 0; i < Gaits.Length; i++)
+				if (weights[i] > 0)
+				{
+					var step = legs.Step(clips[Gaits[i].Clip], leg, m.Strides, m.Length / (float)Gaits[i].Stride);
+					(forward, high) = (forward + step.Forward * weights[i], high + step.High * weights[i]);
+				}
+			legs.Lead(_pose, leg, forward, high);
+		}
 	}
 
 	private void SeatRider()

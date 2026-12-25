@@ -8,13 +8,15 @@ public partial class OwnLabels : Control
 {
 	private RaceShow _show;
 	private RaceField _field;
+	private RaceOrder _order;
 
-	public static OwnLabels Create(RaceShow show, RaceField field) => new() { _show = show, _field = field, MouseFilter = MouseFilterEnum.Ignore };
+	public static OwnLabels Create(RaceShow show, RaceField field, RaceOrder order) => new() { _show = show, _field = field, _order = order, MouseFilter = MouseFilterEnum.Ignore };
 
 	public override void _Draw()
 	{
 		var camera = GetViewport().GetCamera3D();
-		if (camera == null)
+		// In the gate the numbers over the stalls tell them apart.
+		if (camera == null || !_order.Started)
 			return;
 		for (var i = 0; i < _show.Runners.Count; i++)
 		{

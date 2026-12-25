@@ -12,7 +12,7 @@ public static class Kit
 	/// <summary>One piece with its nodes, for what moves or carries a sign.</summary>
 	public static Node3D Piece(string name) => Scene(name).Instantiate<Node3D>();
 
-	/// <summary>A whole piece as a single mesh with one surface for each of its materials.</summary>
+	/// <summary>A whole piece as a single mesh with one surface for each of its materials, and thinner versions of it for the distance.</summary>
 	public static ArrayMesh Mesh(string name)
 	{
 		if (Meshes.TryGetValue(name, out var made))
@@ -21,13 +21,11 @@ public static class Kit
 		var tools = new List<(Material Material, SurfaceTool Tool)>();
 		Collect(piece, Transform3D.Identity, tools);
 		piece.Free();
-		var mesh = new ArrayMesh();
+		var mesh = new ImporterMesh();
 		foreach (var (material, tool) in tools)
-		{
-			tool.Commit(mesh);
-			mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
-		}
-		return Meshes[name] = mesh;
+			mesh.AddSurface(Godot.Mesh.PrimitiveType.Triangles, tool.CommitToArrays(), null, null, material);
+		mesh.GenerateLods(60, 25, []);
+		return Meshes[name] = mesh.GetMesh();
 	}
 
 	private static void Collect(Node node, Transform3D place, List<(Material Material, SurfaceTool Tool)> tools)
@@ -62,9 +60,9 @@ public static class Kit
 	/// <summary>
 	/// Puts down many copies of one mesh, cut into squares of the map so that whatever is out of view costs nothing.
 	/// </summary>
-	/// <param name="tints">A colour of its own for each copy, handed to the shader as INSTANCE_CUSTOM.</param>
+	/// <param name="tints">Four numbers of its own for each copy, handed to the shader as INSTANCE_CUSTOM.</param>
 	/// <param name="seen">Metres from which a square is no longer drawn, 0 for always.</param>
-	public static void Strew(this Node3D parent, Mesh mesh, List<Transform3D> places, List<Color> tints = null, float square = 90, float seen = 0, bool shadow = true)
+	public static void Strew(this Node3D parent, Mesh mesh, List<Transform3D> places, List<Color> tints = null, Material material = null, float square = 90, float seen = 0, bool shadow = true)
 	{
 		var squares = new Dictionary<Vector2I, List<int>>();
 		for (var i = 0; i < places.Count; i++)
@@ -88,9 +86,31 @@ public static class Kit
 			}
 			parent.AddChild(new MultiMeshInstance3D
 			{
-				Multimesh = many, Position = middle, VisibilityRangeEnd = seen > 0 ? seen + square : 0,
+				Multimesh = many, Position = middle, MaterialOverride = material, VisibilityRangeEnd = seen > 0 ? seen + square : 0,
 				CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
 			});
 		}
 	}
+
+	/// <summary>Gives every surface of one material a colour of its own on this piece only.</summary>
+	public static void Paint(this Node node, string material, Color color)
+	{
+		if (node is MeshInstance3D { Mesh: { } mesh } instance)
+			for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+				if (mesh.SurfaceGetMaterial(i) is BaseMaterial3D old && old.ResourceName == material)
+				{
+					var painted = (BaseMaterial3D)old.Duplicate();
+					painted.AlbedoColor = color;
+					instance.SetSurfaceOverrideMaterial(i, painted);
+				}
+		foreach (var child in node.GetChildren())
+			child.Paint(material, color);
+	}
+
+	/// <summary>Letters standing on a board, seen from its front.</summary>
+	public static Label3D Sign(string text, Font font, float height, Color color, Vector3 at, int size = 96) => new()
+	{
+		Text = text, Font = font, FontSize = size, PixelSize = height / size, Modulate = color, Position = at, OutlineSize = 0, Shaded = true, DoubleSided = false,
+		AlphaCut = Label3D.AlphaCutMode.Disabled, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+	};
 }

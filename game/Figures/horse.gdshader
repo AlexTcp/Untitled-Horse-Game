@@ -3,6 +3,8 @@ shader_type spatial;
 // COLOR.r is the points of a bay, .g how open a place is to the sky, .b where dapples and roan hairs grow. UV maps the
 // face for its markings, UV2 the legs for their socks. CUSTOM0 is the place on the skin at rest, and in w the piece.
 
+#include "noise.gdshaderinc"
+
 uniform vec3 body : source_color;
 uniform vec3 points : source_color;
 uniform vec3 muzzle : source_color;
@@ -21,18 +23,6 @@ uniform float mud = 0.0;
 
 varying vec4 rest;                          // CUSTOM0
 
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.345);
-	return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-
 // Distance to the nearest of some scattered points, one to a square.
 float scattered(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -40,7 +30,7 @@ float scattered(vec2 p) {
 	for (int y = -1; y <= 1; y++)
 		for (int x = -1; x <= 1; x++) {
 			vec2 c = vec2(float(x), float(y));
-			vec2 at = c + 0.2 + 0.6 * vec2(hash(i + c), hash(i + c + 17.3)) - f;
+			vec2 at = c + 0.2 + 0.6 * vec2(hash(i + c), hash(i + c + 17.0)) - f;
 			near = min(near, dot(at, at));
 		}
 	return sqrt(near);

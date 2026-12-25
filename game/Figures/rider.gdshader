@@ -1,6 +1,7 @@
 shader_type spatial;
 // One jockey, all of him. CUSTOM0 is the place on him at rest, and in w the piece: 0 jacket, 1 cap, 2 breeches, 3 boots,
 // 4 skin, 5 goggles and strap, 6 gloves.
+#include "noise.gdshaderinc"
 #include "silks.gdshaderinc"
 
 uniform int pattern = 0;
@@ -20,18 +21,6 @@ uniform float wet = 0.0;
 uniform float mud = 0.0;
 
 varying vec4 rest;
-
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.345);
-	return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
 
 void vertex() {
 	rest = CUSTOM0;
