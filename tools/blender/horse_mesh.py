@@ -284,7 +284,7 @@ def flow(clay, start, way, length, n, first=None, turn=.05):
 
 def curtain(clay, name, skin, roots, ways, lengths, locks, rng, high=.012, rise=.010, back=None, first=None, notch=.36, rows=(0, .10, .30, .55, .80, 1.)):
     """Hair lying on the skin as one sheet with the relief of its locks: from each of `roots` along `ways`, `lengths` long. Its edges all
-    come down to the skin, so nothing shows underneath. `back`: how far behind the root (against the way) the sheet starts."""
+    come down to the skin, and the roots go into it, so nothing shows underneath. `back`: how far behind the root (against the way) the sheet starts."""
     m = 4 * locks + 1
     t = np.linspace(0, 1, m)
     root, way, length = roots(t), ways(t), lengths(t)
@@ -303,7 +303,7 @@ def curtain(clay, name, skin, roots, ways, lengths, locks, rng, high=.012, rise=
             p = spline(np.linspace(0, 1, 9), path, np.array([r]))[0]
             o = unit(spline(np.linspace(0, 1, 9), outs, np.array([r]))[0])
             up = np.interp(r, [0, .12, .45, .8, 1.], [0, 1., 1., .75, 0.])
-            v.append(p + o * (up * end * (high + rise * (full - .5) * smooth(np.array((r - .08) / .4))) - .001))
+            v.append(p + o * (up * end * (high + rise * (full - .5) * smooth(np.array((r - .08) / .4))) - (.001 if j else .009)))
             shade.append((.70 + .30 * full) * (.85 + .15 * smooth(np.array(r / .5))) * (1 if 0 < j < len(rows) - 1 else .7))
     k = len(rows)
     f = []
