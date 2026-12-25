@@ -11,12 +11,21 @@ public static class CardText
 {
 	public static string AttrName(Attr attr) => attr switch { Attr.Foot => "Turn of Foot", Attr.Sense => "Racing Sense", _ => attr.ToString() };
 
+	/// <summary>What the card always does to a horse's condition: shown as three numbers on its face.</summary>
+	public static (double Fitness, double Freshness, double Edge) Condition(CardDef card)
+	{
+		double Sum(string kind) => card.Effects.Where(e => e.Kind == kind && e.When == "").Sum(e => e.Amount);
+		return (Sum("fitness"), Sum("freshness"), Sum("edge"));
+	}
+
 	/// <summary>One short line per effect, the numbers first. The rule text, if any, comes last.</summary>
-	public static List<string> Lines(CardDef card)
+	public static List<string> Lines(CardDef card, bool withCondition = true)
 	{
 		var lines = new List<string>();
 		foreach (var e in card.Effects)
 		{
+			if (!withCondition && e.When == "" && e.Kind is ("fitness" or "freshness" or "edge"))
+				continue;
 			var line = Line(e);
 			if (line != "")
 				lines.Add(line + When(e.When));

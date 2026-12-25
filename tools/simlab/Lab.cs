@@ -30,6 +30,7 @@ public static class Lab
 		["season"] = ("One bot season, week by week [--plan careful] [--seed n] [--barn id] [--news n]", SeasonLab.Diary),
 		["plans"] = ("Many bot seasons for every plan [--seeds n] [--plan a,b] [--class n]", SeasonLab.Plans),
 		["title"] = ("Who scores the points of each meet, and with what [--seeds n] [--plan a,b] [--class n]", TitleLab.Title),
+		["cards"] = ("Every training card as the player reads it [--refined 1] [--about 1]", CardLab.Cards),
 		["chances"] = ("How many races the player's horses can find [--plan name] [--seeds n]", SeasonLab.Chances),
 		["cost"] = ("Where a season's time goes [--seeds n]", SeasonLab.Cost),
 		["world"] = ("The racing world in numbers: fields, class levels, favourites, claims [--seeds n] [--plan name]", WorldLab.World),
