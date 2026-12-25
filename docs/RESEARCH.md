@@ -46,6 +46,9 @@ Everything named in the game (tracks, horses, bloodlines, people, races) is inve
 | Gallop-out: how a horse goes on after the wire of a work | A card and a source of stamina knowledge | same |
 | Bounce: a poor race after a peak effort | Racing again too soon after a hard race | [Wikipedia, glossary](https://en.wikipedia.org/wiki/Glossary_of_North_American_horse_racing) |
 | "Dogs": cones that keep turf works off the inside ground | Flavour of the turf work card | General knowledge |
+| 82% of 66 trainers asked in Victoria, Australia, gallop horses on training turf, for about a third of that work; whether it spares their legs is an open question there. Trainers quoted in a trade magazine call it easier on the joints, and say it is closed when frozen, wet or worn (seen as a search excerpt only) | *Gallop on the Grass*: little Freshness lost, easy on the legs | [Morrice-West et al., Animals 2018](https://doi.org/10.3390/ani8120221); [North American Trainer, spring 2020](https://issuu.com/anderson-co/docs/55_nat_spring_2020/74) |
+| Trainers and jockeys walk a turf course before racing to find the better lanes, which move with wear and the rail | *Walk the Course* | [Racing Post on walking the course](https://www.racingpost.com/news/members/id-be-looking-at-where-the-track-is-worn-where-the-grass-cover-isnt-as-lush/297354), [Love Racing NZ](https://loveracing.nz/News/47286/WalkingthetrackwithSamanthaWynne.aspx) |
+| "Sit and sprint": a slow early pace and a late burst, common on turf | Name of a turf work | General knowledge; no source found that defines it |
 
 ## The track
 

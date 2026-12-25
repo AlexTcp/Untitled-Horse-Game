@@ -30,7 +30,7 @@ public static class ContentTests
 
 	private static readonly HashSet<string> Perks =
 	[
-		"sets", "care", "nature", "gallopEase", "trainGate", "gateStart", "look", "risk", "heal", "workEase", "recovery", "market", "marketLook", "sale", "partner", "riders", "turfWork", "trainFoot", "trainYoung", "claimLook",
+		"sets", "care", "nature", "gallopEase", "trainGate", "gateStart", "gateSafe", "look", "risk", "heal", "workEase", "recovery", "market", "marketLook", "sale", "partner", "riders", "turfWork", "trainFoot", "trainYoung", "claimLook",
 	];
 
 	[Test]

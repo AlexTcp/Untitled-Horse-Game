@@ -20,7 +20,7 @@ public partial class Press : Node
 	{
 		["steady_gallop"] = "gallop", ["long_gallop"] = "gallop", ["good_hands"] = "gallop", ["two_minute_lick"] = "lick", ["first_set"] = "string", ["big_string"] = "string", ["second_string"] = "string",
 		["gallop_in_company"] = "company", ["company_work"] = "company", ["sit_behind"] = "behind", ["breeze_four"] = "work", ["breeze_five"] = "work", ["easy_half"] = "gallop", ["blowout"] = "drive", ["gallop_out"] = "work",
-		["quick_quarter"] = "drive", ["bullet_work"] = "drive", ["ask_the_question"] = "drive", ["over_the_dogs"] = "rail", ["all_weather"] = "rail", ["gate_breeze"] = "gate", ["gate_schooling"] = "gate", ["gate_man"] = "gate",
+		["quick_quarter"] = "drive", ["bullet_work"] = "drive", ["ask_the_question"] = "drive", ["over_the_dogs"] = "rail", ["grass_gallop"] = "downs", ["sit_and_sprint"] = "quicken", ["walk_the_course"] = "course", ["all_weather"] = "rail", ["gate_breeze"] = "gate", ["gate_schooling"] = "gate", ["gate_man"] = "gate",
 		["paddock_schooling"] = "paddock", ["baby_school"] = "canter", ["old_campaigner"] = "behind", ["switch_leads"] = "canter", ["blinkers"] = "blinkers", ["stable_pony"] = "pair", ["easy_jog"] = "walk",
 		["hand_graze"] = "graze", ["turnout"] = "loose", ["quiet_morning"] = "stall", ["massage"] = "stall", ["favourite_groom"] = "stall", ["ice_bandages"] = "legs", ["farrier"] = "legs", ["vet_scan"] = "stand",
 		["bran_mash"] = "feed", ["feed_program"] = "feed", ["swim"] = "swim", ["race_routine"] = "paddock", ["rider_up"] = "walk", ["watch_works"] = "lick",
@@ -93,6 +93,39 @@ public partial class Press : Node
 			case "gallop":
 				Ridden(0, 0, 0.62, 1, 0);
 				Aim(18.2f, new Vector3(9, 1.5f, 0.2f), new Vector3(0, 1.22f, 0.1f));
+				break;
+			case "downs":
+				Ridden(0, 0, 0.18, 1, 0);
+				// Long grass, before and behind.
+				var blade = new StandardMaterial3D { AlbedoColor = Color.FromHtml("#444444"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+				for (var i = 0; i < 130; i++)
+				{
+					var high = 0.10f + i * 29 % 11 * 0.022f;
+					_stage.AddChild(new MeshInstance3D
+					{
+						Mesh = new BoxMesh { Size = new Vector3(0.022f, high, 0.022f) }, MaterialOverride = blade, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+						Position = new Vector3(-1.4f + i * 37 % 41 * 0.075f, high / 2, -2.3f + i * 53 % 97 * 0.048f), RotationDegrees = new Vector3(i * 17 % 31 - 15, 0, 0),
+					});
+				}
+				Aim(18.2f, new Vector3(9, 1.5f, 0.2f), new Vector3(0, 1.18f, 0.1f));
+				break;
+			case "quicken":
+				Ridden(-0.60f, 1.0f, 0.40, 1, 1);
+				Ridden(0.70f, -1.1f, 0.74, 1, 0.1f);
+				Aim(17.5f, new Vector3(7.0f, 1.6f, 6.6f), new Vector3(0, 1.2f, 0.05f));
+				break;
+			case "course":
+				for (var i = -34; i < 6; i++)
+					foreach (var side in new[] { -2.6f, 3.4f })
+					{
+						Prop("rail_bar", i, 0, side, 90, 1, along: true);
+						if (i % 3 == 0)
+							Prop("rail_post", i - 0.5f, 0, side, 90, 1, along: true);
+					}
+				Prop("finish_post", -3.7f, 0, -12);
+				Prop("tree_b", -9, 0, -34, 20, 0.8f);
+				Prop("tree_a", 8, 0, -38, 120, 0.8f);
+				Aim(24, new Vector3(0.9f, 1.65f, 6.5f), new Vector3(-0.5f, 1.35f, -8));
 				break;
 			case "lick":
 				Ridden(0, 0, 0.36, 1, 0.2f);

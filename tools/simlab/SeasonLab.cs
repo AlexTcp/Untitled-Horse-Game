@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -113,6 +114,8 @@ public static class SeasonLab
 		// What if: the same plan with another habit, or the same barn with another start.
 		BotPlan If(BotPlan plan) => plan with
 		{
+			Likes = options.Text("likes") is { } likes ? likes.Split(',', StringSplitOptions.RemoveEmptyEntries).ToDictionary(x => x.Split('=')[0], x => double.Parse(x.Split('=')[1], CultureInfo.InvariantCulture)) : plan.Likes,
+			Themes = options.Text("themes")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? plan.Themes, Staff = options.Text("staff")?.Split(',') ?? plan.Staff,
 			Rhythm = options.Whole("rhythm", plan.Rhythm), Horses = options.Whole("horses", plan.Horses), Reserve = options.Whole("reserve", plan.Reserve),
 			Buys = options.Number("buys", plan.Buys), Claims = options.Number("claims", plan.Claims), Fresh = options.Number("fresh", plan.Fresh),
 		};

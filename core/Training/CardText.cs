@@ -42,7 +42,7 @@ public static class CardText
 		"fitness" => $"Fitness {Signed(e.Amount)}",
 		"freshness" => $"Freshness {Signed(e.Amount)}",
 		"edge" => $"Edge {Signed(e.Amount)}",
-		"train" => $"Trains {Names(e.Attrs)} {Pips(e.Amount)}",
+		"train" => $"Trains {Names(e.Attrs)}{Together}{Pips(e.Amount)}",
 		"look" => e.Attrs.Length >= 5 ? $"{Looks(e.Noise)} every attribute" : $"{Looks(e.Noise)} {Names(e.Attrs)}",
 		"lookCeiling" => $"{Looks(e.Noise)} its potential",
 		"lookSurfaces" => "Shows which surfaces should suit it",
@@ -57,7 +57,8 @@ public static class CardText
 		{
 			"calm" => "Next race: arrives calm",
 			"gate" => "Next race: a better break",
-			"shoes" => "Next race: about a length faster",
+			"shoes" => $"Next race: {Faster(e.Amount)}",
+			"grass" => $"Next race, if it is on the turf: {Faster(e.Amount)}",
 			"partner" => "Next race: horse and rider know each other",
 			_ => "",
 		},
@@ -78,13 +79,19 @@ public static class CardText
 		_ => "",
 	};
 
+	/// <summary>A lower price of running in lengths over a mile.</summary>
+	private static string Faster(double amount) => amount < 0.0055 ? "about a length faster" : "a length and a half faster";
+
 	private static string Weeks(int weeks) => weeks == 1 ? "a week" : $"{weeks} weeks";
 
 	private static string Signed(double amount) => amount > 0 ? $"+{amount:0}" : $"−{-amount:0}";
 
 	private static string Looks(double noise) => noise <= 4 ? "Shows clearly:" : noise <= 7 ? "Shows:" : "Hints at:";
 
-	private static string Names(IEnumerable<Attr> attrs) => string.Join(", ", attrs.Select(AttrName));
+	/// <summary>A space at which no line is broken.</summary>
+	private const char Together = '\u00A0';
+
+	private static string Names(IEnumerable<Attr> attrs) => string.Join(", ", attrs.Select(a => AttrName(a).Replace(' ', Together)));
 
 	/// <summary>Size of a training effect as one to four marks.</summary>
 	private static string Pips(double amount) => new('•', amount < 0.75 ? 1 : amount < 1.35 ? 2 : amount < 2.05 ? 3 : 4);

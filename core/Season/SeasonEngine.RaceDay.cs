@@ -177,7 +177,10 @@ public sealed partial class SeasonEngine
 			var profile = Preparation.Profile(Content, horse, race, going, weight, day, Occasion(race));
 			var mine = horse.Stable == SeasonState.Mine;
 			if (mine)
+			{
 				profile.GateDelay -= Perk("gateStart") * 0.004;
+				profile.PoorStart *= 1 - Perk("gateSafe");
+			}
 			setup.Entrants.Add(new Entrant
 			{
 				HorseId = horse.Id, Name = horse.Name, Profile = profile, Jockey = new JockeySkill(jockey.Tactics, jockey.Hands, jockey.Drive), Tactics = entry.Tactics,

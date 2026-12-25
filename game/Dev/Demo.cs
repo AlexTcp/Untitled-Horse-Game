@@ -13,7 +13,7 @@ namespace HorseGame.Dev;
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, full, cheap, winner, cup) the bot plays on, into
-/// the next season number if need be, until there is such a moment.
+/// the next season number if need be, until there is such a moment. `hand=walk_the_course,blowout` puts these cards in hand.
 /// </summary>
 public static class Demo
 {
@@ -44,6 +44,12 @@ public static class Demo
 		}
 		if (Number("planned", 0) > 0)
 			bot.PlanWeek();
+		if (args.TryGetValue("hand", out var hand))
+		{
+			// Certain cards to look at, in place of the ones that were drawn.
+			Game.S.Hand.Clear();
+			Game.S.Hand.AddRange(hand.Split(',').Select(card => new Card { Id = Game.S.NextCard++, Def = card }));
+		}
 		return Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame { Opening = page, Focus = focus };
 	}
 

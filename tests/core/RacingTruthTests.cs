@@ -4,6 +4,7 @@ using System.Linq;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Core.Training;
 
 namespace HorseGame.Tests;
 
@@ -211,6 +212,23 @@ public static class RacingTruthTests
 		Check.Between(1.2, 6, Lengths(Time(62, 92, 65), ready), "lengths a short horse gives away");
 		Check.Between(1.5, 7, Lengths(Time(90, 50, 65), ready), "lengths a tired horse gives away");
 		Check.Between(0.7, 5, Lengths(Time(90, 92, 10), ready), "lengths a dull horse gives away");
+	}
+
+	[Test]
+	public static void WhoWalkedTheCourseIsFasterOnTheGrassOnly()
+	{
+		double Time(Surface surface, double walked)
+		{
+			var race = new RaceCard { Surface = surface, Furlongs = 8, Track = "alder", Type = RaceType.Allowance1 };
+			var horse = new Horse { Now = [60, 60, 60, 60, 60], Fitness = 85, Freshness = 90, Edge = 60, Seen = ["alder", "Turf", "Dirt"], NextRace = { ["grass"] = walked } };
+			var profile = Preparation.Profile(Shared.Content, horse, race, surface == Surface.Turf ? Going.Firm : Going.Fast, 120, 0, 1);
+			return Enumerable.Range(1, 10).Average(seed => RaceSim.Run(Shared.Race(8, (ulong)seed, new Entrant { Profile = profile.Copy() })).FinalTime);
+		}
+		double Walk(bool refined) => Effects.Resolve(Shared.Content.Card("walk_the_course"), refined).Effects.Single().Amount;
+		double Lengths(double walked) => (Time(Surface.Turf, 0) - Time(Surface.Turf, walked)) * 16.4 / Units.Length;
+		Check.Between(0.7, 1.5, Lengths(Walk(false)), "about a length, as the card says");
+		Check.Between(1.2, 1.8, Lengths(Walk(true)), "a length and a half when it is refined");
+		Check.Equal(Time(Surface.Dirt, 0), Time(Surface.Dirt, Walk(true)), "and nothing on dirt");
 	}
 
 	[Test]

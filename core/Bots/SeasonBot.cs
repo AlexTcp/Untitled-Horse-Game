@@ -317,6 +317,7 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 				"settle" => horse.Temperament is Temperament.Nervous or Temperament.Keen ? 3 * e.Amount * (1 - horse.Settled) : 0.3 * e.Amount,
 				"point" => !racing && horse.Freshness > 50 ? 1.4 : 0,
 				"secretary" => !racing && wait <= 1 ? 1.0 : 0,
+				"nextRace" when e.What == "grass" => racing ? S.EnteredIn(horse.Id).Surface == Surface.Turf ? 1.6 : 0 : 0.5 * (Like("Turf") - 1),
 				"nextRace" => racing ? 0.6 : 0.05,
 				"sound" => horse.Watch || horse.Off ? 2.5 : 0,
 				"stayHome" => racing ? -9 : 0,

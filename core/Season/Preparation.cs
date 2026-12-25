@@ -55,6 +55,8 @@ public static class Preparation
 
 		// Nature.
 		p.Cost *= 1 + content.QuirkSum(horse, "raceCost") - horse.NextRace.GetValueOrDefault("shoes");
+		if (race.Surface == Surface.Turf)
+			p.Cost *= 1 - horse.NextRace.GetValueOrDefault("grass");
 		if (race.Type == RaceType.Stakes)
 			p.Cost *= 1 + content.QuirkSum(horse, "stakes");
 		if (race.Entries.Count >= 10)
