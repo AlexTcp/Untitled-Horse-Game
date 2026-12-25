@@ -2,13 +2,14 @@
 
     python tools/audio/check.py               all files, one line each; exit code 1 when anything fails
     python tools/audio/check.py hooves_dirt   only these
-    python tools/audio/check.py --self-test   spoils good sounds on purpose and makes sure every check notices
+    python tools/audio/check.py --self-test   spoils good sounds and scores on purpose and makes sure every check notices
     python tools/audio/check.py --score       prints the music as notes and checks it by the rules in tune.py
 
 The columns: length; peak; loudness (effects: loudest eighth of a second, loops and music: the whole) and how far that is
 from its group's target; share of the energy above 6 kHz; centre of the spectrum; dead time before the sound; the worst
 click (how far one sample sticks out of its surroundings); for loops the step over the join against the steps inside, and how
-unusual the change of spectrum over the join is among all moments of the file (50 % is an ordinary moment).
+unusual the change of spectrum over the join is among all moments of the file, or for music among all its bar lines (50 % is
+an ordinary moment).
 """
 import argparse
 import os
@@ -18,15 +19,15 @@ import numpy as np
 from scipy import signal
 
 import kit
+import tune
 from kit import SR
 
 PEAK = -1.0             # dBFS
 OFFSET = 0.002
 DEAD = 0.015            # seconds before a short effect must be heard
-CLICK = 9.0
-CLICK_ROUGH = 22.0      # for sounds made of tiny breaks: paper, straw, grit, rain
-ROUGH = {"page", "draw", "stamp", "munch", "barn", "rain", "coins", "spend", "hoof_step", "hoof_dirt", "hoof_turf", "hooves_dirt",
-         "hooves_turf", "hooves_wet", "shutter"}
+CLICK = 6.5
+CLICK_ROUGH = 22.0      # for sounds made of tiny breaks: paper, grit, drops
+ROUGH = {"page", "stamp", "hoof_step", "hoof_dirt", "hoof_turf", "rain"}
 STEP = 1.0              # the step over the join, against the 99.9th percentile of the steps inside
 UNUSUAL = 99.3          # per cent
 HARSH = {"effect": 0.12, "ambience": 0.10, "music": 0.02}
@@ -95,8 +96,14 @@ def worst_click(x, loop):
     return worst, when
 
 
-def join(x):
-    """(step over the join against the big steps inside, percentile of the change of spectrum over the join)"""
+def bar_lines(name):
+    """Where the bars of a piece of music begin. Its join is a bar line too, so it is compared with these."""
+    piece = tune.PIECES[name]()
+    return (tune.timing(piece)[tune.BEATS:-1:tune.BEATS] * SR).astype(int)
+
+
+def join(x, places=None):
+    """(step over the join against the big steps inside, percentile of the change of spectrum over the join, and its size)"""
     m = np.atleast_2d(x.T)
     step = max(abs(s[0] - s[-1]) / max(1e-9, np.percentile(np.abs(np.diff(s)), 99.9)) for s in m)
     y = mono_of(x)
@@ -113,7 +120,8 @@ def join(x):
     def change(at):          # the spectrum just before a moment against the one just after it
         return np.sqrt(np.mean((bands((at - size) % len(y)) - bands(at % len(y))) ** 2))
 
-    places = np.linspace(size, len(y) - size, 400).astype(int)
+    if places is None:
+        places = np.linspace(size, len(y) - size, 400).astype(int)
     inside = np.array([change(p) for p in places])
     here = change(0)
     return float(step), float((inside < here).mean() * 100), here / np.median(inside)
@@ -148,7 +156,7 @@ def judge(x, entry):
     if note["click"] > (CLICK_ROUGH if entry.name in ROUGH else CLICK):
         wrong.append(f"click at {when:.3f} s ({note['click']:.0f})")
     if entry.loop:
-        note["step"], note["rank"], note["ratio"] = join(x)
+        note["step"], note["rank"], note["ratio"] = join(x, bar_lines(entry.name) if entry.group == "music" else None)
         if note["step"] > STEP:
             wrong.append(f"step of {note['step']:.1f} over the join")
         if note["rank"] > UNUSUAL and note["ratio"] > 1.5:
@@ -222,11 +230,10 @@ def main():
     parser.add_argument("--score", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        return 1 if self_test() else 0
-    import build  # noqa: F401  (registers every sound)
+        return 1 if self_test() + tune.self_test() else 0
     if args.score:
-        import tune
         return 1 if tune.review() else 0
+    import build  # noqa: F401  (registers every sound)
     names = args.names or list(kit.SOUNDS)
     print(f"{'file':20}{'length':>8}{'peak':>7}{'LUFS':>7}{'off':>6}{'>6 kHz':>8}{'centre':>8}{'dead':>7}{'click':>7}  join")
     failed, size, files = 0, 0, 0

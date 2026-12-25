@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import signal
 
-from kit import (SR, clock, convolve, curve, db, drift, fade, line, noise, passband, put, samples)
+from kit import (SR, clock, convolve, curve, db, drift, fade, fir, line, loudest, noise, passband, put, samples, space)
 
 A4 = 440.0
 NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -27,6 +27,16 @@ EAR = [(40, -20), (60, -15), (100, -9), (200, -4), (400, -1), (1000, 0), (2000, 
 def even_out(at, level):
     """Scales the partials of a note so that every key is about as loud as the others."""
     return level / np.sqrt(np.sum((level * db(curve(EAR, at))) ** 2))
+
+
+def touch(keys, sing):
+    """What a player's hand learns: keys that the instrument gives out too loudly are played softer, the shy ones firmer.
+
+    `sing(key)` is one note of the finished instrument. Gives a gain for each key that takes away most of the unevenness.
+    """
+    loud = {key: loudest(sing(key), 0.3) for key in sorted(set(keys))}
+    middle = np.median(list(loud.values()))
+    return {key: float(db(0.85 * (middle - level))) for key, level in loud.items()}
 
 
 def midi(name):
@@ -78,7 +88,6 @@ def wooden(r, main, low, high, spacing, q, level, slope, seconds, direct, colour
         sides.append(ir)
     pair = np.stack(sides, axis=1)
     if colour:
-        from kit import fir
         pair = convolve(pair, fir(colour))[:len(pair)]
     return pair
 
@@ -100,9 +109,9 @@ class StringKind:
     top: float = 9000.0     # no partials above this
 
 
-STEEL = StringKind(stiffness=6e-5, ring=5.2, ring_high=1.8, steep=1.2, reach=0.135, length=0.645, soft=1250, bright=3300,
+STEEL = StringKind(stiffness=6e-5, ring=5.2, ring_high=1.8, steep=1.2, reach=0.135, length=0.645, soft=2100, bright=5200,
                    finger=0.0018)
-GUT = StringKind(stiffness=1.0e-4, ring=2.9, ring_high=0.34, steep=1.1, reach=0.24, length=1.05, soft=330, bright=720,
+GUT = StringKind(stiffness=1.0e-4, ring=2.9, ring_high=0.34, steep=1.1, reach=0.24, length=1.05, soft=480, bright=1000,
                  finger=0.0050, top=4000)
 
 # Where the body takes energy from the string: near these the partials die sooner. (Hz, width in Hz, extra decay per s)
@@ -156,7 +165,7 @@ def pluck(note, open_key, kind, takes, r, vibrato=0.0, cut=None):
     out *= power ** 1.35
     if cut is not None and samples(cut) < n:
         at_cut = samples(cut)
-        out[at_cut:] *= np.exp(-clock(n - at_cut) / 0.022)
+        out[at_cut:] *= np.exp(-clock(n - at_cut) / 0.030)
     return out
 
 
@@ -195,6 +204,12 @@ def play_strings(notes, tuning, kind, takes, body, total, r, loop=True, vibrato=
         if not -0.5 <= note.key - tuning[note.string] <= 19.5:
             raise ValueError(f"{name}: key {note.key} is not on string {note.string}")
         by_string.setdefault(note.string, []).append(note)
+
+    def sing(place):
+        key, string = place
+        return convolve(pluck(Note(0, key, 0.8, 0.6), tuning[string], kind, takes, np.random.default_rng(7), cut=0.8), body)
+
+    even = touch([(note.key, note.string) for note in notes], sing)
     for string, line_ in by_string.items():
         cents = r.normal(0, 0.012)   # nobody tunes perfectly, but the string stays where it is
         for i, note in enumerate(line_):
@@ -204,7 +219,7 @@ def play_strings(notes, tuning, kind, takes, body, total, r, loop=True, vibrato=
                 stop = note.seconds
             tone = pluck(Note(note.start, note.key + cents, note.seconds, note.strength, string), tuning[string], kind, takes,
                          r, vibrato, max(0.03, stop))
-            put(track, tone, note.start, loop=loop)
+            put(track, tone, note.start, even[note.key, string], loop=loop)
             tip = fingertip(r, noise_level * note.strength ** 0.8, string < 3)
             put(track, tip, note.start - 0.027, loop=loop)
     return convolve(track, body, loop)
@@ -248,7 +263,7 @@ def hammer(note, r, felt=1.0):
     hz = pitch(note.key + r.normal(0, 0.006))
     power = np.clip(note.strength, 0.02, 1)
     stiff = 2.2e-4 * 2 ** (max(0, note.key - 48) / 11.0) + 6e-5 * 2 ** (max(0, 48 - note.key) / 14)
-    k = np.arange(1, min(48, int(7500 / hz)) + 1)
+    k = np.arange(1, min(60, int(9000 / hz)) + 1)
     at = k * hz * np.sqrt(1 + stiff * k ** 2) / np.sqrt(1 + stiff)
     at, k = at[at < 9000], k[at < 9000]
     # How long the felt stays on the string sets how dull it is. High hammers are lighter and harder.
@@ -289,10 +304,11 @@ def hammer(note, r, felt=1.0):
 
 
 def piano(notes, total, r, loop=True, felt=1.0):
-    track = np.zeros(samples(total))
+    track, wood = np.zeros(samples(total)), piano_body(r)
+    even = touch([note.key for note in notes], lambda key: convolve(hammer(Note(0, key, 0.8, 0.6), np.random.default_rng(7), felt), wood))
     for note in notes:
-        put(track, hammer(note, r, felt), note.start, loop=loop)
-    return convolve(track, piano_body(r), loop)
+        put(track, hammer(note, r, felt), note.start, even[note.key], loop=loop)
+    return convolve(track, wood, loop)
 
 
 # -------------------------------------------------------------------------------------------------------------- winds
@@ -454,8 +470,10 @@ def celesta(key, r, strength=0.6, ring=1.6):
 
 
 def room(r):
-    """The small wooden room the band plays in: a few early reflections, then a soft tail of about a second."""
-    from kit import space
+    """The small wooden room the band plays in: a few early reflections, then a soft tail of about a second.
+
+    At a send of 1 it is as loud as the band itself, judged between 200 Hz and 2 kHz where music has its weight.
+    """
     tail = space(r, [(100, 0.95), (500, 1.05), (2000, 0.85), (5000, 0.5), (10000, 0.3)], 1.5, 0.014,
                  [(80, -14), (200, -3), (500, 0), (2000, -2), (5000, -9), (10000, -20)], 0.018)
     early = np.zeros((samples(0.06), 2))
@@ -466,7 +484,10 @@ def room(r):
         put(early, passband(dot, None, 4200, 1), ms / 1000, level, side)
     out = np.zeros_like(tail)
     out[:len(early)] += early * 0.55
-    return out + tail * 0.8
+    out += tail * 0.8
+    hz = np.fft.rfftfreq(len(out), 1 / SR)
+    answer = np.abs(np.fft.rfft(out, axis=0))[(hz > 200) & (hz < 2000)]
+    return out / np.sqrt(np.mean(answer ** 2))
 
 
 def cents_off(measured, wanted):
