@@ -1,13 +1,13 @@
 """The thoroughbred's skeleton and skin: bones at the joints of `horse_shape`, and how far each point of the mesh follows each of them.
 Numpy only.
 
-A pose is told as turns: every bone's turn against its parent, written in the model's own axes, and a shift for the few that slide.
-`stand(turns, shifts)` works out where all bones end up, `bend(v, w, ...)` carries points along.
+How poses are told: `skeleton.py`.
 """
 import numpy as np
 from horse_shape import H, J, P, EYE
 from horse_coat import LINING, LOWER, MOUTH, coronet, on_head
 from sdf import smooth, unit
+from skeleton import Skeleton, rx, ry, rz         # noqa: F401  (the turns are used through this module, too)
 
 FLIP = np.array([-1., 1., 1.])
 SEAT = P(.14, 1.600)
@@ -41,66 +41,9 @@ def _bones():
 
 
 BONES = _bones()
-NAMES = [b[0] for b in BONES]
-INDEX = {n: i for i, n in enumerate(NAMES)}
-PARENT = {b[0]: b[1] for b in BONES}
-HEAD = {b[0]: np.array(b[2], float) for b in BONES}
-
-
-def rx(a):
-    """A turn in the side view, in degrees: above 0 lifts the nose and brings a hanging leg forward."""
-    a = np.radians(-a)
-    c, s = np.cos(a), np.sin(a)
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-
-
-def ry(a):
-    """A lean about the line of travel, in degrees: above 0 takes a hanging leg out to the left."""
-    a = np.radians(-a)
-    c, s = np.cos(a), np.sin(a)
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-
-
-def rz(a):
-    """A turn on the spot, in degrees: above 0 takes the nose to the left."""
-    a = np.radians(a)
-    c, s = np.cos(a), np.sin(a)
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-
-
-def stand(turns, shifts=None):
-    """Where the bones are: {name: (turn against the rest pose, place of its head)}."""
-    shifts = shifts or {}
-    out = {}
-    for n, p, h, _ in BONES:
-        r, s = turns.get(n), shifts.get(n)
-        if p is None:
-            out[n] = (np.eye(3) if r is None else r, h if s is None else h + s)
-            continue
-        pr, ph = out[p]
-        d = h - HEAD[p]
-        out[n] = (pr if r is None else pr @ r, ph + pr @ (d if s is None else d + s))
-    return out
-
-
-def bend(v, w, bones):
-    """Points `v` carried by weights `w` (points, bones)."""
-    out = np.zeros_like(v)
-    for i, n in enumerate(NAMES):
-        on = np.nonzero(w[:, i])[0]
-        if len(on):
-            r, h = bones[n]
-            out[on] += w[on, i:i + 1] * ((v[on] - HEAD[n]) @ r.T + h)
-    return out
-
-
-def bend_normals(n, w, bones):
-    out = np.zeros_like(n)
-    for i, name in enumerate(NAMES):
-        on = np.nonzero(w[:, i])[0]
-        if len(on):
-            out[on] += w[on, i:i + 1] * (n[on] @ bones[name][0].T)
-    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+_SELF = Skeleton(BONES)
+NAMES, INDEX, PARENT, HEAD = _SELF.names, _SELF.index, _SELF.parent, _SELF.head
+stand, bend, bend_normals = _SELF.stand, _SELF.bend, _SELF.bend_normals
 
 
 # ---- weights ----------------------------------------------------------------------------------------------------------------
