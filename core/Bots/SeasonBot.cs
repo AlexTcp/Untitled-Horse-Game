@@ -9,6 +9,9 @@ using HorseGame.Core.Training;
 
 namespace HorseGame.Core.Bots;
 
+// The game layer has a namespace called Figures, for the horses' 3D models.
+using Figures = HorseGame.Core.Season.Figures;
+
 /// <summary>How a bot runs its barn. Each plan stands for a way a person might play.</summary>
 public sealed class BotPlan
 {
