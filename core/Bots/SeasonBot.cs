@@ -56,7 +56,7 @@ public sealed class BotPlan
 		new() { Name = "young", Barn = "nursery", Buys = 0.5, Claims = 0, Horses = 8, Rhythm = 3, Likes = { ["young"] = 1.6 }, Themes = ["young", "care"], Staff = ["colt_breaker", "assistant", "head_groom", "gate_man"] },
 		new() { Name = "turf", Barn = "grass", Buys = 0.5, Claims = 0.2, Horses = 7, Likes = { ["Turf"] = 1.6, ["route"] = 1.2 }, Themes = ["turf", "route"], Staff = ["turf_rider", "exercise_rider", "assistant", "jockey_agent"] },
 		new() { Name = "sprint", Barn = "speed", Buys = 0.5, Claims = 0.3, Horses = 7, Likes = { ["sprint"] = 1.5 }, Themes = ["sprint"], Staff = ["gate_man", "farrier", "assistant", "vet_tech"] },
-		new() { Name = "routes", Barn = "homebred", Buys = 0.5, Claims = 0.2, Horses = 7, Rhythm = 3, Likes = { ["route"] = 1.6 }, Themes = ["route"], Staff = ["exercise_rider", "assistant", "nutritionist", "jockey_agent"] },
+		new() { Name = "routes", Barn = "homebred", Buys = 0.5, Claims = 0.2, Horses = 7, Likes = { ["route"] = 1.6 }, Themes = ["route"], Staff = ["exercise_rider", "assistant", "nutritionist", "jockey_agent"] },
 		new() { Name = "bigbarn", Barn = "homebred", Buys = 1, Claims = 0.6, Horses = 10, Reserve = 10000, Themes = ["big"], Staff = ["assistant", "nutritionist", "exercise_rider", "vet_tech"] },
 		new() { Name = "nocards", NoCards = true },
 		new() { Name = "careless", Careless = true, Buys = 0.3, Claims = 0.2, Tactics = false },
@@ -126,7 +126,8 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 			return;
 		}
 		SellIfShort();
-		Shop();
+		for (var i = 0; i < (S.Week % 8 == 1 ? 3 : 1); i++) // the sale at the start of each meet
+			Shop();
 		EnterRaces();
 		foreach (var horse in S.MyHorses.ToList())
 			_e.SetRoutine(horse.Id, RoutineFor(horse));
@@ -159,16 +160,6 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 
 	// ---- What the barn thinks of its horses ----
 
-	private static double[] Known(Horse horse) => [.. horse.Known.Now.Select(e => e.Mean)];
-
-	private static double Liking(Horse horse, Surface surface)
-	{
-		var liking = (surface switch { Surface.Turf => horse.Known.Turf, Surface.Synthetic => horse.Known.Synthetic, _ => horse.Known.Dirt }).Mean;
-		return liking >= 0 ? liking * 3.5 : liking * 7;
-	}
-
-	private static double Expected(Horse horse, RaceCard race) => Figures.Rating(Known(horse), race.Furlongs) + Liking(horse, race.Surface);
-
 	private double Like(string what) => plan.Likes.GetValueOrDefault(what, 1);
 
 	private double Want(Horse horse, RaceCard race)
@@ -176,18 +167,18 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		var forTag = Conditions.NeedsTag(horse, race);
 		if (Conditions.Bar(horse, race, forTag) != null)
 			return 0;
-		var margin = Expected(horse, race) - Figures.ClassPar(race);
+		var margin = Advice.Margin(horse, race);
 		if (margin < -10)
 			return 0;
 		var win = Form.WinChance(margin + 4, 8);
-		var worth = win * (race.Purse * 0.7 + 1500 * SeasonEngine.Points(race, 1)) + 500;
+		var worth = win * (race.Purse * 0.7 + 1500 * SeasonEngine.Points(race, 1) + (S.Week > 16 ? 9000 : 3000)) + 500; // a win is a win, for the title
 		if (race.Cup && !_e.HasCupPlace(horse, race))
 			worth -= SeasonEngine.CupFee(race);
 		else
 			worth -= race.Fee;
 		if (race.ForSale || forTag)
 		{
-			var value = Figures.PriceOf(Expected(horse, race)) + (horse.Age <= 3 ? 8000 : 0);
+			var value = Figures.PriceOf(Advice.Expected(horse, race.Furlongs, race.Surface)) + (horse.Age <= 3 ? 8000 : 0);
 			worth -= Math.Max(0, value - race.Tag) * Rivals.ClaimRisk(S, _e.Content, horse, race);
 		}
 		return worth * Like(race.Type == RaceType.Stakes ? "Stakes" : race.ForSale ? "Claiming" : "") * Like(race.Sprint ? "sprint" : "route") * Like(race.Surface.ToString());
@@ -292,7 +283,7 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		}
 		var worth = Shape(after) - Shape(before) - after.Risk * 12;
 		var ahead = Math.Max(0, SeasonState.LastWeek - S.Week) / Math.Max(2.0, plan.Rhythm);
-		var trip = Figures.BestTrip(Known(horse));
+		var trip = Figures.BestTrip(Advice.Now(horse));
 		var share = Figures.SpeedShare(trip);
 		foreach (var e in def.Effects)
 			worth += e.Kind switch
@@ -350,10 +341,10 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 	/// <summary>What a horse is worth to this barn: what it can win, not what it would fetch.</summary>
 	private double Outlay(Horse horse)
 	{
-		var known = Known(horse);
+		var known = Advice.Now(horse);
 		var best = Figures.Trips.Max(f => Figures.Rating(known, f));
 		if (horse.Age <= 3)
-			best += (Figures.Trips.Max(f => Figures.Rating([.. horse.Known.Ceiling.Select(c => c.Mean)], f)) - best) * 0.35;
+			best += (Figures.Trips.Max(f => Figures.Rating(Advice.Ceiling(horse), f)) - best) * 0.35;
 		return best;
 	}
 

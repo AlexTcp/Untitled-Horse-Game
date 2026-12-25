@@ -87,6 +87,8 @@ public static class SeasonTests
 	{
 		var content = Shared.Content;
 		foreach (var def in content.Events)
+		{
+			Check.That(def.Choices.Count >= 2 && def.Choices.Exists(c => c.Cost == 0), $"{def.Id} is a real choice, and one costs nothing");
 			for (var choice = 0; choice < def.Choices.Count; choice++)
 			{
 				var engine = Shared.FirstMorning(3);
@@ -98,6 +100,7 @@ public static class SeasonTests
 				Check.That(engine.S.Money <= before + 60000, $"{def.Id} is not a gold mine");
 				Check.Equal(null, engine.GoRacing(), "and the week goes on");
 			}
+		}
 	}
 
 	[Test]
@@ -150,6 +153,23 @@ public static class SeasonTests
 		Check.That(Risk(85) < 0.008, $"a fresh horse works safely: {Risk(85):0.0%}");
 		Check.That(Risk(20) > 0.08, $"working a tired one is asking for trouble: {Risk(20):0.0%}");
 		Check.That(Risk(20) < 0.25, "but it is never a certainty");
+	}
+
+	/// <summary>A horse nobody wants to ride still gets a rider, and never one who has a ride already.</summary>
+	[Test]
+	public static void SomebodyAlwaysRides()
+	{
+		var engine = Shared.FirstMorning(1);
+		var s = engine.S;
+		var horse = s.MyHorses.First();
+		foreach (var race in s.Book.Where(r => r.Week == s.Week && r.Entries.Count > 0))
+		{
+			s.Me.Reputation = -400; // nobody has heard of you, and what they have heard is bad
+			for (var i = 0; i < race.Entries.Count; i++)
+				race.Entries[i].Jockey = i;
+			var rider = engine.BestRider(horse, race);
+			Check.That(race.Entries.All(e => e.Jockey != rider), "a free rider");
+		}
 	}
 
 	[Test]

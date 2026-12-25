@@ -123,8 +123,9 @@ public sealed class SeasonState
 	/// <summary>The race a horse is entered in this week, or null.</summary>
 	public RaceCard EnteredIn(int horse) => Book.Find(r => r.Week == Week && r.Entries.Exists(e => e.Horse == horse));
 
-	/// <summary>Trainers in order of reputation, the best first.</summary>
-	public List<Stable> Standings() => [.. Stables.Where(s => !s.Small || s.Points > 0).OrderByDescending(s => s.Points).ThenByDescending(s => s.Wins).ThenBy(s => s.Id)];
+	/// <summary>The race for leading trainer of the present meet: most wins first, then seconds, thirds and points.</summary>
+	public List<Stable> Standings() => [.. Stables.Where(s => !s.Small || s.MeetWins > 0).OrderByDescending(s => s.MeetWins).ThenByDescending(s => s.MeetSeconds).ThenByDescending(s => s.MeetThirds)
+		.ThenByDescending(s => s.Points).ThenBy(s => s.Id)];
 }
 
 public sealed class Stable
@@ -138,7 +139,12 @@ public sealed class Stable
 	public Silks Silks { get; set; } = new();
 	public bool Small { get; set; }
 
-	/// <summary>Reputation points won at the present meet. They decide the training title and the next track's stalls.</summary>
+	// This meet. The training title goes by wins.
+	public int MeetWins { get; set; }
+	public int MeetSeconds { get; set; }
+	public int MeetThirds { get; set; }
+
+	/// <summary>Standing with the racing office: points for wins and places at this meet, more in better races. They decide the next track's stalls.</summary>
 	public int Points { get; set; }
 
 	/// <summary>Points of the whole season: what your name is worth.</summary>
@@ -151,6 +157,9 @@ public sealed class Stable
 	public int Thirds { get; set; }
 	public int Earnings { get; set; }
 	public int StakesWins { get; set; }
+
+	/// <summary>A new meet: everybody starts from nothing.</summary>
+	public void OpenMeet() => MeetWins = MeetSeconds = MeetThirds = Points = 0;
 }
 
 /// <summary>How a meet ended.</summary>
@@ -160,8 +169,8 @@ public sealed class MeetResult
 	public int Week { get; set; }
 	public int Winner { get; set; }
 	public string Trainer { get; set; } = "";
-	public int Points { get; set; }
-	public int MyPoints { get; set; }
+	public int Wins { get; set; }
+	public int MyWins { get; set; }
 	public int MyRank { get; set; }
 	public bool Mine => Winner == SeasonState.Mine;
 }

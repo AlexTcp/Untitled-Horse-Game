@@ -49,7 +49,7 @@ public static class SeasonLab
 			{
 				foreach (var p in s.Log)
 					played.Add($"{p.Card}{(p.Horses.Count > 0 ? ":" + string.Join("+", p.Horses.Select(id => s.Horse(id).BarnName)) : "")}");
-				Console.WriteLine($"Week {week}: ${s.Money:N0}, {s.Me.Points} pts (rank {engine.Rank}), {s.MyHorses.Count()} horses. Cards {string.Join(", ", played)}");
+				Console.WriteLine($"Week {week}: ${s.Money:N0}, {s.Me.MeetWins} wins, {s.Me.Points} pts (rank {engine.Rank}), {s.MyHorses.Count()} horses. Cards {string.Join(", ", played)}");
 				foreach (var h in s.MyHorses)
 					Console.WriteLine($"    {h.BarnName,-10} F{h.Fitness,3:0} R{h.Freshness,3:0} E{h.Edge,3:0} {(h.Off ? h.Setback.Name : h.Routine),-8} {(s.EnteredIn(h.Id) is { } r ? $"in {Conditions.Title(r)} {Units.ShortDistance(r.Furlongs)} {r.Surface}, {r.Entries.Count} run, {engine.Content.Jockeys[r.Entries.Find(e => e.Horse == h.Id).Jockey].Name}" : "")}");
 			}
@@ -74,7 +74,7 @@ public static class SeasonLab
 			Console.WriteLine($"  [{news.Week}] {news.Text}");
 		Console.WriteLine($"End: {s.Ending} in week {s.Week}, ${s.Money:N0}, {s.Me.Points} pts, rank {engine.Rank}. {s.Me.Starts}: {s.Me.Wins}-{s.Me.Seconds}-{s.Me.Thirds}, stakes {s.Me.StakesWins}");
 		foreach (var stable in s.Standings().Take(10))
-			Console.WriteLine($"   {stable.Points,4} {stable.Trainer,-24} {stable.Starts}: {stable.Wins}-{stable.Seconds}-{stable.Thirds} stakes {stable.StakesWins} ${stable.Earnings:N0}");
+			Console.WriteLine($"   {stable.MeetWins,3} wins {stable.Points,4} pts {stable.Trainer,-24} {stable.Starts}: {stable.Wins}-{stable.Seconds}-{stable.Thirds} stakes {stable.StakesWins} ${stable.Earnings:N0}");
 		// Who makes the leading rival what it is.
 		var top = s.Standings().First(x => x.Id != 0);
 		foreach (var h in s.Horses.Where(h => h.Lines.Any(l => l.Week >= 1 && l.StableWas == top.Id)).OrderByDescending(h => h.Lines.Where(l => l.Week >= 1).Sum(l => l.Earned)).Take(options.Whole("top", 0)))
@@ -99,7 +99,7 @@ public static class SeasonLab
 			if (s.Phase == Phase.Evening && s.Week == 16)
 				at16 = s.Me.Points;
 		}
-		return new Season(s.Ending, s.Week, s.Money, s.Me.Reputation, engine.Rank, s.Me, s.Me.StakesWins, s.Stables.Where(x => x.Id != 0).Max(x => x.Reputation), s.MyHorses.Count(), at8, at16, s.Meets.Count(m => m.Mine && m.Week < 24), s.Week == 24 ? s.Stables.Where(x => x.Id != 0).Max(x => x.Points) : 0, s.Week == 24 ? s.Me.Points : 0, low, s.News.Count(n => n.Kind == "vet"));
+		return new Season(s.Ending, s.Week, s.Money, s.Me.Reputation, engine.Rank, s.Me, s.Me.StakesWins, s.Stables.Where(x => x.Id != 0).Max(x => x.Reputation), s.MyHorses.Count(), at8, at16, s.Meets.Count(m => m.Mine && m.Week < 24), s.Week == 24 ? s.Stables.Where(x => x.Id != 0).Max(x => x.MeetWins) : 0, s.Week == 24 ? s.Me.MeetWins : 0, low, s.News.Count(n => n.Kind == "vet"));
 	}
 
 	public static void Plans(Options options)
@@ -108,14 +108,14 @@ public static class SeasonLab
 		var level = options.Whole("class", 1);
 		var only = options.Text("plan");
 		Console.WriteLine($"{seasons} seasons each at class {level}");
-		Console.WriteLine($"{"plan",-10}{"success",9}{"fall",6}{"cup",6}{"earlier",8}{"lost wk8",10}{"wk16",6}{"broke",7} | {"points",7}{"rank",6}{"best rival",11}{"spring",8}{"summer",7}{"fall",6}{"best",6} | {"starts",7}{"win%",6}{"money%",8}{"stakes",8}{"earned",10}{"money",10}{"horses",8}{"vet",5}");
+		Console.WriteLine($"{"plan",-10}{"success",9}{"fall",6}{"cup",6}{"earlier",8}{"lost wk8",10}{"wk16",6}{"broke",7} | {"points",7}{"rank",6}{"best rival",11}{"spring",8}{"summer",7}{"wins",6}{"best",6} | {"starts",7}{"win%",6}{"money%",8}{"stakes",8}{"earned",10}{"money",10}{"horses",8}{"vet",5}");
 		foreach (var plan in BotPlan.All.Where(p => only == null || only.Split(',').Contains(p.Name)))
 		{
 			var all = Lab.Many(seasons, seed => Play(plan, seed, level));
 			double Of(Func<Season, bool> test) => all.Count(test) / (double)all.Length;
 			var starts = all.Sum(x => x.Me.Starts);
 			Console.WriteLine($"{plan.Name,-10}{Of(x => x.Ending >= Ending.LeadingTrainer),9:0%}{Of(x => x.Ending is Ending.LeadingTrainer or Ending.GrandSeason),6:0%}{Of(x => x.Ending is Ending.CupWinner or Ending.GrandSeason),6:0%}{all.Average(x => x.Titles),8:0.00}{Of(x => x.Ending == Ending.NoStalls && x.Week == 8),10:0%}{Of(x => x.Ending == Ending.NoStalls && x.Week == 16),6:0%}{Of(x => x.Ending == Ending.Broke),7:0%} | "
-				+ $"{all.Average(x => x.Points),7:0}{all.Average(x => x.Rank),6:0.0}{all.Average(x => x.Best),11:0}{all.Average(x => x.At8),8:0}{all.Where(x => x.At16 > 0).Select(x => (double)x.At16).DefaultIfEmpty(0).Average(),7:0}{all.Where(x => x.FallBest > 0).Select(x => (double)x.FallMine).DefaultIfEmpty(0).Average(),6:0}{all.Where(x => x.FallBest > 0).Select(x => (double)x.FallBest).DefaultIfEmpty(0).Average(),6:0} | "
+				+ $"{all.Average(x => x.Points),7:0}{all.Average(x => x.Rank),6:0.0}{all.Average(x => x.Best),11:0}{all.Average(x => x.At8),8:0}{all.Where(x => x.At16 > 0).Select(x => (double)x.At16).DefaultIfEmpty(0).Average(),7:0}{all.Where(x => x.FallBest > 0).Select(x => (double)x.FallMine).DefaultIfEmpty(0).Average(),6:0.0}{all.Where(x => x.FallBest > 0).Select(x => (double)x.FallBest).DefaultIfEmpty(0).Average(),6:0.0} | "
 				+ $"{starts / (double)all.Length,7:0}{all.Sum(x => x.Me.Wins) / (double)starts,6:0%}{all.Sum(x => x.Me.Wins + x.Me.Seconds + x.Me.Thirds) / (double)starts,8:0%}{all.Average(x => x.Stakes),8:0.0}{all.Average(x => x.Me.Earnings),10:N0}{all.Average(x => x.Money),10:N0}{all.Average(x => x.Horses),8:0.0}{all.Average(x => x.Setbacks),5:0.0}");
 		}
 	}

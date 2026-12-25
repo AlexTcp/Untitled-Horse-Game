@@ -203,7 +203,12 @@ public sealed partial class SeasonEngine
 		if (position == 1 && race.Type == RaceType.Stakes)
 			stable.StakesWins++;
 		if (field >= FullField)
+		{
+			stable.MeetWins += position == 1 ? 1 : 0;
+			stable.MeetSeconds += position == 2 ? 1 : 0;
+			stable.MeetThirds += position == 3 ? 1 : 0;
 			Credit(stable, Points(race, position));
+		}
 		if (horse.Stable != SeasonState.Mine || race.Week < 1)
 			return earned;
 		Pay("Purses", earned);
@@ -219,10 +224,10 @@ public sealed partial class SeasonEngine
 		stable.Reputation = Math.Max(0, stable.Reputation + points);
 	}
 
-	/// <summary>Races smaller than this do not count for reputation.</summary>
+	/// <summary>Races smaller than this count neither for the title nor with the racing office.</summary>
 	private const int FullField = 4;
 
-	/// <summary>Reputation for a finish. A win by class, then shares of it.</summary>
+	/// <summary>Standing for a finish. A win by class, then shares of it.</summary>
 	public static int Points(RaceCard race, int position)
 	{
 		var win = race.Type switch
@@ -341,19 +346,19 @@ public sealed partial class SeasonEngine
 	/// <summary>What the track gives its leading trainer.</summary>
 	public const int TitlePurse = 25000;
 
-	/// <summary>The training title of a meet goes to the stable with the most points at it.</summary>
+	/// <summary>The training title of a meet goes to the stable with the most wins at it.</summary>
 	private void CloseMeet()
 	{
 		var meet = Content.Meet(S.Week);
 		var first = S.Standings()[0];
-		S.Meets.Add(new MeetResult { Meet = meet.Name, Week = S.Week, Winner = first.Id, Trainer = first.Trainer, Points = first.Points, MyPoints = S.Me.Points, MyRank = Rank });
+		S.Meets.Add(new MeetResult { Meet = meet.Name, Week = S.Week, Winner = first.Id, Trainer = first.Trainer, Wins = first.MeetWins, MyWins = S.Me.MeetWins, MyRank = Rank });
 		if (first.Id == SeasonState.Mine)
 		{
 			Pay("Training title", TitlePurse);
 			Say("win", $"Leading trainer of the {meet.Name}! Your name goes on the board by the paddock.");
 		}
 		else
-			Say("rival", $"{first.Trainer} is leading trainer of the {meet.Name} with {first.Points} points. You finished {Ordinal(Rank)} with {S.Me.Points}.");
+			Say("rival", $"{first.Trainer} is leading trainer of the {meet.Name} with {first.MeetWins} wins. You finished {Ordinal(Rank)} with {S.Me.MeetWins}.");
 	}
 
 	/// <summary>Runs whatever has not been run and closes the day.</summary>
