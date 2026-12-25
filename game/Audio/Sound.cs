@@ -117,6 +117,11 @@ public partial class Sound : Node
 	{
 		if (_it == this)
 			_it = null;
+		// The audio thread lets go of a stopped sound with its next mix, some hundredths of a second away. If the game ends
+		// before that, the engine complains of resources still in use.
+		foreach (var child in GetChildren())
+			(child as AudioStreamPlayer)?.Stop();
+		OS.DelayMsec((int)(Math.Max(0, AudioServer.GetTimeToNextMix()) * 1000) + 15);
 	}
 
 	public override void _Process(double delta)
