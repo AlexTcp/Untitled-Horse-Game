@@ -622,13 +622,20 @@ def lean(pitch):
     return -(90 - math.degrees(math.atan(pitch)))
 
 
-def cupola(part, rng, at, r, sink, louvres=3):
-    """A louvred ventilator astride a ridge: `at` is the ridge under its middle, r half its width and `sink` how far its
-    walls go down into the roof. Returns the height of its tip."""
+def cupola(part, rng, at, r, sink, louvres=3, along="z"):
+    """A louvred ventilator astride a ridge that runs along x or z: `at` is the ridge under its middle, r half its width
+    and `sink` how far the roof falls beside it. Returns the height of its tip."""
     x, ridge, z = at
     y0, y1 = ridge + 0.38 * r / 0.72, ridge + 1.15 * r / 0.72
     with part.at((x, 0, z)):
-        part.box((-r, r), (ridge - sink, y0 - 0.10 * r), (-r, r), "Trim", 0.0, "yY")
+        for turn in range(4):  # the foot, cut to the slopes
+            low, top = ridge - sink, y0 - 0.10 * r
+            with part.at((0, 0, 0), (0, 90 * turn, 0)):
+                if (turn % 2 == 0) == (along == "z"):
+                    for a, b in ((-r, 0), (0, r)):
+                        part.face([(a, low if a else ridge - 0.05, r), (b, low if b else ridge - 0.05, r), (b, top, r), (a, top, r)], "Trim")
+                else:
+                    part.face([(-r, low, r), (r, low, r), (r, top, r), (-r, top, r)], "Trim")
         part.box((-r * 1.11, r * 1.11), (y0 - 0.14 * r, y0), (-r * 1.11, r * 1.11), "Trim", 0.0, "")
         for turn in range(4):
             with part.at((0, 0, 0), (0, 90 * turn, 0)):

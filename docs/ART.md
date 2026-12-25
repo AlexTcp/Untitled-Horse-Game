@@ -121,3 +121,18 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `barn_stall.glb` | One stall front of a wooden shedrow, 3.6 m wide, tiled sideways: board walls, Dutch door with the top leaf open (opening 1.2 m wide, 1.3 to 2.5 m high), post, eave, nameplate node `Plate`, hook with a halter |
 | `barn_end.glb`, `hay_bale.glb`, `bucket.glb`, `lantern.glb`, `saddle_rack.glb`, `wheelbarrow.glb` | Barn dressing |
 | `winners_circle.glb` | Low hedge ring, sign, flower urns |
+
+### Placing the pieces
+
+Everything faces +Z and tiles along X. Ends are built for the +X side; use `Scale.X = -1` on the other.
+
+| Piece | Origin | Step | Moving nodes (turn about Y) |
+|---|---|---|---|
+| `gate_stall` | Centre of the front-door hinge line | 1.05 m | `DoorL` +55° (+X side), `DoorR` -55°, `TailL` -54°, `TailR` +54° |
+| `gate_end`, `barn_end` | At half the row's width from its centre | | `Vane` on the barn |
+| `grandstand_mid`, `grandstand_end` | Module centre on the front wall | 12 m | `Pennant` on the end |
+| `barn_stall` | Door centre on the wall face | 3.6 m | `DoorLow` -105° opens, `DoorTop` +171° shuts |
+| `rail_bar`, `rail_post` | Rail face | 1 m, a post every 3 m | |
+| `hedge` | Centre | 2 m | |
+
+Render with linear tonemapping: filmic washes the palette out. `scenes/dev/env_track.tscn` and `env_barn.tscn` show the kit.

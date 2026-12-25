@@ -18,7 +18,7 @@ public partial class EnvBarnPreview : EnvPreview
 		Views["props"] = (new Vector3(-1.2f, 1.5f, 8.6f), new Vector3(-0.6f, 0.6f, 4.6f), 48);
 
 		Ground(-200, 200, -200, -8.5f, -0.02f, Turf, TurfDark, 6);
-		Ground(-200, 200, -8.5f, 15, -0.02f, Dirt, DirtDark, 0.4f, along: true);
+		Ground(-200, 200, -8.5f, 15, -0.02f, Dirt, DirtDark, 0.13f, harrowed: true);
 		Ground(-200, 200, 15, 200, -0.02f, Turf, TurfDark, 6);
 
 		for (int i = 0; i < 5; i++)
@@ -31,17 +31,18 @@ public partial class EnvBarnPreview : EnvPreview
 				((Node3D)stall.FindChild("DoorLow")).RotationDegrees = new Vector3(0, -105, 0);    // and one that stands open
 			Place("bucket", x + 1.62f, 0.02f, 0.34f, 40 * i);
 			if (i % 2 == 0)
-				Place("lantern", x + 0.9f, 1.96f, 3.0f, 20);
+				Place("lantern", x + 0.642f, 1.903f, 3.0f, 90);      // on the hook under the beam
 		}
-		Place("barn_end", 2.5f * Step, 0, 0);
-		Place("barn_end", -2.5f * Step, 0, 0, mirror: true);
+		Wind(Place("barn_end", 2.5f * Step, 0, 0), "Vane", 24, false);
+		Wind(Place("barn_end", -2.5f * Step, 0, 0, mirror: true), "Vane", 24, true);
 
 		Place("hay_bale", 6.3f, 0, 3.75f, 4);
 		Place("hay_bale", 6.35f, 0, 4.24f, -2);
 		Place("hay_bale", 6.3f, 0.37f, 4.0f, 86);
 		Place("saddle_rack", -1.9f, 0, 4.7f, 158);
 		Place("wheelbarrow", 1.35f, 0, 5.1f, -150);
-		Place("flowerbed", 12.6f, 0, 3.0f, 0);
+		Place("flowerbed", 9.95f, 0, -1.8f, 90);
+		Place("flowerbed", 9.95f, 0, -5.4f, 90);
 
 		string[] broad = { "tree_a", "tree_b", "tree_c", "tree_b" };
 		Trees(20, new Rect2(-55, -46, 110, 26), broad);

@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import envkit as k
 import foliage
-from envkit import Part
+from envkit import Part, Vector
 
 # ------------------------------------------------------------------------------------------------------ starting gate
 #
@@ -489,15 +489,22 @@ def winners_circle():
         a = math.radians(k.lerp(360 - opening, opening, i / cells))
         path.append((middle * math.sin(a), 0.0, middle * math.cos(a)))
     foliage.clipped(ring, rng, path, 0.62, 0.68, 0.24)
-    # Bedding plants at the foot of the hedge
-    urns, count = ((3.22, 4.55), (-3.22, 4.55), (2.15, -4.15), (-2.15, -4.15)), 38
-    for i in range(count):
-        a = math.radians(k.lerp(80, 280, (i + 0.5) / count))
-        r = 4.62 + rng.uniform(-0.03, 0.03)
-        if any(math.hypot(r * math.sin(a) - x, r * math.cos(a) - z) < 0.42 for x, z in urns):
-            continue
-        foliage.plant(ring, rng, (r * math.sin(a), y, r * math.cos(a)), 0.21, rng.uniform(0.25, 0.32), 3,
-                      ((BURGUNDY, "#A5404A"), (CREAM, BLUSH))[i % 2], 0.088, 6)
+    # A flower border at the foot of the hedge, with room for the two urns at the back
+    urns = (3.22, 4.55), (-3.22, 4.55), (2.15, -4.15), (-2.15, -4.15)
+    for a0, a1 in ((80, 147), (158, 202), (213, 280)):
+        def border(t, r=4.62):
+            a = math.radians(k.lerp(a0, a1, t))
+            return Vector((r * math.sin(a), y, r * math.cos(a)))
+
+        n = round((a1 - a0) / 2.9)
+        foliage.clipped(ring, rng, [border(i / n) for i in range(n + 1)], 0.42, 0.24, 0.17, rough=0.055, mat="Leaf")
+        flowers = round((a1 - a0) * 0.51)
+        for i in range(flowers):
+            out = rng.uniform(-0.20, 0.11)
+            spot = border((i + 0.5 + rng.uniform(-0.3, 0.3)) / flowers, 4.62 + out)
+            facing = Vector((0, 1, 0)) + Vector((spot.x, 0, spot.z)).normalized() * (out * 4 - 0.2)
+            colours = ((BURGUNDY, "#A5404A"), (CREAM, BLUSH))[i // 5 % 2]
+            foliage.bloom(ring, rng, spot + Vector((0, 0.25 - 2.4 * out * out, 0)), facing, 0.088, colours[i % 2], 5)
     for x, z in urns:
         urn(ring, rng, x, z, (BURGUNDY, CREAM, BLUSH))
     # The sign behind, over the hedge

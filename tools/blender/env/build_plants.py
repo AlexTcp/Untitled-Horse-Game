@@ -107,7 +107,7 @@ def hedge():
     rng = k.seeded("hedge")
     h = Part("Hedge")
     foliage.clipped(h, rng, [(-1 + 2 * i / 14, 0, 0) for i in range(15)], 0.70, 0.98, 0.15, tiled=True)
-    k.write("hedge", [h], 600)
+    k.write("hedge", [h], 650)
 
 
 def flowerbed():
@@ -125,12 +125,14 @@ def flowerbed():
             xx = (a - 0.11, a) if x > 0 else (-a, -a + 0.11)
             bed.box(xx, (0, 0.12), (-0.485 + 0.485 * i, -0.004 + 0.485 * i), "Stone", 0.0, "y", k.vary(rng, 0.12, 0.02))
     bed.face([(-1.4, 0.08, 0.5), (1.4, 0.08, 0.5), (1.4, 0.08, -0.5), (-1.4, 0.08, -0.5)], "Soil")
+    plants = []
     for n in range(6):  # geraniums at the back
-        x = -1.17 + 2.34 * n / 5 + rng.uniform(-0.03, 0.03)
-        foliage.plant(bed, rng, (x, 0.08, -0.26), 0.27, rng.uniform(0.40, 0.50), 5, (BURGUNDY, BURGUNDY, "#A5404A"), 0.088)
+        x = -1.15 + 2.30 * n / 5 + rng.uniform(-0.03, 0.03)
+        plants.append(((x, 0.08, -0.23), 0.28, rng.uniform(0.38, 0.48), 5, (BURGUNDY, BURGUNDY, "#A5404A"), 0.088))
     for n in range(7):  # lower, paler plants in the gaps before them
-        x = -1.20 + 2.40 * n / 6 + rng.uniform(-0.03, 0.03)
-        foliage.plant(bed, rng, (x, 0.08, 0.08), 0.215, rng.uniform(0.23, 0.29), 3, (CREAM, BLUSH, CREAM), 0.082, 7)
+        x = -1.19 + 2.38 * n / 6 + rng.uniform(-0.03, 0.03)
+        plants.append(((x, 0.08, 0.09), 0.235, rng.uniform(0.23, 0.29), 3, (CREAM, BLUSH, CREAM), 0.082))
+    foliage.bedding(bed, rng, plants, 452)
     for n in range(22):  # and a low edging
         x = -1.33 + 2.66 * n / 21
         z = 0.36 + 0.05 * (n % 2) + rng.uniform(-0.015, 0.015)

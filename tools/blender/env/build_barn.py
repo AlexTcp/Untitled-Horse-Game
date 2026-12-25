@@ -21,6 +21,7 @@ SILL, HEAD = 1.30, 2.50                # the open upper half of the door, where 
 HEADER = (2.74, 2.96)                  # the long beam over the doors
 AISLE = 3.0                            # the line of posts
 BEAM = (2.42, 2.64)                    # the beam on the posts
+LANTERN = 0.62                         # x of the lantern hook under that beam
 PITCH = 0.36
 RIDGE = -3.6
 EAVE = 3.52                            # where the roof ends in front
@@ -268,6 +269,8 @@ def barn_stall():
     for i in range(6):
         rafter(stall, -1.5 + 0.6 * i, rng.uniform(0.86, 1.0))
     stall.box((-HALF, HALF), BEAM, (AISLE - 0.075, AISLE + 0.075), "Trim", 0.018, "xX", along="x")
+    hook = [(LANTERN + a, BEAM[0] + b, AISLE) for a, b in ((0.0, 0.01), (0.0, -0.045), (0.018, -0.068), (0.044, -0.062), (0.050, -0.035))]
+    stall.tube(hook, 0.007, "Iron", 4)
     post(stall, -HALF, 1)
     post(stall, HALF, -1)
     aisle(stall, -HALF, HALF)
@@ -299,7 +302,8 @@ def barn_stall():
 # ----------------------------------------------------------------------------------------------------------- the end
 
 def weathervane(part, x, y, z):
-    """A trotting horse over an arrow, cut from sheet iron."""
+    """A trotting horse over an arrow, cut from sheet iron, on a rod with a brass ball. Returns the vane, a node of its
+    own that turns on the rod."""
     horse = [(-0.50, 0.02), (-0.42, 0.00), (-0.34, 0.19), (-0.23, 0.29), (-0.17, 0.17), (-0.25, 0.04), (-0.16, 0.02), (-0.07, 0.19),
              (-0.03, 0.32), (0.10, 0.30), (0.19, 0.28), (0.17, 0.12), (0.12, 0.01), (0.21, 0.00), (0.25, 0.14), (0.28, 0.27),
              (0.43, 0.25), (0.40, 0.11), (0.48, 0.10), (0.54, 0.29), (0.40, 0.38), (0.38, 0.47), (0.45, 0.62), (0.54, 0.60),
@@ -309,11 +313,13 @@ def weathervane(part, x, y, z):
     with part.at((x, y, z)):
         part.lathe([(0.018, 0.0), (0.014, 0.46)], "Iron", 5, 60)
         part.ball((0, 0.22, 0), 0.05, "Brass", 7, 4)
-        with part.at((0, 0.42, 0), scale=(0.95, 0.95, 0.95)):
-            part.box((-0.62, 0.66), (-0.012, 0.012), (-0.008, 0.008), "Iron", 0.0, "")
-            part.plate([(0.64, -0.075), (0.86, 0.0), (0.64, 0.075)], (-0.008, 0.008), "Iron")
-            part.plate([(-0.80, -0.085), (-0.56, -0.02), (-0.56, 0.02), (-0.80, 0.085), (-0.72, 0.0)], (-0.008, 0.008), "Iron")
-            part.plate(horse, (-0.009, 0.009), "Iron")
+    vane = Part("Vane", (x, y + 0.42, z))
+    with vane.at((x, y + 0.42, z), scale=(0.95, 0.95, 0.95)):
+        vane.box((-0.62, 0.66), (-0.012, 0.012), (-0.008, 0.008), "Iron", 0.0, "")
+        vane.plate([(0.64, -0.075), (0.86, 0.0), (0.64, 0.075)], (-0.008, 0.008), "Iron")
+        vane.plate([(-0.80, -0.085), (-0.56, -0.02), (-0.56, 0.02), (-0.80, 0.085), (-0.72, 0.0)], (-0.008, 0.008), "Iron")
+        vane.plate(horse, (-0.009, 0.009), "Iron")
+    return vane
 
 
 def barn_end():
@@ -369,6 +375,8 @@ def barn_end():
     end.face([(0.0, HEADER[1], 0.0), (x, HEADER[1], 0.0), (x, deck(0), 0.0), (0.0, deck(0), 0.0)], "Siding", tone=0.9)
     end.box((0.0, x + 0.05), (0, HEADER[0]), (-0.02, 0.06), "Trim", 0.0, "xyY")
     end.box((0.0, x + 0.06), HEADER, (-0.02, 0.09), "Trim", 0.0, "x")
+    end.box((0.0, x + 0.05), (0.24, deck(0) - 0.05), (BACK_WALL - 0.05, BACK_WALL + 0.02), "Trim", 0.0, "xyYZ")     # rear corner board
+    end.box((0.0, x + 0.05), (0, 0.24), (BACK_WALL - 0.05, BACK_WALL + 0.02), "Stone", 0.0, "xyZ")
     # Over the aisle: the last post, a tie beam to the wall, and boards from there to the roof
     post(end, 0, 1, braces=False)
     end.box((0.0, 0.16), BEAM, (AISLE - 0.075, AISLE + 0.075), "Trim", 0.018, "x", along="x")
@@ -384,21 +392,23 @@ def barn_end():
         shade = k.vary(rng, 0.16, 0.03)
         end.face([(0.055, BEAM[1], b), (0.055, BEAM[1], a), (0.055, deck(a), a), (0.055, deck(b), b)], "Siding", tone=shade)
         end.face([(0.045, BEAM[1], a), (0.045, BEAM[1], b), (0.045, deck(b), b), (0.045, deck(a), a)], "Siding", tone=k.times(shade, 0.8))
+    end.face([(0.045, BEAM[1], AISLE), (0.055, BEAM[1], AISLE), (0.055, deck(AISLE), AISLE), (0.045, deck(AISLE), AISLE)], "Siding", tone=0.8)
     aisle(end, 0.0, 0.48)
     # The roof runs out over the gable, on short outriggers, to a barge board
     roof(end, rng, 0.0, over, ends="X")
+    end.face([(x - 0.02, deck(0), 0.0), (x - 0.02, top, RIDGE), (over, top, RIDGE), (over, deck(0), 0.0)], "Wood", tone=(1.05, 1.01, 0.94))
     for z in (EAVE - 0.55, 1.0, -1.3, RIDGE, -5.6, BACK_EAVE + 0.4):
         y = deck(z) - 0.005
-        end.box((0.0, over - 0.05), (y - 0.13, y), (z - 0.05, z + 0.05), "Wood", 0.0, "xXY")
+        end.box((0.05, over), (y - 0.13, y), (z - 0.05, z + 0.05), "Wood", 0.0, "xXY")
     for a, b in (((EAVE + 0.05), RIDGE - 0.03), ((BACK_EAVE - 0.05), RIDGE + 0.03)):
-        end.beam((over + 0.02, deck(a) - 0.03, a), (over + 0.02, deck(b if b <= RIDGE else 2 * RIDGE - b) - 0.03 + 0.0, b), 0.05, 0.22, "Trim", 0.0, "a")
+        end.beam((over + 0.02, deck(a) - 0.015, a), (over + 0.02, deck(b if b <= RIDGE else 2 * RIDGE - b) - 0.015, b), 0.05, 0.275, "Trim", 0.0, "a")
     with end.at((over + 0.02, top - 0.42, RIDGE), (0, 90, 0)):
         end.lathe([(0.0, -0.10), (0.035, 0.0), (0.05, 0.12), (0.035, 0.24), (0.035, 0.62), (0.075, 0.70), (0.075, 0.78), (0.0, 0.98)], "Trim", 7, 50)
     # A ventilator on the ridge over the last stall
-    tip = k.cupola(end, rng, (-HALF, top + 0.05, RIDGE), 0.44, 0.30)
-    weathervane(end, -HALF, tip - 0.02, RIDGE)
-    k.shade_by_occlusion([end], 0.9, reach=1.5)
-    k.write("barn_end", [end], 2600)
+    tip = k.cupola(end, rng, (-HALF, top + 0.05, RIDGE), 0.44, 0.24, along="x")
+    vane = weathervane(end, -HALF, tip - 0.02, RIDGE)
+    k.shade_by_occlusion([end, vane], 0.9, reach=1.5)
+    k.write("barn_end", [end, vane], 2600)
 
 
 # ------------------------------------------------------------------------------------------------------------ props
