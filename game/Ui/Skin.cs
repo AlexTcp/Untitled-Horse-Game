@@ -25,6 +25,11 @@ public static class Skin
 	public static readonly Color Navy = Color.FromHtml("#24375A");
 	public static readonly Color Plum = Color.FromHtml("#573A5C");
 
+	// Condition bars take the colour of the cards that fill them.
+	public static readonly Color Fitness = GreenMid;
+	public static readonly Color Freshness = Brass;
+	public static readonly Color Edge = BurgundyLight;
+
 	private static readonly FontFile Playfair = GD.Load<FontFile>("res://assets/fonts/PlayfairDisplay.ttf");
 	private static readonly FontFile PlayfairItalic = GD.Load<FontFile>("res://assets/fonts/PlayfairDisplay-Italic.ttf");
 
@@ -36,6 +41,9 @@ public static class Skin
 	/// <summary>Figures, tables and small headings, set narrow like past performances.</summary>
 	public static readonly Font Data = GD.Load<FontFile>("res://assets/fonts/BarlowCondensed-Medium.ttf");
 	public static readonly Font DataBold = GD.Load<FontFile>("res://assets/fonts/BarlowCondensed-SemiBold.ttf");
+
+	/// <summary>The same in capitals with air between them, for small headings.</summary>
+	public static readonly Font Heading = new FontVariation { BaseFont = DataBold, SpacingGlyph = 1 };
 
 	/// <summary>Sentences.</summary>
 	public static readonly Font Body = GD.Load<FontFile>("res://assets/fonts/Barlow-Regular.ttf");

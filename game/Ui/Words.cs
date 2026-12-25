@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using HorseGame.Core.Content;
+using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
+
+namespace HorseGame.Ui;
+
+/// <summary>How the game says things that come up on more than one page.</summary>
+public static class Words
+{
+	public static string Money(int amount) => amount < 0 ? $"−${-amount:N0}" : $"${amount:N0}";
+
+	/// <summary>"4yo bay filly".</summary>
+	public static string Kind(Horse horse) => $"{horse.Age}yo {horse.CoatName} {horse.SexName}";
+
+	/// <summary>"14: 3-2-1, $84,300".</summary>
+	public static string Record(Horse horse)
+	{
+		var career = horse.Career();
+		return career.Starts == 0 ? "Unraced" : $"{career}, {Money(career.Earnings)}";
+	}
+
+	/// <summary>The last finishes, newest first: "2-1-5".</summary>
+	public static string Finishes(Horse horse, int count = 5) => horse.Lines.Count == 0 ? "–" : string.Join("-", horse.Lines.AsEnumerable().Reverse().Take(count).Select(l => l.Finish));
+
+	/// <summary>The last figures, newest first: "61 58 64".</summary>
+	public static string LastFigures(Horse horse, int count = 3) => horse.Lines.Count == 0 ? "–" : string.Join("  ", horse.Lines.AsEnumerable().Reverse().Take(count).Select(l => l.Figure));
+
+	public static string Surface(Surface surface) => surface switch { Core.Racing.Surface.Turf => "turf", Core.Racing.Surface.Synthetic => "synthetic", _ => "dirt" };
+
+	/// <summary>"6f dirt".</summary>
+	public static string Trip(RaceCard race) => $"{Units.ShortDistance(race.Furlongs)} {Surface(race.Surface)}";
+
+	/// <summary>"3yo and up, fillies and mares".</summary>
+	public static string Who(RaceCard race)
+	{
+		var ages = race.Ages switch { "2yo" => "2yo", "3yo" => "3yo", "4up" => "4yo and up", _ => "3yo and up" };
+		return race.Fillies ? $"{ages}, {(race.Ages is "2yo" or "3yo" ? "fillies" : "fillies and mares")}" : ages;
+	}
+
+	public static string Style(Horse horse) => Form.Style(horse) is { } style ? Form.Name(style) : "Unknown";
+
+	/// <summary>Jockey's name with the allowance, as programs print it: "Pip Larkin (−7)".</summary>
+	public static string Rider(JockeyDef jockey) => jockey.Allowance > 0 ? $"{jockey.Name} (−{jockey.Allowance})" : jockey.Name;
+
+	public static string Weeks(int weeks) => weeks == 1 ? "1 week" : $"{weeks} weeks";
+
+	public static string Count(int n, string one, string many = null) => n == 1 ? $"1 {one}" : $"{n} {many ?? one + "s"}";
+
+	public static Color FitColor(Fit fit) => fit switch
+	{
+		Fit.StandsOut => Skin.Green,
+		Fit.FitsWell => Skin.GreenMid,
+		Fit.HasAChance => Skin.Brass.Darkened(0.12f),
+		Fit.UpAgainstIt => Skin.BurgundyLight,
+		_ => Skin.InkSoft,
+	};
+
+	/// <summary>Colour of a condition word: green for ready, brass for middling, red for not today.</summary>
+	public static Color ConditionColor(string word) => word switch
+	{
+		"Spot on" or "Sharp" => Skin.GreenMid,
+		"Off" or "Tired" => Skin.Burgundy,
+		"Dull" or "Short of work" => Skin.BurgundyLight,
+		_ => Skin.Brass.Darkened(0.15f),
+	};
+
+	public static string RoutineName(Routine routine) => routine switch { Routine.Rest => "Rest", Routine.Easy => "Easy days", _ => "Gallops" };
+
+	public static string RoutineIcon(Routine routine) => routine switch { Routine.Rest => "rest", Routine.Easy => "leaf", _ => "gallop" };
+
+	public static string RoutineHint(Routine routine) => routine switch
+	{
+		Routine.Rest => "Stall and paddock only: the most freshness, but fitness and edge slip.",
+		Routine.Easy => "Walks and jogs: some freshness back, a little fitness lost.",
+		_ => "A gallop most mornings: holds condition and builds fitness slowly.",
+	};
+
+	public static string WeatherIcon(double chance) => chance > 0.45 ? "rain" : chance > 0.2 ? "cloud" : "sun";
+
+	public static string Weather(double chance) => chance > 0.6 ? "Rain is likely by Saturday" : chance > 0.4 ? "Rain is as likely as not by Saturday" : chance > 0.2 ? "A chance of rain by Saturday" : "Dry until Saturday, they say";
+
+	/// <summary>What everybody at the track says about the rail this week.</summary>
+	public static string Rail(double depth) => depth < 0.012 ? "The rail is riding quick" : depth > 0.035 ? "The rail is deep: wide is better" : "The track is riding fair";
+
+	public static Color FamilyColor(CardFamily family) => family switch
+	{
+		CardFamily.Gallop => Skin.GreenMid.Darkened(0.12f),
+		CardFamily.Work => Skin.Burgundy,
+		CardFamily.School => Skin.Navy,
+		CardFamily.Care => Skin.Brass.Darkened(0.18f),
+		_ => Skin.Plum,
+	};
+
+	public static string FamilyIcon(CardFamily family) => family switch { CardFamily.Gallop => "gallop", CardFamily.Work => "work", CardFamily.School => "school", CardFamily.Care => "care", _ => "office" };
+
+	public static string EndingTitle(Ending ending) => ending switch
+	{
+		Ending.GrandSeason => "A Grand Season",
+		Ending.CupWinner => "A Cup on the Shelf",
+		Ending.LeadingTrainer => "Leading Trainer",
+		Ending.NoStalls => "No Stalls",
+		Ending.Broke => "The Feed Man Wants His Money",
+		_ => "The Season Is Over",
+	};
+
+	public static readonly (PositionCall Call, string Text, string Hint)[] Positions =
+	[
+		(PositionCall.JockeysCall, "Rider's choice", "The rider puts the horse where it is happiest."),
+		(PositionCall.Lead, "Go to the front", "Ask for the lead from the gate. Costs energy if others want it too."),
+		(PositionCall.Stalk, "Sit close", "Track the leaders a length or two behind."),
+		(PositionCall.Settle, "Settle", "Relax in the middle and save energy."),
+		(PositionCall.DropIn, "Drop in behind", "Take back to the rear, find cover, and come late."),
+	];
+
+	public static readonly (PathCall Call, string Text, string Hint)[] Paths =
+	[
+		(PathCall.JockeysCall, "Rider's choice", "The rider picks the path."),
+		(PathCall.SaveGround, "Save ground", "Stay down on the inside. Shorter, but it can get tight."),
+		(PathCall.StayClear, "Stay clear", "Keep out of trouble, a path or two wider."),
+	];
+
+	public static readonly (MoveCall Call, string Text, string Hint)[] Moves =
+	[
+		(MoveCall.JockeysCall, "Rider's choice", "The rider goes when it feels right."),
+		(MoveCall.Early, "Move early", "Start the run before the far turn is over. For a horse that stays."),
+		(MoveCall.OnTheTurn, "On the turn", "Ask on the turn for home."),
+		(MoveCall.Wait, "Wait for the stretch", "Sit still until the stretch. For a horse with a turn of foot."),
+	];
+
+	/// <summary>Instructions in a phrase: "Sit close, save ground, wait for the stretch".</summary>
+	public static string Orders(Tactics tactics)
+	{
+		var parts = new List<string>();
+		if (tactics.Position != PositionCall.JockeysCall)
+			parts.Add(Positions.First(p => p.Call == tactics.Position).Text);
+		if (tactics.Path != PathCall.JockeysCall)
+			parts.Add(Paths.First(p => p.Call == tactics.Path).Text);
+		if (tactics.Move != MoveCall.JockeysCall)
+			parts.Add(Moves.First(p => p.Call == tactics.Move).Text);
+		return parts.Count == 0 ? "Ride as you find" : string.Join(", ", parts.Select((p, i) => i == 0 ? p : p.ToLowerInvariant()));
+	}
+
+	/// <summary>Horses of mine by how well they fit a race, those that may run first.</summary>
+	public static List<Horse> ByFit(IEnumerable<Horse> horses, RaceCard race) =>
+		[.. horses.OrderBy(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race)) != null).ThenByDescending(h => Advice.Margin(h, race))];
+}

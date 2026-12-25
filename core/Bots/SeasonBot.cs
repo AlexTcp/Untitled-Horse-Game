@@ -114,7 +114,8 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		}
 	}
 
-	private void PlanWeek()
+	/// <summary>Everything of a week up to going racing.</summary>
+	public void PlanWeek()
 	{
 		if (_e.EventNow != null)
 		{
