@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
 
 namespace HorseGame.Race;
 
@@ -21,14 +23,50 @@ public sealed class RaceShow
 
 	/// <summary>"Cinder Creek": the name on the grandstand and the boards. Also picks the scenery.</summary>
 	public string Track = "";
+
+	/// <summary>All courses of the track, so that the ones not raced on today are there as well.</summary>
+	public List<Course> Courses = [];
 	public Going Going;
 	public Sky Sky;
+
+	/// <summary>It is raining now, not only wet underfoot.</summary>
+	public bool Rain;
 
 	/// <summary>1 for an ordinary weekday card to 3 for Cup Day: how full the stands are and how loud.</summary>
 	public int Occasion = 1;
 
 	/// <summary>In post order, the same order as the recording's runners.</summary>
 	public List<ShowRunner> Runners = [];
+
+	/// <summary>Fills in the show for one of today's races that has been run and recorded.</summary>
+	public static RaceShow From(SeasonEngine engine, RaceOutcome outcome)
+	{
+		var (race, season, content) = (outcome.Race, engine.S, engine.Content);
+		var track = content.Track(race.Track);
+		var show = new RaceShow
+		{
+			Recording = outcome.Recording, Result = outcome.Result, Title = $"Race {race.Number}, {Conditions.Title(race)}", Terms = TermsOf(race.Furlongs, race.Surface, outcome.Going, race.Purse),
+			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race),
+		};
+		foreach (var entry in race.Entries.OrderBy(e => e.Post))
+		{
+			var horse = season.Horse(entry.Horse);
+			// The line written at the finish knows whose horse it was then. A claimed horse belongs to somebody else by now.
+			var line = outcome.Lines[outcome.Result.Runners.FindIndex(r => r.Entrant.HorseId == horse.Id)];
+			var stable = season.Stables[line.StableWas];
+			show.Runners.Add(new ShowRunner
+			{
+				Horse = horse.Name, Jockey = line.Jockey, Stable = stable.Name, Look = horse.Look, Silks = stable.Silks, Number = entry.Post, Mine = line.StableWas == SeasonState.Mine, Blinkers = line.Blinkers,
+			});
+		}
+		return show;
+	}
+
+	public static string TermsOf(double furlongs, Surface surface, Going going, int purse) =>
+		$"{Units.DistanceName(furlongs)}, {(surface == Surface.Synthetic ? "all weather" : surface.ToString().ToLowerInvariant())} ({going.ToString().ToLowerInvariant()}), purse ${purse:N0}";
+
+	/// <summary>The card runs from late morning into the evening.</summary>
+	private static Sky SkyOf(RaceCard race, int wet) => wet >= 2 ? Sky.Overcast : race.Number <= 2 ? Sky.Morning : race.Number >= 8 ? Sky.Evening : Sky.Afternoon;
 }
 
 public sealed class ShowRunner
