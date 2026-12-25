@@ -57,8 +57,8 @@ public partial class RaceView : Control
 	/// <summary>When a finish is close, the time between which its last strides are slowed.</summary>
 	private (double From, double Until) _close = (double.MaxValue, double.MaxValue);
 
-	/// <summary>The camera on the wire takes its picture before anything is shown.</summary>
-	private bool _posing;
+	/// <summary>Before anything is shown the horses pose on the wire for the photo. It takes some frames until they are drawn that way.</summary>
+	private int _posing;
 
 	public static RaceView Create(RaceShow show) => new RaceView { Name = "RaceView", _show = show, MouseFilter = MouseFilterEnum.Ignore }.Cover();
 
@@ -117,10 +117,10 @@ public partial class RaceView : Control
 		{
 			_cues.Add((_wire + Photo.Up, "photo"));
 			var line = _track.WireAt(0);
-			_photo = Photo.Create(_show, line, (float)Math.Max(_field.Now[results[0].Index].Across, _field.Now[results[1].Index].Across)).Place(0, 0.5f, 0, 0.5f, 40, 0, 40);
+			_photo = Photo.Create(_show, line, (float)Math.Max(_field.Now[results[0].Index].Across, _field.Now[results[1].Index].Across)).Place(0, 0.5f, 0, 0.5f, 40, -28, 40, -28);
 			_photo.GrowVertical = GrowDirection.Both;
 			AddChild(_photo);
-			_posing = true;
+			_posing = 3;
 		}
 		_hud.ShowControls();
 		Seek(Time);
@@ -139,11 +139,13 @@ public partial class RaceView : Control
 
 	public override void _Process(double delta)
 	{
-		if (_posing)
+		if (_posing > 0)
 		{
-			// One frame has been drawn with the horses on the wire. The gate was in view, so nobody saw them there.
-			_posing = false;
-			Render(0, true);
+			// The camera looks at the gate meanwhile.
+			if (--_posing == 1)
+				_photo.Take();
+			if (_posing == 0)
+				Render(0, true);
 			return;
 		}
 		if (_paused)
@@ -168,7 +170,7 @@ public partial class RaceView : Control
 
 	private void Render(double delta, bool jump)
 	{
-		if (!_posing)
+		if (_posing == 0)
 		{
 			_field.ShowAt(Time);
 			_kickback.ShowAt(Time);

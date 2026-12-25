@@ -46,21 +46,23 @@ void sky() {
 		c = mix(c, mix(horizon, cloud, 0.35 + 0.65 * low), body * mix(0.35, 0.95, low));
 	}
 	// The land beyond the end of the world: ridges one behind the other, each paler than the one before it.
+	// Taken round a circle, so that they meet where they began.
 	float around = atan(dir.x, -dir.z);                       // 0 behind the backstretch
+	vec2 circle = normalize(dir.xz + vec2(0.0, 1e-6));
 	float rise = dir.y / max(length(dir.xz), 0.01);
 	float land = country == 0 ? smoothstep(0.5, -0.1, cos(around)) : 1.0;       // out to sea there is none
 	vec3 wood = country == 1 ? vec3(0.23, 0.26, 0.26) : vec3(0.20, 0.31, 0.25);
 	float high = country == 2 ? 1.7 : country == 0 ? 0.55 : 1.0;
 	for (int i = 0; i < 3; i++) {
 		float n = float(i);
-		float at = around * (4.0 + 3.0 * n) + 20.0 * n;
-		float ridge = (0.040 - 0.012 * n) * high * (0.45 + 1.1 * noise(vec2(at + 60.0, n)) + 0.25 * noise(vec2(at * 3.7 + 90.0, n)));
-		ridge += (0.0015 + 0.0016 * n) * noise(vec2(around * (170.0 + 90.0 * n) + 700.0, n));                // crowns of trees
+		vec2 at = circle * (4.0 + 3.0 * n), other = vec2(60.0 + 20.0 * n, 90.0 + 31.0 * n);
+		float ridge = (0.040 - 0.012 * n) * high * (0.45 + 1.1 * noise(at + other) + 0.25 * noise(at * 3.7 + other));
+		ridge += (0.0015 + 0.0016 * n) * noise(circle * (170.0 + 90.0 * n) + other + 700.0);                // crowns of trees
 		if (country == 1 && i == 2) {
 			// Roofs of the town, a steeple here and there.
-			float block = around * 46.0 + 300.0;
+			float block = (around / TAU + 1.0) * 289.0, chimney = (around / TAU + 1.0) * 491.0;
 			float roof = 0.010 + 0.017 * hash(vec2(floor(block), 3.0));
-			float stack = step(0.80, hash(vec2(floor(block * 1.7), 5.0))) * step(abs(fract(block * 1.7) - 0.5), 0.07) * (0.03 + 0.028 * hash(vec2(floor(block * 1.7), 8.0)));
+			float stack = step(0.80, hash(vec2(floor(chimney), 5.0))) * step(abs(fract(chimney) - 0.5), 0.07) * (0.03 + 0.028 * hash(vec2(floor(chimney), 8.0)));
 			ridge = max(roof, stack);
 		}
 		float cover_ = 1.0 - smoothstep(-0.0006, 0.0006, rise - ridge * land);

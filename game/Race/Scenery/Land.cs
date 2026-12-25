@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace HorseGame.Race.Scenery;
@@ -99,13 +100,16 @@ public sealed class Land
 		var xs = Lines(-_oval.Half - 50, _oval.Half + 50);
 		var zs = Lines(_oval.Radius + _oval.InnerEdge - 104, _oval.Radius + _oval.InnerEdge - 24);
 		var (points, normals) = (new Vector3[xs.Count * zs.Count], new Vector3[xs.Count * zs.Count]);
-		for (var i = 0; i < xs.Count; i++)
+		// Most of the time it takes to open a race goes into these heights: all cores share them.
+		Parallel.For(0, xs.Count, i =>
+		{
 			for (var k = 0; k < zs.Count; k++)
 			{
 				var (x, z) = (xs[i], zs[k]);
 				points[i * zs.Count + k] = new Vector3(x, Height(x, z), z);
 				normals[i * zs.Count + k] = new Vector3(Height(x - 1, z) - Height(x + 1, z), 2, Height(x, z - 1) - Height(x, z + 1)).Normalized();
 			}
+		});
 		var indices = new List<int>();
 		for (var i = 0; i + 1 < xs.Count; i++)
 			for (var k = 0; k + 1 < zs.Count; k++)

@@ -55,7 +55,8 @@ public sealed class RaceOrder
 		{
 			var (runner, run) = _noses[place];
 			(Runners[place], Place[runner]) = (runner, place);
-			Behind[runner] = run > 1e5 ? results[place].Behind : (front - run) / Units.Length;
+			// While they run, level is a nose: a dead heat is for the judges to call.
+			Behind[runner] = run > 1e5 ? results[place].Behind : place == 0 ? 0 : Math.Max(0.02, (front - run) / Units.Length);
 		}
 	}
 }

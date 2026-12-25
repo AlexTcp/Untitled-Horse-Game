@@ -23,6 +23,9 @@ public sealed class Director
 	/// <summary>Seconds before the start from which there is something to see.</summary>
 	private const double Before = 10;
 
+	/// <summary>Where the player's own camera rides, in metres from the horse.</summary>
+	private const double Behind = 8.4, Outside = 3.0;
+
 	private readonly record struct Shot(double From, Func<double, View> Look);
 
 	private readonly RacePath _path;
@@ -31,16 +34,17 @@ public sealed class Director
 	private readonly int _mine;
 	private readonly List<Shot> _shots = [];
 
-	// Every tenth of a second from Before: the middle of the action, how many metres of it to show, how far out it runs and
-	// how far out the widest horse is.
-	private readonly double[] _middle, _span, _out, _widest, _leader, _follow, _followOut;
+	// Every tenth of a second from Before: the middle of the action, how many metres of it to show, how far out it runs, how
+	// far out the widest horse is, and for the player's own camera whether others run under it or before it (0 to 1).
+	private readonly double[] _middle, _span, _out, _widest, _leader, _follow, _followOut, _inTheWay;
 
 	/// <param name="mine">The runner the player's own camera follows.</param>
 	public Director(RaceShow show, RaceField field, int mine)
 	{
 		(_path, _field, _width, _mine) = (show.Recording.Path, field, (float)show.Recording.Path.Course.Width, mine);
 		var count = (int)((field.End + Before) / Step) + 1;
-		(_middle, _span, _out, _widest, _leader, _follow, _followOut) = (new double[count], new double[count], new double[count], new double[count], new double[count], new double[count], new double[count]);
+		(_middle, _span, _out, _widest) = (new double[count], new double[count], new double[count], new double[count]);
+		(_leader, _follow, _followOut, _inTheWay) = (new double[count], new double[count], new double[count], new double[count]);
 		Study();
 		Plan(show);
 	}
@@ -67,27 +71,36 @@ public sealed class Director
 	{
 		var runners = _field.Now.Length;
 		var along = new double[runners];
+		var stances = new Stance[runners];
 		for (var i = 0; i < _middle.Length; i++)
 		{
 			var time = i * Step - Before;
 			double across = 0;
 			for (var r = 0; r < runners; r++)
 			{
-				var stance = _field.At(time, r);
+				var stance = stances[r] = _field.At(time, r);
 				along[r] = stance.Along;
 				across += stance.Across / runners;
 				_widest[i] = Math.Max(_widest[i], stance.Across);
-				if (r == _mine)
-					(_follow[i], _followOut[i]) = (stance.Along, stance.Across);
+			}
+			(_follow[i], _followOut[i]) = (stances[_mine].Along, stances[_mine].Across);
+			foreach (var other in stances)
+			{
+				// From the heels of the player's horse to somewhat behind the camera, along the line of sight.
+				var gap = _follow[i] - other.Along;
+				var aside = other.Across - _followOut[i] - Outside * Math.Clamp(gap / Behind, 0, 1);
+				var near = Mathf.SmoothStep(1.0, 2.6, gap) * (1 - Mathf.SmoothStep(Behind + 3, Behind + 7, gap));
+				_inTheWay[i] = Math.Max(_inTheWay[i], near * (1 - Mathf.SmoothStep(1.4, 3.4, Math.Abs(aside))));
 			}
 			var own = along[_mine];
 			Array.Sort(along);
 			var lead = along[^1];
-			// From the leader back to the player's horse, or to the fourth when that one is nearer the front or out of reach.
-			var fourth = along[Math.Max(0, runners - 4)];
-			var back = own < fourth && lead - own < 28 ? own : fourth;
+			// From the leader back to the player's horse. When that one is out of reach, to the last who is not.
+			var back = own;
+			for (var r = 0; lead - back > 24 && r < runners; r++)
+				back = along[r];
 			_leader[i] = lead;
-			_span[i] = Math.Clamp(lead - back + 8, 19, 34);
+			_span[i] = Math.Clamp(Math.Max(lead - back, lead - along[Math.Max(0, runners - 3)]) + 8, 19, 32);
 			_middle[i] = lead + 3.4 - _span[i] / 2;
 			_out[i] = across;
 		}
@@ -98,6 +111,7 @@ public sealed class Director
 		Smooth(_leader, 6);
 		Smooth(_follow, 4);
 		Smooth(_followOut, 9);
+		Smooth(_inTheWay, 12);
 	}
 
 	/// <summary>Twice the mean over some frames to either side.</summary>
@@ -203,14 +217,19 @@ public sealed class Director
 		var go = Mathf.SmoothStep(-15, -8, lead);
 		var eye = Place(2.5, last + 8, 2.3);
 		var target = Place(Mathf.Lerp(-14, lead - 0.5, go), Mathf.Lerp((first + last) / 2, At(_out, time), go), 1.6);
-		return new View(eye, target, Mathf.Lerp(Wide(eye, target, (last - first) * 0.8 + 8.5), 46, (float)go));
+		return new View(eye, target, Mathf.Lerp(Wide(eye, Place(-14, (first + last) / 2, 1.6), (last - first) * 0.8 + 8.5), 42, (float)go));
 	}
 
 	/// <summary>Level with the middle of the action, a little above the riders. The horses run low in the picture, with the country over them.</summary>
 	private View Beside(double time)
 	{
-		var target = Middle(time, 3.1);
-		var eye = Place(At(_middle, time) + 1.5, _width + 13, 3.7);
+		var (s, target) = (At(_middle, time), Middle(time, 3.1));
+		// Along the stand it rises, to look over the heads of the people at the rail.
+		var toTheWire = _path.Distance - s;
+		if (toTheWire > Units.Metres(_path.Course.Furlongs) - 200)
+			toTheWire -= Units.Metres(_path.Course.Furlongs);
+		var over = Mathf.SmoothStep(170, 105, toTheWire) * (1 - Mathf.SmoothStep(-46, -100, toTheWire));
+		var eye = Place(s + 1.5, _width + 13, 3.7 + 1.7 * over);
 		return new View(eye, target, Wide(eye, target, At(_span, time)));
 	}
 
@@ -225,9 +244,9 @@ public sealed class Director
 	/// <summary>From a tower outside the turn: the field strung out along the bend, and the country beyond.</summary>
 	private View High(double time)
 	{
-		var target = Place(At(_middle, time) - 1, At(_out, time), 4.6);
+		var target = Place(At(_middle, time) + 1, At(_out, time), 3.3);
 		var eye = Place(At(_middle, time) + 13, _width + 23, 7);
-		return new View(eye, target, Wide(eye, target, At(_span, time) * 1.05));
+		return new View(eye, target, Wide(eye, target, At(_span, time) * 1.12));
 	}
 
 	/// <summary>Low by the rail where the turn ends: they swing out of the bend toward you, and the lens opens as they come.</summary>
@@ -242,20 +261,19 @@ public sealed class Director
 	/// <summary>High on the finish line, over the heads of the crowd.</summary>
 	private View AtTheWire(double time)
 	{
-		var eye = Place(_path.Distance + 0.3, _width + 13, 6.2);
-		// Let them run into the picture, then hold the wire until most are over it.
+		var eye = Place(_path.Distance + 0.3, _width + 11, 5.8);
+		// Let them run into the picture, hold the wire while they come to it, then turn after them.
 		var past = At(_middle, time) - _path.Distance;
-		var s = _path.Distance + Math.Clamp(past, -16, 0) * 0.72 + Math.Max(0, past - 9) * 0.5;
-		return new View(eye, Place(s, At(_out, time) * 0.5 + 2, 2.6), 28);
+		var s = _path.Distance + Math.Clamp(past, -16, 0) * 0.72 + Math.Max(0, past - 3) * 0.85;
+		return new View(eye, Place(s, At(_out, time) * 0.5 + 2, 2.7), 25);
 	}
 
+	/// <summary>Behind the player's horse and a little outside. While others run there it rises, to look over them.</summary>
 	private View MyHorse(double time)
 	{
-		var (s, d) = (At(_follow, time), At(_followOut, time));
-		// Behind the gate it has to look over the frame.
-		var above = 1.6 * Math.Clamp((8 - s) / 16, 0, 1);
-		var eye = Place(s - 8.4, d + 3.0, 3.1 + above);
-		return new View(eye, Place(s + 7, d - 0.4, 1.5), 52);
+		var (s, d, over) = (At(_follow, time), At(_followOut, time), At(_inTheWay, time));
+		// Behind them stands the gate until they are well away from it.
+		return s < 0 ? Gate(time) : new View(Place(s - Behind, d + Outside, 3.1 + 2.4 * over), Place(s + 7 - 3.5 * over, d - 0.4, 1.5), 52);
 	}
 
 	private View Overhead(double time)

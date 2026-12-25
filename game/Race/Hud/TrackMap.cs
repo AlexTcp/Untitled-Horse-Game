@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using HorseGame.Core.Racing;
@@ -19,10 +20,11 @@ public partial class TrackMap : Control
 		var path = show.Recording.Path;
 		var middleOfTrack = path.Course.Width / 2;
 		var points = new List<Vector2>();
-		// Once round from the wire, and the way from the gate, which may stand in a chute.
-		var lap = Units.Metres(path.Course.Furlongs);
-		for (double s = 0; s <= lap + 1; s += 12)
-			points.Add(At(path, path.Distance - lap + s, middleOfTrack));
+		// Once round, from the start of the last turn through the wire to the end of the backstretch, and the way from the
+		// gate, which may stand in a chute.
+		var turn = path.StretchStart - Math.PI * (path.Course.TurnRadius + RacePath.MeasuredOff);
+		for (double s = 0; s <= Units.Metres(path.Course.Furlongs) + 1; s += 12)
+			points.Add(At(path, turn + s, middleOfTrack));
 		var chute = new List<Vector2>();
 		if (path.Chute > 0)
 			for (double s = -RacePath.RunUp; s <= path.Chute; s += 12)
