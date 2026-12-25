@@ -307,6 +307,10 @@ GeForce GTX 1070 Ti, 1600x900, measured with `godot-perf`. Twelve horses over a 
 frames a second on average at four moments of the race, 99 of 100 frames under 6.5 to 10.8 ms. The barn: 373 frames a
 second, 99 of 100 under 3.1 ms.
 
+The first race on a profile that has never run the game has shaders to compile, so every frame of it was timed, twice. The
+curtain stands still for 0.7 to 2.1 seconds. While the horses wait in the gate one to three frames take 33 to 88 ms. From
+the bell to the wire (from the 15th second on at four times the speed) one frame of about 7,000 takes more than 25 ms.
+
 ## 3. Tests
 
 `tests/core` holds 84 tests that need no engine: content, races, the experiments above in short form, the rules of a

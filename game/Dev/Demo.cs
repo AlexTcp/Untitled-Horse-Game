@@ -13,7 +13,8 @@ namespace HorseGame.Dev;
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, full, cheap, winner, cup) the bot plays on, into
-/// the next season number if need be, until there is such a moment. `hand=walk_the_course,blowout` puts these cards in hand.
+/// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
+/// one of the barn's horses runs in from that week on. `hand=walk_the_course,blowout` puts these cards in hand.
 /// </summary>
 public static class Demo
 {
@@ -32,7 +33,7 @@ public static class Demo
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var week = Number("week", 1);
 		var phase = Enum.Parse<Phase>(args.GetValueOrDefault("phase", "Planning"));
-		var moment = args.GetValueOrDefault("until", "");
+		var moment = page == "Race" ? "runner" : args.GetValueOrDefault("until", "");
 		var focus = Number("focus", 0);
 		SeasonBot bot = null;
 		for (var seed = (ulong)Number("seed", 5); bot == null || moment != "" && Game.S.Phase == Phase.Over; seed++)
@@ -50,8 +51,15 @@ public static class Demo
 			Game.S.Hand.Clear();
 			Game.S.Hand.AddRange(hand.Split(',').Select(card => new Card { Id = Game.S.NextCard++, Def = card }));
 		}
-		return Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame { Opening = page, Focus = focus };
+		if (Game.S.Phase == Phase.Over)
+			return new EndScreen();
+		var frame = new SeasonFrame { Opening = page, Focus = focus };
+		if (page == "Race")
+			frame.Ready += () => Callable.From(() => frame.Watch(Game.Engine.Run(Game.S.ThisWeek.First(Mine).Id))).CallDeferred();
+		return frame;
 	}
+
+	private static bool Mine(RaceCard race) => race.Entries.Any(e => Game.S.Horse(e.Horse).Stable == SeasonState.Mine);
 
 	/// <summary>Moments that come when they come. The horse they are about is put in focus.</summary>
 	private static bool Come(string moment, ref int focus)
@@ -60,7 +68,7 @@ public static class Demo
 		if (moment == "cup")
 			return s.Phase == Phase.Evening && Game.Engine.Outcomes.Values.Any(o => o.Race.Cup && s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine);
 		if (moment == "runner")
-			return s.Phase == Phase.RaceDay && s.ThisWeek.Any(r => r.Entries.Any(e => s.Horse(e.Horse).Stable == SeasonState.Mine));
+			return s.Phase == Phase.RaceDay && s.ThisWeek.Any(Mine);
 		// A letter lies on top of everything else.
 		if (s.Phase != Phase.Planning || s.Event is { Choice: < 0 } != (moment == "letter"))
 			return false;

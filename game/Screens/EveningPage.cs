@@ -133,10 +133,10 @@ public partial class EveningPage : Page
 			.Where(x => x.Horses.Count > 0).OrderByDescending(x => x.Race.Purse).Take(5).ToList();
 		column.AddChild(Sheet.Hair());
 		column.AddChild(Say.Head("Next Saturday, for those who are ready"));
-		var table = Lay.Column(2);
-		foreach (var (race, horses) in spots)
-			table.AddChild(Lay.Row(10, Say.Bold($"R{race.Number}", 17, Skin.Burgundy).Sized(26), Say.Data($"{Conditions.Short(race)}, {Words.Trip(race)}, {Words.Money(race.Purse)}", 17).Wide(), Say.Bold(string.Join(", ", horses.Take(3).Select(h => h.Name)) + (horses.Count > 3 ? $" and {horses.Count - 3} more" : ""), 16, Skin.GreenMid, HorizontalAlignment.Right)));
-		column.AddChild(spots.Count > 0 ? table : Say.Para("Nothing in the book that suits the barn. A week for training, then.", 16, Skin.InkSoft));
+		if (spots.Count == 0)
+			column.AddChild(Say.Para("Nothing in the book that suits the barn. A week for training, then.", 16, Skin.InkSoft));
+		else
+			column.AddChild(Lay.Column(2, spots.Select(x => Lay.Row(10, Say.Bold($"R{x.Race.Number}", 17, Skin.Burgundy).Sized(26), Say.Data($"{Conditions.Short(x.Race)}, {Words.Trip(x.Race)}, {Words.Money(x.Race.Purse)}", 17).Wide(), Say.Bold(string.Join(", ", x.Horses.Take(3).Select(h => h.Name)) + (x.Horses.Count > 3 ? $" and {x.Horses.Count - 3} more" : ""), 16, Skin.GreenMid, HorizontalAlignment.Right))).ToArray<Control>()));
 	}
 
 	/// <summary>Who stands in the barn on the last night, and what each has done for it.</summary>

@@ -22,7 +22,7 @@ or open the folder in the Godot editor and press F5. The first start imports the
 `bash build.sh export` makes a Windows version in `build/windows` that needs neither (with the 4.8 .NET export templates
 installed).
 
-A season is 24 weeks and takes two to three hours. It is saved after everything you do. The foreman shows you round
+A season is 24 weeks, by estimate two to three hours. It is saved after everything you do. The foreman shows you round
 during the first weeks. Everything is done with the mouse; the number keys pick a card, the arrow keys a horse, F1 to F5
 the pages, Escape the menu.
 
@@ -33,8 +33,11 @@ To look at a later part of the game without playing up to it, let a bot play the
 ```bash
 godot --path . -- demo=Barn seed=5 week=9 barn=star            # also Condition_Book, Sales, Standings
 godot --path . -- demo=Race_Day seed=5 week=6 phase=RaceDay    # a Saturday with your horses entered
+godot --path . -- demo=Race seed=5 week=6                      # straight to the gate, with one of your horses in the race
 godot --path . -- demo=Between_Meets seed=5 week=8 phase=Break
 ```
+
+The Windows version takes the same words: `UntitledHorseGame.exe -- demo=Race seed=5 week=6`.
 
 ## What is in here
 
