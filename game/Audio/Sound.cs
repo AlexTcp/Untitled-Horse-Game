@@ -298,8 +298,11 @@ public partial class Sound : Node
 		{
 			public string Name;
 			public AudioStreamPlayer Player;
-			public float Loud, Share, Wait, From;
+			public float Loud, Share, Volume, Wait, From;
 		}
+
+		/// <summary>The most a volume moves in one frame. While a race loads frames are slow, and larger steps are heard as jolts.</summary>
+		private const float Stride = 0.15f;
 
 		private readonly List<Loop> _loops = [];
 		private string _wanted = "";
@@ -336,7 +339,8 @@ public partial class Sound : Node
 					continue;
 				}
 				loop.Share = Mathf.MoveToward(loop.Share, wanted ? 1 : 0, step / (wanted ? enter : leave));
-				if (loop.Share <= 0)
+				loop.Volume = Mathf.MoveToward(loop.Volume, Mathf.Sin(loop.Share * Mathf.Pi / 2) * loop.Loud * Gain, Stride);
+				if (!wanted && loop.Share <= 0 && loop.Volume <= 0)
 				{
 					if (loop.Player.Playing)
 						owner._left[loop.Name] = loop.Player.GetPlaybackPosition();
@@ -344,7 +348,7 @@ public partial class Sound : Node
 					_loops.RemoveAt(i);
 					continue;
 				}
-				loop.Player.VolumeLinear = Mathf.Sin(loop.Share * Mathf.Pi / 2) * loop.Loud * Gain;
+				loop.Player.VolumeLinear = loop.Volume;
 				if (!loop.Player.Playing)
 					loop.Player.Play(loop.From);
 			}

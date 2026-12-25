@@ -75,7 +75,16 @@ public partial class SoundCheck : Node
 	}
 
 	private SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-	private SignalAwaiter Wait(double seconds) => ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
+	/// <summary>The time Sound has counted in this frame, a long one as a short one. The clock would run ahead of it on a busy machine.</summary>
+	private double Step => Math.Min(GetProcessDeltaTime(), 0.05);
+
+	private async Task Wait(double seconds)
+	{
+		for (var passed = 0.0; passed < seconds; passed += Step)
+			await Frame();
+	}
+
 	private IEnumerable<AudioStreamPlayer> Playing(string bus) => _sound.GetChildren().OfType<AudioStreamPlayer>().Where(p => p.Playing && p.Bus == bus);
 	private static string File(AudioStreamPlayer player) => player.Stream.ResourceName != "" ? player.Stream.ResourceName : player.Stream.ResourcePath.GetFile().GetBaseName();
 
@@ -172,7 +181,7 @@ public partial class SoundCheck : Node
 		while (Playing("Ambience").Count() > 1 || time < 0.2)
 		{
 			await Frame();
-			time += GetProcessDeltaTime();
+			time += Step;
 			var own = Playing("Ambience").ToDictionary(File, p => p.VolumeLinear / (File(p) == "track" ? Mathf.DbToLinear(2) : 1));
 			var power = Math.Sqrt(own.Values.Sum(v => v * v));
 			(low, high) = (Math.Min(low, power), Math.Max(high, power));
@@ -205,7 +214,7 @@ public partial class SoundCheck : Node
 		Sound.Music("morning");
 		await Wait(0.3);
 		var at = Playing("Music").Single().GetPlaybackPosition();
-		Expect("a piece that comes back goes on with its next section", at is > 8.4f and < 9.2f, $"at {at:0.00} s");
+		Expect("a piece that comes back goes on with its next section", at is > 8.4f and < 10, $"at {at:0.00} s");
 		Sound.Play("call_to_post");
 		await Wait(1.2);
 		Expect("music makes room for the bugle", Playing("Music").Single().VolumeLinear < 0.3f, $"{Playing("Music").Single().VolumeLinear:0.00}");
@@ -216,7 +225,7 @@ public partial class SoundCheck : Node
 		Expect("and the music comes back", Playing("Music").Single().VolumeLinear > 0.93f, $"{Playing("Music").Single().VolumeLinear:0.00}");
 	}
 
-	/// <summary>Whatever a race asks for, the level moves in small steps, and it ends in silence.</summary>
+	/// <summary>Whatever a race asks for and however slow the frames are, the level moves in small steps, and it ends in silence.</summary>
 	private async Task Races()
 	{
 		var wild = new[] { 0.2f, 1, 0, float.NaN, 0.7f, -3, 99, float.PositiveInfinity, 0.01f, 1, 1, 0.4f };
@@ -229,6 +238,8 @@ public partial class SoundCheck : Node
 			// A camera that cuts four times a second, then settles.
 			var i = Math.Min(frame / 15, 23) % 12;
 			Sound.Race(wild[i], wild[(i + 5) % 12], grounds[i]);
+			if (frame % 5 == 0)
+				OS.DelayMsec(70);                            // a slow frame at every cut, as while a race is still loading
 			await Frame();
 			var now = Levels();
 			foreach (var name in now.Keys.Union(before.Keys))
@@ -236,7 +247,7 @@ public partial class SoundCheck : Node
 			loudest = Math.Max(loudest, now.Values.DefaultIfEmpty().Max());
 			before = now;
 		}
-		Expect("wild values never jump", jump < 0.25 && loudest is > 0.8 and < 1.5, $"largest step {jump:0.00}, loudest {loudest:0.00}");
+		Expect("wild values never jump", jump < 0.16 && loudest is > 0.8 and < 1.5, $"largest step {jump:0.00}, loudest {loudest:0.00}");
 		Expect("the music is held back", Playing("Music").Single().VolumeLinear is > 0.4f and < 0.65f, $"{Playing("Music").Single().VolumeLinear:0.00}");
 		for (var frame = 0; frame < 240; frame++)
 		{
