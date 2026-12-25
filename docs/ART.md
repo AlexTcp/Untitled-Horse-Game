@@ -1,0 +1,123 @@
+# Art brief and model contract
+
+## The look
+
+A good old racetrack on a fine morning. Stylized, not realistic, and not toy-like: smooth, confident forms, real
+thoroughbred proportions, soft painterly colour, warm key light and cool shade. Think of a well-made animated film, or a
+hand-coloured racing print that moves. Detail goes into silhouette and big forms first; no faceted low-poly look, no
+photo textures.
+
+| Use | Colours |
+|---|---|
+| Paper and cream | `#F3E9D2` paper, `#E4D5B4` paper shade, `#2A211A` ink |
+| Greens | `#12261B` deep, `#1F3D2B` racing green, `#3E6B47` mid |
+| Accents | `#6E1F2B` burgundy, `#B8893B` brass, `#E3C27A` brass light |
+| Wood and leather | `#4A2E1E` walnut, `#7A5233` oak, `#5B3320` saddle leather |
+| Track | `#A47C56` dirt, `#7FA35A` turf light stripe, `#6C9149` turf dark stripe, `#8C8175` synthetic |
+| Sky | `#F6D9B0` horizon, `#9CC3D5` upper |
+
+Everything is made for this project or is CC0/OFL. No assets from other games, no real silks, brands or track names.
+
+## Shared rules for every model
+
+- Built by a script in `tools/blender/` for **Blender 4.0** (`blender --background --factory-startup --python ...`). The
+  `.glb` in `assets/models/` is output and is never edited by hand. Scripts are seeded and repeatable.
+- Metres. In glTF/Godot: **+Y up, model faces +Z**, feet at `y = 0`. Apply transforms.
+- Smooth shading with sensible hard edges. Named materials with flat base colours; the game assigns final materials by name.
+- Look at every build (`glb-sheet MODEL --engine workbench --size 320 --out FILE`), then again after import in Godot.
+
+## Horse: `assets/models/horse.glb`
+
+One adult thoroughbred, used for every horse in the game; coat, markings and size vary in the shader and by scale.
+
+**Proportions** (standing square): 1.63 m at the withers; point of shoulder to point of buttock about 1.62 m; depth of
+girth about 0.74 m, belly tucked up behind; elbow to ground a little more than half the height. Long sloping shoulder,
+clear withers, long lean neck set on high, a dry refined head about 0.62 m long with a tapering muzzle, big jaw, large eye
+and alert ears. Powerful rounded hindquarters, long gaskin, well-angled hocks near 0.55 m, long forearm, flat knees, short
+cannons, sloping pasterns, small hooves. Lean and fit, not heavy. Muscle shown by broad planes (shoulder, triceps, chest,
+stifle, gaskin), not by fine lines.
+
+**Mesh**: node `Horse`, one skinned mesh, 8,000 to 14,000 triangles. Surfaces by material name: `Coat` (body), `Hair`
+(mane, forelock, tail; full shapes with some thickness, no alpha cards), `Hoof`, `Eye`. At most 4 bone weights.
+
+**Masks for the coat shader** (export them all; do not bake a coat colour in):
+
+| Attribute | Meaning |
+|---|---|
+| `COLOR_0.r` | Points: 1 on the parts that are black on a bay (lower legs from hoof fading out above knee and hock, muzzle, ear rims), 0 elsewhere, soft edges |
+| `COLOR_0.g` | Baked occlusion and form shade, 1 = open. Deep in the armpit, groin, under the jaw, between the legs |
+| `COLOR_0.b` | Dapple area: 1 on barrel, shoulder and quarters, fading to 0 at legs, head and belly line |
+| `UV0` | Face map for markings, only on the front of the face: `u` across the face (0.5 = midline, 0 to 1 = eye to eye), `v` from 0 at the poll to 1 at the lip. Everything else (2, 2) |
+| `UV1` | Leg map for socks: `x` = leg (1 left fore, 2 right fore, 3 left hind, 4 right hind, 0 none), `y` = 0 at the hoof top to 1 at the knee or hock |
+
+**Skeleton** (`Armature`), rest pose standing square. Names are the contract:
+`Root` (ground, never animated) > `Body` (centre of the barrel; carries bounce and pitch) >
+`Pelvis`, `Spine`, `Chest`; `Chest` > `Neck1` > `Neck2` > `Neck3` > `Head` > `Jaw`, `Ear.L`, `Ear.R`;
+`Pelvis` > `Tail1` .. `Tail5`; `Chest` > `Scapula.L` > `Humerus.L` > `Radius.L` > `CannonF.L` > `PasternF.L` > `HoofF.L`;
+`Pelvis` > `Femur.L` > `Tibia.L` > `CannonH.L` > `PasternH.L` > `HoofH.L`; the same with `.R`.
+`Body` also carries `Saddle`: an unweighted bone at the seat, whose rest axes are the model's axes.
+
+**Clips** (30 fps, in place, `Root` still, first and last key equal for loops):
+
+| Clip | Notes |
+|---|---|
+| `gallop_left-loop` | The most important clip. One stride, exactly 1.0 s long; the game sets its phase from ground speed. Left lead |
+| `gallop_right-loop` | Mirror image, right lead |
+| `canter-loop` | One stride in 1.0 s, for pulling up and the post parade |
+| `walk-loop` | One stride in 1.0 s, four even beats, head nodding |
+| `stand-loop` | 6 to 8 s. Breathing, weight shift, an ear turning, a tail swish |
+| `alert-loop` | 4 s. In the gate: gathered, head up, small shifting |
+| `break` | 0.8 s, once. From `alert` sitting back on the hocks and driving out into `gallop_left` at phase 0 |
+| `stall-loop` | 8 s. Relaxed over a stall door: neck lowered a little, looking around, ears, a slow chew |
+
+**The gallop.** Four beats, then a gathered suspension. One stride covers **7.1 m** at racing speed and takes about 0.43 s.
+On the left lead, as a fraction of the stride:
+
+| Limb | Lands | Leaves |
+|---|---|---|
+| Right hind | 0.00 | 0.21 |
+| Left hind | 0.11 | 0.32 |
+| Right fore | 0.31 | 0.51 |
+| Left fore (lead) | 0.45 | 0.65 |
+| All four off the ground, legs gathered under the body | 0.65 | 1.00 |
+
+While a foot is down it moves straight back under the body at constant speed (7.1 m per cycle, so about 1.45 m of travel
+in stance) at ground height: this is what stops sliding, and it must hold to within 2 cm. Swing legs fold: knee to about
+90 degrees with the hoof near elbow height; hind hoof to 0.4 to 0.5 m. The fetlock sinks deeply at mid-stance. The pelvis tucks before the
+hind feet land and extends as they push. The body bounces about 5 cm and pitches about 4 degrees: forehand up as the hinds land,
+down over the fores. Neck long and low, about 30 degrees above level, reaching out and down over the fore stance and rising in
+the suspension. Tail streams. Ears half back.
+
+## Jockey: `assets/models/jockey.glb`
+
+About 1.6 m tall standing, slight. Own skeleton (`Armature`), whose origin sits on the horse's `Saddle` bone. Meshes by material: `Silk`
+(torso and sleeves), `Cap`, `Breeches`, `Boot`, `Skin`, `Goggle`, `Glove`. 3,000 to 5,000 triangles.
+`UV0` on `Silk`: torso `u` 0 to 1 around with 0.5 at the middle of the back, `v` 0 at the waist to 1 at the collar; sleeves use `u` 2 to 3 around and `v`
+0 at the shoulder to 1 at the cuff. The game draws silks patterns with it. No whip.
+
+Clips: `ride-loop` (1.0 s, same phase as the gallop: racing crouch, seat off the saddle, back flat and quiet, knees and hips
+taking the bounce, hands following the horse's head), `drive-loop` (1.0 s: lower, arms pushing with each stride), `sit-loop` (4 s, upright in
+the gate), `easy-loop` (1.0 s, standing in the irons after the wire).
+
+## Tack: `assets/models/tack.glb`
+
+Skinned to the same bone names as the horse. Meshes: `Saddle`, `Cloth` (saddlecloth; `UV0` 0 to 1 on each side, the
+number reading correctly from both sides), `Bridle`, `Reins`, `Girth`, `Blinkers` (hidden by the game unless worn).
+
+## Environment kit: `assets/models/env/*.glb`
+
+Separate files so the game can place them. Origin at ground level, on the piece's own reference point.
+
+| File | What |
+|---|---|
+| `gate_stall.glb` | One starting-gate stall, 1.05 m wide, tiled sideways. Padded partition, front doors as nodes `DoorL`, `DoorR` hinged at their pivots, tail gate, number plate node `Plate` |
+| `gate_end.glb` | Gate end frame with wheels and tow bar |
+| `rail_post.glb`, `rail_bar.glb` | White safety rail: goose-neck post, and a 1 m bar tiled between posts |
+| `pole.glb` | Striped furlong pole, 3.2 m, materials `StripeA`, `StripeB`, a ball on top |
+| `finish_post.glb` | Finish arch or post with a round sign and a mirror |
+| `grandstand_mid.glb`, `grandstand_end.glb` | Old-fashioned timber and iron grandstand in modules of 12 m: raked seating, columns, pitched roof, finials and bunting. Materials `Wood`, `Iron`, `Roof`, `Trim`, `Seat` |
+| `tote.glb` | Infield results board, blank panel node `Panel` |
+| `tree_a.glb` .. `tree_d.glb`, `hedge.glb`, `flowerbed.glb` | Soft rounded broadleaf trees, a poplar, a clipped hedge, a bed. Under 1,500 triangles each |
+| `barn_stall.glb` | One stall front of a wooden shedrow, 3.6 m wide, tiled sideways: board walls, Dutch door with the top leaf open (opening 1.2 m wide, 1.3 to 2.5 m high), post, eave, nameplate node `Plate`, hook with a halter |
+| `barn_end.glb`, `hay_bale.glb`, `bucket.glb`, `lantern.glb`, `saddle_rack.glb`, `wheelbarrow.glb` | Barn dressing |
+| `winners_circle.glb` | Low hedge ring, sign, flower urns |

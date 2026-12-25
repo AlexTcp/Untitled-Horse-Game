@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>HorseGame</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Console projects compile core/ themselves; the game must not compile them. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/core/**;tools/**;build/**;android/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,47 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-	<rect width="512" height="512" rx="72" fill="#2a1a10"/>
-	<!-- Chess-knight style horse silhouette, facing left -->
-	<path fill="#d9a15a" d="
-		M 170 470
-		L 400 470
-		L 400 430
-		C 395 405 400 380 405 355
-		C 415 310 415 260 400 215
-		C 385 170 360 135 335 110
-		L 348 60
-		L 310 88
-		C 295 82 278 83 262 92
-		L 238 55
-		L 225 130
-		C 198 145 175 170 158 200
-		L 120 215
-		L 95 250
-		L 100 275
-		L 155 280
-		C 180 285 200 298 215 320
-		C 225 345 220 375 210 400
-		C 195 425 180 445 170 470
-		Z"/>
-	<!-- Mane detail (darker) running down back of neck -->
-	<path fill="#5a3418" d="
-		M 345 120
-		C 370 155 390 195 402 240
-		C 413 290 410 345 400 395
-		C 395 420 395 445 400 470
-		L 370 470
-		C 372 445 370 420 372 395
-		C 378 345 380 290 372 240
-		C 365 200 352 165 335 135
-		Z"/>
-	<!-- Ear inner -->
-	<path fill="#5a3418" d="M 335 105 L 343 75 L 352 95 Z"/>
-	<!-- Eye -->
-	<ellipse cx="260" cy="135" rx="8" ry="11" fill="#1a0f08"/>
-	<!-- Nostril -->
-	<ellipse cx="130" cy="235" rx="7" ry="10" fill="#1a0f08"/>
-	<!-- Mouth -->
-	<path fill="none" stroke="#1a0f08" stroke-width="4" stroke-linecap="round" d="
-		M 102 262
-		Q 120 272 138 262"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="36" fill="#1F3D2B"/>
+  <rect x="14" y="14" width="228" height="228" rx="26" fill="none" stroke="#B8893B" stroke-width="6"/>
+  <path d="M74 206 C74 160 92 142 104 118 C92 116 80 124 66 128 C56 131 48 122 52 112 C62 92 88 70 112 58 L118 36 L132 56 C172 66 200 108 202 206 Z" fill="#F3E9D2"/>
+  <path d="M132 56 C160 74 176 116 178 206 L202 206 C200 108 172 66 132 56 Z" fill="#6E1F2B"/>
+  <circle cx="110" cy="84" r="6" fill="#2A211A"/>
 </svg>
