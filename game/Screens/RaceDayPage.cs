@@ -192,6 +192,7 @@ public partial class RaceDayPage : Page
 	private void Run(RaceCard race, bool watch)
 	{
 		var outcome = E.Run(race.Id);
+		Game.Save();
 		if (watch)
 		{
 			Frame.Watch(outcome);

@@ -35,7 +35,7 @@ public sealed partial class SeasonEngine
 	}
 
 	/// <summary>Every card you own, in no particular order.</summary>
-	public IEnumerable<Card> Deck => S.Draw.Concat(S.Hand).Concat(S.Discard);
+	public IEnumerable<Card> Deck => S.Draw.Concat(S.Hand).Concat(S.Spent).Concat(S.Discard);
 
 	public string SetRoutine(int horseId, Routine routine)
 	{
@@ -149,7 +149,7 @@ public sealed partial class SeasonEngine
 		S.Sets -= def.Sets;
 		S.Hand.Remove(card);
 		if (!def.Once)
-			S.Discard.Add(card);
+			S.Spent.Add(card);
 		if (def.Effects.Any(e => e.Kind == "repeat"))
 		{
 			// The same thing again for another horse.
@@ -289,23 +289,46 @@ public sealed partial class SeasonEngine
 			horse.Known.Now[i].Read(rng.Normal(horse.Now[i], noise), noise);
 	}
 
-	/// <summary>What the week will do: today's condition, with the routine and a card that might be played.</summary>
-	public Outlook Look(Horse horse, Routine? routine = null, Card card = null)
+	/// <summary>
+	/// What the week will do, as far as the barn knows the horse: today's condition, with the routine and a card that might
+	/// be played. The same steps, in the same order, as playing it and going racing. <paramref name="racing"/> is for asking
+	/// how it would be if the horse were entered.
+	/// </summary>
+	public Outlook Look(Horse horse, Routine? routine = null, Card card = null, bool racing = false)
 	{
-		var change = new Condition.Change();
+		var entered = racing || S.EnteredIn(horse.Id) != null;
+		var after = AsKnown(horse);
+		double risk = 0;
 		if (card != null)
-			change = Effects.ConditionOf(Def(card), horse, S.EnteredIn(horse.Id) != null, Help, Content);
-		// The routine works on the horse as the card leaves it.
-		var after = new Horse
 		{
-			Age = horse.Age, Temperament = horse.Temperament, Quirks = horse.Quirks, Taught = horse.Taught,
-			Fitness = Math.Clamp(horse.Fitness + change.Fitness, 20, 100), Freshness = Math.Clamp(horse.Freshness + change.Freshness, 0, 100), Edge = Math.Clamp(horse.Edge + change.Edge, 0, 100),
-		};
+			var def = Def(card);
+			Condition.Apply(after, Effects.ConditionOf(def, after, entered, Help, Content));
+			risk = RiskNow(after, Effects.Hardness(def));
+		}
 		Condition.Apply(after, RoutineChange(after, routine ?? horse.Routine));
-		if (horse.PointedAt == S.Week && S.EnteredIn(horse.Id) != null)
-			Condition.Apply(after, new Condition.Change(6, 8, 24));
-		var risk = card == null ? 0 : RiskNow(horse, Effects.Hardness(Def(card)));
+		if (entered)
+			RaceMorning(horse, after);
 		return new Outlook(after.Fitness, after.Freshness, after.Edge, risk);
+	}
+
+	/// <summary>
+	/// The horse as the barn knows it. An unknown nature counts as an easy one, and habits nobody has noticed are left out:
+	/// a preview must not give away what has yet to be found out.
+	/// </summary>
+	private static Horse AsKnown(Horse horse) => new()
+	{
+		Id = horse.Id, Age = horse.Age, Sex = horse.Sex, Taught = horse.Taught, Watch = horse.Watch, Setback = horse.Setback,
+		Temperament = horse.Known.KnowsTemper ? horse.Temperament : Temperament.Kind, Quirks = [.. horse.Quirks.Where(horse.Known.KnowsQuirk)],
+		Fitness = horse.Fitness, Freshness = horse.Freshness, Edge = horse.Edge,
+	};
+
+	/// <summary>What was kept for the day a horse runs: sharpening done before it was entered, and a race it was pointed at.</summary>
+	private void RaceMorning(Horse horse, Horse body)
+	{
+		if (horse.NextRace.GetValueOrDefault("late") is > 0 and var late)
+			Condition.Apply(body, Condition.For(body, new Condition.Change(0, 0, late), Content));
+		if (Pointed(horse))
+			Condition.Apply(body, new Condition.Change(6, 8, 24));
 	}
 
 	private Condition.Change RoutineChange(Horse horse, Routine routine)

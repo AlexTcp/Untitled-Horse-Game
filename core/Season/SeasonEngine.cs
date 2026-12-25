@@ -43,8 +43,19 @@ public sealed partial class SeasonEngine
 		_maker.Reserve(state.Horses.Select(h => h.Name));
 	}
 
-	/// <summary>Goes on with a saved season.</summary>
-	public static SeasonEngine Resume(GameContent content, SeasonState state) => new(content, state);
+	/// <summary>Goes on with a saved season. A race day that was broken off is brought back to where it was.</summary>
+	public static SeasonEngine Resume(GameContent content, SeasonState state)
+	{
+		var engine = new SeasonEngine(content, state);
+		var ran = state.Ran.ToList();
+		state.Ran.Clear();
+		if (ran.Count == 0)
+			return engine;
+		engine.KeepsMorning = true;
+		foreach (var race in ran)
+			engine.Run(race);
+		return engine;
+	}
 
 	/// <summary>Makes the racing world, runs its winter so that everyone has a record, and opens week 1.</summary>
 	public static SeasonEngine Start(GameContent content, SeasonOptions options)
@@ -209,6 +220,11 @@ public sealed partial class SeasonEngine
 		for (var week = meet.FirstWeek; week <= meet.LastWeek; week++)
 		{
 			S.Week = week;
+			foreach (var horse in S.Horses)
+			{
+				horse.Edge *= Condition.EdgeKept;
+				Heal(horse);
+			}
 			var rng = Stream($"winter:{week}");
 			BookWriter.Write(S, Content, week);
 			Rivals.Enter(S, Content, week, rng, everyone: true);
@@ -306,12 +322,8 @@ public sealed partial class SeasonEngine
 		Array.Clear(horse.GainedLately);
 		Development.Grow(horse, S.Week, rng);
 		horse.NextRace.Remove("home");
-		if (horse.Setback != null && --horse.Setback.Weeks <= 0)
-		{
-			horse.Setback = null;
-			if (horse.Stable == SeasonState.Mine)
-				Say("vet", $"{horse.Name} jogged sound for the vet and is back in work.", horse.Id);
-		}
+		if (Heal(horse) && horse.Stable == SeasonState.Mine)
+			Say("vet", $"{horse.Name} jogged sound for the vet and is back in work.", horse.Id);
 		if (horse.Stable != SeasonState.Mine)
 		{
 			horse.Watch = false;
@@ -324,6 +336,18 @@ public sealed partial class SeasonEngine
 		horse.Watch = !horse.Off && rng.Chance(Condition.Risk(horse, 0.9, Content) * (1 + Perk("risk")) - 0.004);
 		if (horse.Watch)
 			Say("vet", $"The vet has put {horse.Name} on the list: an easy week, no work and no race.", horse.Id);
+	}
+
+	/// <summary>A week off work. True when the horse is sound again. What was found on Saturday starts counting on Monday.</summary>
+	private static bool Heal(Horse horse)
+	{
+		if (horse.Setback == null)
+			return false;
+		if (horse.Setback.New)
+			horse.Setback.New = false;
+		else if (--horse.Setback.Weeks <= 0)
+			horse.Setback = null;
+		return horse.Setback == null;
 	}
 
 	private void TrainRivals(Rng rng, bool everyone)

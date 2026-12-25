@@ -51,6 +51,8 @@ public sealed partial class RaceSim
 		public double GateTime;    // when it leaves
 		public bool Home;          // past the finish line
 		public double FinishTime;
+		public double WireSpeed, WireReserve; // as it crossed the line: what comes after does not count
+		public int WireBumps;
 		public int Place;          // now, 0 = leading
 
 		// Energy.
@@ -63,6 +65,7 @@ public sealed partial class RaceSim
 		public double GapWanted;
 		public double MoveAt;
 		public double GroundCare;
+		public bool Clear;         // told to stay clear of traffic
 		public double Compliance;
 		public double Judgement = 1;
 		public double NextJudgement;
@@ -330,7 +333,7 @@ public sealed partial class RaceSim
 			var close = 1 - r.CoverGap / 6.5;
 			cost *= 1 - (_dirt ? _tuning.CoverDirt : _tuning.Cover) * close;
 			if (_dirt)
-				cost *= 1 + 0.030 * r.P.Kickback * close;
+				cost *= 1 + _tuning.KickbackCost * r.P.Kickback * r.P.Kickback * close;
 			r.Flags |= RunnerFlags.Covered;
 		}
 		cost *= (1 + r.Waste) * (1 + _tuning.Debt * (1 - r.Reserve / r.P.Reserve));
@@ -436,6 +439,7 @@ public sealed partial class RaceSim
 				continue;
 			r.Home = true;
 			r.FinishTime = Time - (r.S - _distance) / Math.Max(1, r.Rate);
+			(r.WireSpeed, r.WireReserve, r.WireBumps) = (r.V, r.Reserve, r.Bumps);
 			_home++;
 			Say(RaceEventKind.Finish, r.Index, r.FinishTime - _clock);
 		}
@@ -501,9 +505,11 @@ public sealed partial class RaceSim
 		for (var i = 0; i < placed.Length; i++)
 		{
 			var r = placed[i];
+			if (!r.Home)
+				(r.WireSpeed, r.WireReserve, r.WireBumps) = (14, r.Reserve, r.Bumps);
 			var time = Finish(r);
-			// Lengths behind at the wire, at the speed the horses finish.
-			var behind = (time - winner) * Math.Max(12, r.Home ? r.V : 14) / Units.Length;
+			// Lengths behind at the wire, at the speed the horse had there.
+			var behind = (time - winner) * Math.Max(12, r.WireSpeed) / Units.Length;
 			if (i > 0)
 				behind = Math.Max(behind, result.Runners[i - 1].Behind);
 			r.Calls.Add(new PointOfCall(i + 1, behind));
@@ -523,9 +529,9 @@ public sealed partial class RaceSim
 				PeakSpeed = r.PeakSpeed,
 				ReserveAtHalf = r.ReserveAtHalf,
 				ReserveAtStretch = r.ReserveAtTurn,
-				ReserveLeft = r.Reserve / r.P.Reserve,
+				ReserveLeft = r.WireReserve / r.P.Reserve,
 				PathsWide = r.TurnMetres > 1 ? r.WideTurnMetres / r.TurnMetres / StallWidth : 0,
-				Bumps = r.Bumps,
+				Bumps = r.WireBumps,
 				PlannedEarly = r.Plan,
 				MovedAt = r.MoveAt,
 			});

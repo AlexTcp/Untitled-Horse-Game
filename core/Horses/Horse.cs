@@ -80,6 +80,9 @@ public sealed class Horse
 	public Routine Routine { get; set; } = Routine.Gallops;
 	public bool Blinkers { get; set; }
 
+	/// <summary>Blinkers cut down so that the horse sees a little behind it, and does not pull for them.</summary>
+	public bool HalfCups { get; set; }
+
 	/// <summary>Improvement this week, by attribute. Shown on the page as recent progress.</summary>
 	public double[] GainedLately { get; set; } = new double[5];
 
@@ -163,6 +166,9 @@ public sealed class Setback
 {
 	public string Name { get; set; } = "";
 	public int Weeks { get; set; }
+
+	/// <summary>Found on race day: the weeks off begin on Monday.</summary>
+	public bool New { get; set; }
 }
 
 public sealed class CareerTotals

@@ -109,7 +109,7 @@ public partial class StandingsPage : Page
 			var how = Lay.Column(-4, Say.Data($"{Words.Style(horse)}, {low}{(low == high ? "" : $" to {high}")}", 15), Say.Data($"{horse.Career()}  last {SeasonEngine.Ordinal(last.Finish)} {last.Class}", 15, Skin.InkSoft)).Sized(190);
 			rows.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, mine ? 0.7f : 0.25f), 3, null, 0, 5), Lay.Row(10, Badge.Of(stable.Silks, 30), text, how, Say.Cell($"{figure:0}", 36, 21, Skin.Green, HorizontalAlignment.Right, true), Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id)))));
 		}
-		return Lay.Column(6, Say.Para("By their two best figures lately. 75 wins stakes, 90 wins a Cup.", 16, Skin.InkSoft), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
+		return Lay.Column(6, Say.Para("By their two best figures lately. 78 usually wins a stakes race, 84 a great one.", 16, Skin.InkSoft), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
 	}
 
 	/// <summary>Shortest and longest trip it has run well at lately, as published.</summary>

@@ -178,7 +178,7 @@ public static class BookWriter
 		return liking >= 0 ? liking * 3.5 : liking * 7;
 	}
 
-	/// <summary>A race made to measure: the class and trip where this horse has a real chance.</summary>
+	/// <summary>A race made to measure: the class and trip where the barn believes this horse has a real chance.</summary>
 	public static RaceCard ForHorse(SeasonState state, GameContent content, Horse horse, int week)
 	{
 		var meet = content.Meet(week);
@@ -192,7 +192,7 @@ public static class BookWriter
 			race.Fillies &= horse.Sex == Sex.Female;
 			if (Conditions.Bar(horse, race) is not null && !horse.Off && !horse.Watch)
 				continue;
-			var score = -Math.Abs(Margin(horse, race)) + race.Purse / 20000.0 - (race.ForSale ? 1.5 : 0);
+			var score = -Math.Abs(Advice.Margin(horse, race)) + race.Purse / 20000.0 - (race.ForSale ? 1.5 : 0);
 			if (score > most)
 				(best, most) = (race, score);
 		}

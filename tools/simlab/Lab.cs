@@ -36,6 +36,19 @@ public static class Lab
 		["cost"] = ("Where a season's time goes [--seeds n]", SeasonLab.Cost),
 		["world"] = ("The racing world in numbers: fields, class levels, favourites, claims [--seeds n] [--plan name]", WorldLab.World),
 		["traffic"] = ("Look for overlaps, jumps and impossible speeds in many races [--races n]", RaceBasics.Traffic),
+		["debt"] = ("Review: overdrawn mornings that begin with a letter nobody can answer [--seeds n]", ReviewLab.Debt),
+		["replay"] = ("Review: race day run again from its morning with other orders [--seeds n] [--every weeks] [--plan name]", ReviewLab.Replay),
+		["flip"] = ("Review: claiming horses that sell for more than their tag on Monday [--seeds n]", ReviewLab.Flip),
+		["loops"] = ("Review: hands of cards that never end [--seeds n] [--plan name]", ReviewLab.Loops),
+		["leaks"] = ("Review: what a race written on request says about the horse's true rating [--seeds n]", ReviewLab.Leaks),
+		["texts"] = ("Review: reasons after a race whose words do not fit it [--seeds n] [--plan a,b]", ReviewLab.Texts),
+		["instructions"] = ("Review: what path and move orders do by rail and post [--races n]", ReviewLab.Instructions),
+		["orderscan"] = ("Is any path or move order ever right, over many kinds of races [--setups n] [--races n] [--kind plain+kickback+crowd+rail] [--paths] [--tries A=1,B=2+A=2]", ReviewLab.OrderScan),
+		["crowd"] = ("Review: seasons with the fullest barns, to open in the game [--seeds n] [--barn name]", ReviewLab.Crowd),
+		["fullbarn"] = ("Review: writes an overdrawn season with a full barn for the game to open [--horses n] [--letter event] --out folder", ReviewLab.FullBarn),
+		["away"] = ("Review: weeks missed after a setback on race day, against what the vet said [--seeds n]", ReviewLab.Away),
+		["savecost"] = ("Review: size of a save and the time it takes, by week", ReviewLab.SaveCost),
+		["fingerprint"] = ("Review: a season by fixed rules, fingerprinted every Monday, to compare two machines [--seeds n]", ReviewLab.Fingerprint),
 	};
 
 	public static int Main(string[] args)
@@ -51,15 +64,21 @@ public static class Lab
 		var clock = Stopwatch.StartNew();
 		var options = new Options(args.Skip(1).ToArray());
 		// --set Name=value,Name=value tries other riding numbers without a rebuild.
-		foreach (var part in (options.Text("set") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+		Tune(options.Text("set") ?? "");
+		command.Run(options);
+		Console.WriteLine($"[{args[0]}: {clock.Elapsed.TotalSeconds:0.0} s]");
+		return Environment.ExitCode;
+	}
+
+	/// <summary>Sets riding numbers for this run: "Name=value,Name=value".</summary>
+	public static void Tune(string numbers)
+	{
+		foreach (var part in numbers.Split(',', StringSplitOptions.RemoveEmptyEntries))
 		{
 			var pair = part.Split('=');
 			var property = typeof(RaceTuning).GetProperty(pair[0]) ?? throw new ArgumentException($"no such tuning: {pair[0]}");
 			property.SetValue(RaceTuning.Standard, double.Parse(pair[1]));
 		}
-		command.Run(options);
-		Console.WriteLine($"[{args[0]}: {clock.Elapsed.TotalSeconds:0.0} s]");
-		return Environment.ExitCode;
 	}
 
 	/// <summary>Runs a trial for many seeds on part of the machine and returns the results in seed order.</summary>

@@ -58,6 +58,15 @@ public sealed class SeasonState
 	public List<Card> Draw { get; set; } = [];
 	public List<Card> Hand { get; set; } = [];
 	public List<Card> Discard { get; set; } = [];
+
+	/// <summary>
+	/// Only in a save made in the middle of race day: the races already run, in order. The rest of the save is the state of
+	/// that morning, and resuming runs these again, with the same results. See <see cref="SeasonEngine.Document"/>.
+	/// </summary>
+	public List<int> Ran { get; set; } = [];
+
+	/// <summary>Cards played this week. They join the discard pile on Saturday, so nothing can be played twice in a week.</summary>
+	public List<Card> Spent { get; set; } = [];
 	public int NextCard { get; set; } = 1;
 	public int Sets { get; set; }
 

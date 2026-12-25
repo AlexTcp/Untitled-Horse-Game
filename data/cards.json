@@ -289,7 +289,7 @@
     "themes": ["claiming", "young"],
     "effects": [ { "kind": "market", "amount": 2, "noise": 5 } ],
     "refined": { "name": "Ring the Agent, First Refusal",
-      "rule": "Three more horses come up for sale this week, all looked over for you, at 10% off.",
+      "rule": "Three more horses come up for sale this week, all looked over for you. Every horse on the list costs 10% less.",
       "effects": [ { "kind": "market", "amount": 3, "noise": 4 }, { "kind": "marketDiscount", "amount": 0.10 } ] } },
   { "id": "owners_breakfast", "name": "Owners' Breakfast", "family": "Office", "rarity": "Uncommon", "sets": 1, "target": "Barn",
     "about": "Eggs, optimism, and a cheque or two.",

@@ -46,10 +46,11 @@ public sealed partial class RaceSim
 		};
 		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, 35 * (1.3 - r.Rider.Tactics));
 
+		r.Clear = tactics.Path == PathCall.StayClear;
 		r.GroundCare = tactics.Path switch
 		{
 			PathCall.SaveGround => 1.0,
-			PathCall.StayClear => 0.22,
+			PathCall.StayClear => _tuning.ClearCare,
 			_ => 0.50 + 0.12 * r.Rider.Tactics,
 		};
 
@@ -187,7 +188,7 @@ public sealed partial class RaceSim
 		var turning = TurnAhead(r.S, _tuning.TuckAhead);
 		if (turning < 0.1)
 			return;
-		var care = r.GroundCare + _tuning.TuckCare;
+		var care = r.GroundCare + (r.Clear ? 0 : _tuning.TuckCare);
 		var spare = r.GapWanted - (leader.S - r.S); // room to drop back without losing the planned place
 		double back = 0, best = 0.6, drop = 0;
 		Runner inTheWay = null, last = null;

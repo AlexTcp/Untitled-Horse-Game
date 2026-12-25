@@ -101,9 +101,10 @@ public sealed partial class RaceSim
 		var cost = turning * lane * r.GroundCare + DeepGoing(lane) + Math.Abs(lane - r.D) * 0.13;
 		var asking = left <= r.MoveAt + 150 * r.Rider.Tactics;
 		// How long being stuck would last.
-		var wait = Math.Min(asking ? 7 : 4, left / 16);
+		var wait = Math.Min(asking || r.Clear ? 7 : 4, left / 16);
 		var pace = asking ? Math.Max(r.Want, r.Even * 1.01) : r.Want;
 		var direction = lane > r.D ? 1 : -1;
+		var spray = _dirt ? r.P.Kickback : 0;
 		var crowd = 0;
 		foreach (var other in _runners)
 		{
@@ -120,10 +121,10 @@ public sealed partial class RaceSim
 				var gap = ahead - Body;
 				var close = 1 - Num.Share(gap, 1, LookAhead);
 				var stuck = Math.Max(0, pace - other.V) * wait + (asking ? 0.7 : 0);
-				cost += stuck * close;
+				cost += stuck * close * (r.Clear ? _tuning.ClearStuck : 1);
 				// Early on, a horse just ahead going the right speed is good cover, unless dirt in the face bothers this one.
 				if (!asking && gap is > 0.5 and < 6)
-					cost += 1.6 * r.P.Kickback - 0.45;
+					cost += r.Clear ? 0.2 + 3 * spray : 1.6 * spray - 0.45;
 			}
 
 			// Alongside: the way across is shut.
@@ -134,6 +135,9 @@ public sealed partial class RaceSim
 					cost += lane == r.D ? 0 : 7;
 				if (aside < Berth + 0.5)
 					crowd++;
+				// A horse on the outside shuts the door. Told to stay clear, a rider wants to be the one out there.
+				if (r.Clear && other.D > lane && aside < Berth + 0.9)
+					cost += _tuning.ClearRoom * (1 - 0.6 * r.P.Bold);
 			}
 			// Do not cross in front of a horse that is coming.
 			else if (ahead < 0 && aside < Berth && other.V > r.V + 0.1 && Math.Abs(lane - r.D) > 0.3)

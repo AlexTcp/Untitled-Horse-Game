@@ -104,7 +104,8 @@ public static class Preparation
 		{
 			p.Early = Num.Clamp01(p.Early - 0.12);
 			p.Idle *= 0.35;
-			p.Keen = Num.Clamp01(p.Keen + 0.12);
+			if (!horse.HalfCups)
+				p.Keen = Num.Clamp01(p.Keen + 0.12);
 		}
 		return p;
 	}

@@ -179,6 +179,10 @@ public sealed partial class SeasonEngine
 			return "Nobody by that description is looking";
 		if (S.Staff.Count >= MostStaff)
 			return $"There is room for {MostStaff}. Let somebody go first";
+		var wage = Content.StaffMember(staffId).Wage;
+		if (CannotPay(wage))
+			return "The first week is paid in advance, and there is not enough money";
+		Pay("Wages", -wage);
 		S.Applicants.Remove(person);
 		S.Staff.Add(person);
 		S.Discard.Add(new Card { Id = S.NextCard++, Def = Content.StaffMember(staffId).Card });
@@ -193,7 +197,7 @@ public sealed partial class SeasonEngine
 			return "Not on the payroll";
 		S.Staff.Remove(person);
 		var card = Content.StaffMember(staffId).Card;
-		foreach (var pile in new[] { S.Discard, S.Draw, S.Hand })
+		foreach (var pile in new[] { S.Discard, S.Spent, S.Draw, S.Hand })
 			if (pile.FindIndex(c => c.Def == card) is >= 0 and var at)
 			{
 				pile.RemoveAt(at);
@@ -212,7 +216,7 @@ public sealed partial class SeasonEngine
 			return "Only between meets";
 		if (card == null || card.Refined || Content.Card(card.Def).Refined == null)
 			return "This card cannot be refined";
-		if (RefineCost > S.Money)
+		if (CannotPay(RefineCost))
 			return "Not enough money";
 		Pay("Training", -RefineCost);
 		card.Refined = true;
@@ -229,7 +233,7 @@ public sealed partial class SeasonEngine
 			return "No removals left";
 		if (Deck.Count() <= 6)
 			return "A deck needs at least six cards";
-		foreach (var pile in new[] { S.Discard, S.Draw, S.Hand })
+		foreach (var pile in new[] { S.Discard, S.Spent, S.Draw, S.Hand })
 			if (pile.RemoveAll(c => c.Id == cardId) > 0)
 			{
 				S.Removals--;
@@ -253,6 +257,9 @@ public sealed partial class SeasonEngine
 		return null;
 	}
 
+	/// <summary>What costs nothing can be had with an overdrawn account too.</summary>
+	public bool CannotPay(int cost) => cost > 0 && cost > S.Money;
+
 	// ---- Events ----
 
 	private void RollEvent()
@@ -273,7 +280,7 @@ public sealed partial class SeasonEngine
 	public EventDef EventNow => S.Event == null ? null : Content.Events.Find(e => e.Id == S.Event.Def);
 
 	public string WhyNotChoose(int choice) =>
-		EventNow is not { } def || S.Event.Choice >= 0 || choice < 0 || choice >= def.Choices.Count ? "Nothing to decide" : def.Choices[choice].Cost > S.Money ? "Not enough money" : null;
+		EventNow is not { } def || S.Event.Choice >= 0 || choice < 0 || choice >= def.Choices.Count ? "Nothing to decide" : CannotPay(def.Choices[choice].Cost) ? "Not enough money" : null;
 
 	/// <summary>Answers this week's event.</summary>
 	public string Choose(int choice)

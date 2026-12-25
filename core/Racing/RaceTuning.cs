@@ -66,6 +66,17 @@ public sealed class RaceTuning
 	public double Hemmed { get; set; } = 0.015;
 
 	/// <summary>
+	/// Told to stay clear: what the ground on a turn weighs (left to the rider it is 0.50 to 0.62), how much more it weighs to
+	/// be stuck behind horses, and what it is worth, in metres, not to be lapped on the outside.
+	/// </summary>
+	public double ClearCare { get; set; } = 0.42;
+	public double ClearStuck { get; set; } = 1.8;
+	public double ClearRoom { get; set; } = 1.2;
+
+	/// <summary>Extra cost of dirt in the face, right behind another horse, for one that cannot stand it at all.</summary>
+	public double KickbackCost { get; set; } = 0.030;
+
+	/// <summary>
 	/// Caught wide: how much more the ground on a turn weighs when a rider thinks of dropping in behind, how much slower
 	/// than the horses inside it will go to do it, in m/s, and how far below its even pace at the most.
 	/// </summary>

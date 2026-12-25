@@ -76,7 +76,7 @@ public static class SeasonTests
 				var horses = def.Target switch { CardTarget.Horse => new[] { first.Id }, CardTarget.Several => [first.Id], _ => [] };
 				Check.Equal(null, engine.Play(9001, horses), $"{def.Id} {(refined ? "refined " : "")}can be played");
 				Check.That(!s.Hand.Exists(c => c.Id == 9001), $"{def.Id} leaves the hand");
-				Check.Equal(!def.Once, s.Discard.Exists(c => c.Id == 9001), $"{def.Id} goes to the discard pile unless it is used up");
+				Check.Equal(!def.Once, s.Spent.Exists(c => c.Id == 9001), $"{def.Id} is put aside for the week unless it is used up");
 				Check.That(s.MyHorses.All(h => h.Fitness is >= 0 and <= 100 && h.Freshness is >= 0 and <= 100 && h.Edge is >= 0 and <= 100), $"{def.Id} keeps condition in its scale");
 				_ = hand;
 			}
@@ -112,7 +112,11 @@ public static class SeasonTests
 			engine.Choose(engine.EventNow.Choices.FindIndex(c => c.Cost == 0));
 		foreach (var id in new[] { "steady_gallop", "breeze_four", "hand_graze", "two_minute_lick" })
 		{
+			// A horse nobody knows yet may surprise everyone. One the barn knows does not.
 			var horse = s.MyHorses.First();
+			horse.Known.Temper = 1;
+			foreach (var quirk in horse.Quirks)
+				horse.Known.Quirks[quirk] = 1;
 			s.Log.Clear();
 			s.Sets = 5;
 			var card = new Card { Id = 9100, Def = id };

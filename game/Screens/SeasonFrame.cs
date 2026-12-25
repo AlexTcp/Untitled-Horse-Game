@@ -83,7 +83,8 @@ public partial class SeasonFrame : Control
 		Sound.Ambience(s.Phase == Phase.RaceDay ? "track" : "barn");
 		Sound.Music(s.Phase switch { Phase.RaceDay => "", Phase.Evening => "evening", _ => "morning" });
 		Open(_tabs[0].Name);
-		if (s.Phase == Phase.Planning && s.Event is { Choice: < 0 })
+		// Also when the letter was answered with a choice of cards, and the game closed before one was taken.
+		if (s.Phase == Phase.Planning && s.Event != null && (s.Event.Choice < 0 || s.Offer.Count > 0))
 			Put(EventLetter.Open(this));
 	}
 

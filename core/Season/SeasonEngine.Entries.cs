@@ -27,14 +27,15 @@ public sealed partial class SeasonEngine
 			return bar;
 		if (horse.NextRace.GetValueOrDefault("home") == S.Week)
 			return "Turned out this week";
-		if (Look(horse).Freshness < Condition.FitToRun)
+		if (Look(horse, racing: true).Freshness < Condition.FitToRun)
 			return "Too tired: the vet would scratch it";
 		if (race.Entries.Count >= RaceCard.MostRunners && race.Entries.All(e => e.Horse != horse.Id))
 			return "The race is full";
-		if (race.Cup && !HasCupPlace(horse, race) && S.Money < CupFee(race))
-			return $"Not qualified, and a supplementary entry costs {CupFee(race):N0}";
-		if (race.Fee > S.Money && race.Fee > 0)
-			return $"The entry fee is {race.Fee:N0}";
+		// Fees are paid on race day, so what the other runners will cost is spoken for.
+		var promised = S.ThisWeek.Sum(r => r.Entries.Where(e => e.Horse != horse.Id && Mine(e.Horse) != null).Sum(e => EntryCost(Mine(e.Horse), r)));
+		var cost = EntryCost(horse, race);
+		if (cost > 0 && cost + promised > S.Money)
+			return (cost > race.Fee ? $"Not qualified, and a supplementary entry costs ${cost:N0}" : $"The entry fee is ${cost:N0}") + (promised > 0 ? $", with ${promised:N0} already promised" : "");
 		return null;
 	}
 
@@ -209,6 +210,8 @@ public sealed partial class SeasonEngine
 				Say("claim", $"{slips.Count} claims went in for {horse.Name} and {S.Stables[winner.Stable].Trainer} won the shake. Your money is back.", horse.Id);
 			}
 			Transfer(horse, winner.Stable, race);
+			if (winner == mine)
+				horse.PaidFor = mine.Price;
 		}
 	}
 
@@ -350,9 +353,19 @@ public sealed partial class SeasonEngine
 
 	/// <summary>
 	/// What a buyer would pay today: a private sale is quick, so it costs you a share of the value. A horse that is off
-	/// goes as it is, to somebody with time, for much less.
+	/// goes as it is, to somebody with time, for much less. For the first month nobody pays more than you did.
 	/// </summary>
-	public int SalePrice(Horse horse) => Figures.RoundPrice(Figures.Value(horse) * (0.82 + Perk("sale")) * (horse.Off ? 0.55 : 1));
+	public int SalePrice(Horse horse)
+	{
+		var price = Figures.RoundPrice(Figures.Value(horse) * (0.82 + Perk("sale")) * (horse.Off ? 0.55 : 1));
+		return JustBought(horse) ? Math.Min(price, horse.PaidFor) : price;
+	}
+
+	/// <summary>Everybody at the track knows what you paid for a horse that came within the last month, bought or claimed.</summary>
+	public bool JustBought(Horse horse) => horse.PaidFor > 0 && horse.WeeksHere <= JailWeeks;
+
+	/// <summary>The week from which a horse that has just come can be sold for what it is worth.</summary>
+	public int FreeToSell(Horse horse) => S.Week + JailWeeks + 1 - horse.WeeksHere;
 
 	public string Sell(int horseId)
 	{

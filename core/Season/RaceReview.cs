@@ -36,7 +36,7 @@ public sealed class RaceReview
 /// </summary>
 public static class Reviews
 {
-	public static RaceReview Of(GameContent content, Horse horse, RaceCard race, Going going, int weight, double day, int occasion, RaceResult result, RunnerResult mine)
+	public static RaceReview Of(GameContent content, Horse horse, RaceCard race, Going going, double rail, int weight, double day, int occasion, RaceResult result, RunnerResult mine)
 	{
 		var path = result.Path;
 		var speed = path.Distance / mine.Time;
@@ -69,9 +69,10 @@ public static class Reviews
 		var ground = (usual - Path(mine)) / Units.Length;
 		var paths = (int)Math.Round(mine.PathsWide) + 1;
 		var inside = mine.PathsWide < 1.2;
+		var deep = rail > (RaceTuning.FairRail + RaceTuning.DeepRail) / 2;
 		Add("Path", ground, ground < 0
-			? inside ? "Spent the race down on the inside, where the ground was deep." : $"Raced about {paths} wide on the turns and covered {mine.ExtraGround / Units.Foot:0} feet more than the race."
-			: inside ? "Saved ground along the inside while others went wide." : "Stayed off the deep rail and had the better ground under foot.", 0.8, "A better path round the turns might have won it.");
+			? inside ? deep ? "Spent the race down on the inside, where the ground was deep." : "Saved ground on the inside, and the heavier going down there took more than it gave." : $"Raced about {paths} wide on the turns and covered {mine.ExtraGround / Units.Foot:0} feet more than the race."
+			: inside ? "Saved ground along the inside while others went wide." : deep ? "Stayed off the deep rail and had the better ground under foot." : "Kept to the better ground a path or two off the rail.", 0.8, "A better path round the turns might have won it.");
 		var traffic = -mine.HeldUp / Units.Length;
 		Add("Traffic", traffic, "Had run left and nowhere to go with it.", 0.5, "A clear run might have won it.");
 
@@ -86,7 +87,8 @@ public static class Reviews
 			: easyLead ? "Left alone in front and allowed to set a comfortable pace." : "Sat in behind the others with cover and saved energy.", 1.0, "A gentler early pace might have won it.");
 
 		// The horse on the day.
-		Add("Condition", Lengths(Alone(Factors.All & ~Factors.Condition) - full), ConditionText(horse), 0.7, "At his very best he might have won it.");
+		var shape = Lengths(Alone(Factors.All & ~Factors.Condition) - full);
+		Add("Condition", shape, ConditionText(horse, shape), 0.7, "At his very best he might have won it.");
 		var ground2 = Lengths(Alone(Factors.All & ~Factors.Ground) - full);
 		var surface = race.Surface switch { Surface.Turf => "turf", Surface.Synthetic => "synthetic", _ => "dirt" };
 		var wet = Ground.Wetness(going) > 0.3;
@@ -127,7 +129,7 @@ public static class Reviews
 
 	private static string Pick(string[] texts, int number) => texts[number % texts.Length];
 
-	private static string ConditionText(Horse horse)
+	private static string ConditionText(Horse horse, double lengths)
 	{
 		if (horse.Freshness < 55)
 			return "Came into it tired. The legs were there, the spark was not.";
@@ -135,7 +137,11 @@ public static class Reviews
 			return "Short of a gallop or two, and it showed late.";
 		if (horse.Edge < 38)
 			return "Needed a sharper work before this. Ran a little dull.";
-		return horse.Edge > 60 && horse.Freshness > 70 ? "Came to the race exactly right: fit, fresh and sharp." : "Condition was fair, no more.";
+		if (lengths > 0)
+			return horse.Edge > 60 && horse.Freshness > 70 ? "Came to the race exactly right: fit, fresh and sharp." : "Came to the race in good order.";
+		// Nothing was badly wrong. Name what was furthest from right.
+		var (fit, fresh, sharp) = (horse.Fitness / 85, horse.Freshness / 85, horse.Edge / 55);
+		return fit <= fresh && fit <= sharp ? "A gallop or two short of his very best." : fresh <= sharp ? "Could have come into it a little fresher." : "Could have been a touch sharper.";
 	}
 
 	private static string Headline(Horse horse, RunnerResult mine, RaceResult result, RaceReview review)

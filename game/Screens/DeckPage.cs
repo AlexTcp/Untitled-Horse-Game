@@ -17,7 +17,7 @@ public partial class DeckPage : Page
 	{
 		this.Clear();
 		var cards = Game.Engine.Deck.ToList();
-		var column = Lay.Column(10, Lay.Row(10, Say.Title("The Training Deck", 28), Lay.Push(), Say.Data($"{cards.Count} cards: {S.Draw.Count} to draw, {S.Hand.Count} in hand, {S.Discard.Count} discarded", 17, Skin.InkSoft)), Sheet.Rule(),
+		var column = Lay.Column(10, Lay.Row(10, Say.Title("The Training Deck", 28), Lay.Push(), Say.Data($"{cards.Count} cards: {S.Draw.Count} to draw, {S.Hand.Count} in hand, {S.Discard.Count + S.Spent.Count} discarded", 17, Skin.InkSoft)), Sheet.Rule(),
 			Lay.Scroll(Lay.Pad(Grid(cards, null), 0, 4, 8, 4)).Tall());
 		AddChild(Sheet.Of(column, 22).Place(0, 0, 1, 1, 14, 14, -404, -14));
 

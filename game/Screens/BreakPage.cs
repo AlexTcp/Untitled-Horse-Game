@@ -57,7 +57,7 @@ public partial class BreakPage : Page
 		column.AddChild(Say.Para("With no racing this week there is time to think. A refined card does its job better; a card taken out leaves the others coming round more often.", 16, Skin.InkSoft));
 		var cost = E.RefineCost;
 		column.AddChild(Lay.Row(10,
-			Buttons.Dark(cost == 0 ? $"Refine a card ({S.Refinements} left)" : $"Refine another ({Words.Money(cost)})", Refine, "up").Unless(cost > S.Money ? "Not enough money" : null),
+			Buttons.Dark(cost == 0 ? $"Refine a card ({S.Refinements} left)" : $"Refine another ({Words.Money(cost)})", Refine, "up").Unless(E.CannotPay(cost) ? "Not enough money" : null),
 			Buttons.Dark($"Take a card out ({S.Removals} left)", Remove, "trash").Unless(S.Removals <= 0 ? "Enough for one break" : E.Deck.Count() <= 6 ? "A deck needs at least six cards" : null)));
 		column.AddChild(DeckPage.Grid(E.Deck, null));
 		return Lay.Scroll(Lay.Pad(column, 0, 0, 10, 0));
@@ -66,8 +66,8 @@ public partial class BreakPage : Page
 	private Control Applicant(StaffMember person)
 	{
 		var def = Game.Content.StaffMember(person.Def);
-		var hire = Buttons.Primary("Hire", () => Frame.Do(E.Hire(person.Def), "stamp")).Unless(S.Staff.Count >= SeasonEngine.MostStaff ? $"There is room for {SeasonEngine.MostStaff}. Let somebody go first" : null);
-		var text = Lay.Column(2, Say.Para(person.Name, 16, Skin.InkSoft, Skin.Data), Say.Bold($"{Words.Money(def.Wage)} a week", 16, Skin.InkSoft), Say.Para(def.Text, 15).Tall(), hire).Wide();
+		var hire = Buttons.Primary("Hire", () => Frame.Do(E.Hire(person.Def), "stamp")).Unless(S.Staff.Count >= SeasonEngine.MostStaff ? $"There is room for {SeasonEngine.MostStaff}. Let somebody go first" : E.CannotPay(def.Wage) ? "The first week is paid in advance, and there is not enough money" : null);
+		var text = Lay.Column(2, Say.Para(person.Name, 16, Skin.InkSoft, Skin.Data), Say.Bold($"{Words.Money(def.Wage)} a week, the first in advance", 16, Skin.InkSoft), Say.Para(def.Text, 15).Tall(), hire).Wide();
 		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 5, Skin.PaperEdge, 1, 10), Lay.Column(4, Say.Bold(def.Role, 19, Skin.Burgundy), Lay.Row(10, text, CardView.Of(Game.Content.Card(def.Card), null, Lay.Narrow(this) ? 0.68f : 0.82f)))).Wide().Hint(def.About);
 	}
 

@@ -28,7 +28,7 @@ public static class EventLetter
 	public static Overlay Open(SeasonFrame frame)
 	{
 		Overlay sheet = null;
-		var answered = -1;
+		var answered = Game.S.Event.Choice;
 		sheet = Overlay.Of(() =>
 		{
 			var engine = Game.Engine;

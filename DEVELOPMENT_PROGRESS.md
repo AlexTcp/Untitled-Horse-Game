@@ -4,8 +4,8 @@ Kept current while the game is being built. Newest state first; read this before
 
 ## Now
 
-Milestone 6, presentation: all pages of a season are on screen and playable. The race itself is being put on screen by a
-separate agent (`reimagined-race-view`), sounds and music by another (`reimagined-audio`).
+Milestone 7, validation. The game is complete and playable from the title to the hall of fame. An independent code review
+found 17 defects and proved each with a failing test; the fixes are in, with the tests (`tests/core/ReviewTests.cs`).
 
 ## Done
 
@@ -18,18 +18,18 @@ separate agent (`reimagined-race-view`), sounds and music by another (`reimagine
 - **4 Season.** Calendar and condition book, entries, claiming, market, rivals who follow the same rules, books, stall
   applications, endings, hall of fame.
 - **5 Depth.** Six barns, class levels 1 to 5, staff with their own cards, refinements, events, three-card rewards.
-- **6 Presentation, so far.** Horse, jockey and tack models with gaits; environment kit; barn, condition book, race day,
-  evening, break, sales, standings, deck, horse page, yearbook, title, new season with a silks designer, options, help,
-  foreman's advice; three save slots.
-- **7 Validation, so far.** 46 core tests; `tests/smoke` walks through the real screens for a whole season; the lab
-  (`tools/simlab`) with controlled race experiments and season bots for eleven plans.
+- **6 Presentation.** Horse, jockey and tack models with gaits; environment kit; the race in 3D with gate, stands, tote
+  board, three cameras, caller, photo finish, replay; every page of a season; title, new season with a silks designer,
+  options, help, the foreman's advice for the first weeks; synthesised sounds and music; three save slots.
+- **7 Validation, so far.** Core tests, a walk through the real screens for a whole season (`tests/smoke`), the lab
+  (`tools/simlab`) with controlled race experiments and season bots for eleven plans, balance at classes 1, 3 and 5
+  (`docs/VALIDATION.md`), Windows export.
 
 ## Next
 
-1. Merge the race view and the sounds, then play race days from the gate to the chart.
-2. Balance the eight plans at classes 1 to 5 and write down the numbers (`docs/VALIDATION.md`).
-3. Performance measurement, and independent reviews of code and design. Fix or list what they find.
+1. Findings of the newcomer's playtest.
+2. Measure the plans again after the review's fixes, and write the numbers down.
 
 ## Known gaps
 
-- Nothing tells the player in the game which cards a staff member brings until the break.
+See "Known limits" in `docs/VALIDATION.md`.

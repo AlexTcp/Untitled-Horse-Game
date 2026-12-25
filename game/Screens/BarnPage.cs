@@ -116,13 +116,20 @@ public partial class BarnPage : Page
 	{
 		_tiles.Clear();
 		_row.Clear();
-		foreach (var horse in S.MyHorses)
+		var horses = S.MyHorses.ToList();
+		var empty = horses.Count < S.Stalls && horses.Count < 9;
+		var count = Math.Max(1, horses.Count + (empty ? 1 : 0));
+		var gap = horses.Count > 8 ? 5 : 8;
+		_tiles.AddThemeConstantOverride("separation", gap);
+		// The row ends where the stall card begins, however many horses there are.
+		var tight = (Math.Max(400, Size.X - 474) + gap) / count - gap < HorseTile.Full;
+		foreach (var horse in horses)
 		{
-			var tile = new HorseTile { Horse = horse, Page = this };
+			var tile = new HorseTile { Horse = horse, Page = this, Tight = tight };
 			_row.Add(tile);
 			_tiles.AddChild(tile);
 		}
-		if (_row.Count < S.Stalls && _row.Count < 9)
+		if (empty)
 			_tiles.AddChild(EmptyStall());
 		Mark();
 	}
@@ -225,7 +232,7 @@ public partial class BarnPage : Page
 		var hire = Buttons.Dark($"+1 set  {Words.Money(E.SetCost)}", () => Frame.Do(E.HireRider(), "coins"), "group", "Hire a freelance rider for one more set this week.")
 			.Unless(S.Freelance >= 3 ? "Nobody else is free this week" : E.SetCost > S.Money ? "Not enough money" : null);
 		var left = Lay.Column(6, Say.Head("Sets left", Skin.BrassLight, 15), sets.Hint("Your crew takes four sets of horses to the track in a week. Most cards need one."), hire, Lay.Push(),
-			Say.Data($"Draw pile {S.Draw.Count}   Discard {S.Discard.Count}", 15, new Color(Skin.PaperShade, 0.8f)).Hint("Five cards come from the draw pile every Monday. When it is empty the discard pile is shuffled into it."));
+			Say.Data($"Draw pile {S.Draw.Count}   Discard {S.Discard.Count + S.Spent.Count}", 15, new Color(Skin.PaperShade, 0.8f)).Hint("Five cards come from the draw pile every Monday. When it is empty the discard pile is shuffled into it. A card you have played is out until next week."));
 		_hand.AddChild(left.Place(0, 0, 0, 1, 2, 14, 170, -14));
 		_hand.AddChild(cards.Place(0, 0, 1, 1, 170, 0, 0, 0));
 		Prompt();
@@ -360,6 +367,8 @@ public partial class BarnPage : Page
 			column.AddChild(Lay.Row(8, Say.Head("Entered"), Lay.Push(), Say.Bold(Advice.Word(Advice.FitFor(horse, race)), 16, Words.FitColor(Advice.FitFor(horse, race)))));
 			column.AddChild(Say.Bold($"Race {race.Number}: {Conditions.Title(race)}", 18));
 			column.AddChild(Say.Data($"{Words.Trip(race)}, {Words.Money(race.Purse)}. {Game.Content.Jockeys[entry.Jockey].Name} rides.", 16, Skin.InkSoft));
+			if (E.Look(horse).Freshness < Condition.FitToRun)
+				column.AddChild(Say.Para($"Too tired: on Saturday the vet will scratch any horse below freshness {Condition.FitToRun:0}. Easier days would help.", 16, Skin.Burgundy));
 			column.AddChild(Lay.Row(6, Buttons.Dark("Race page", () => Frame.OpenRace(race.Id, horse.Id), "ledger"), Buttons.Quiet("Scratch", () => Scratch(horse), "cross")));
 			return column;
 		}
@@ -435,13 +444,24 @@ public partial class BarnPage : Page
 		var mine = S.MyHorses.Any(h => S.EnteredIn(h.Id) != null);
 		if (left == 0 && (mine || idle == 0))
 		{
-			Frame.Do(E.GoRacing());
+			Leave();
 			return;
 		}
 		var text = left > 0 ? $"You can still play {Words.Count(left, "card")} this week." : "";
 		if (!mine && idle > 0)
 			text += $"{(text == "" ? "" : " ")}Nobody is entered, and {Words.Count(idle, "horse fits", "horses fit")} a race in the book.";
-		Frame.Put(Ask.Open("Close the entries?", text, "Go on to Saturday", () => Frame.Do(E.GoRacing()), "Not yet"));
+		Frame.Put(Ask.Open("Close the entries?", text, "Go on to Saturday", Leave, "Not yet"));
+	}
+
+	/// <summary>To the track. Whoever the vet keeps at home on Saturday morning is named, or it would just be missing from the card.</summary>
+	private void Leave()
+	{
+		var known = S.News.ToHashSet();
+		var frame = Frame;
+		if (!frame.Do(E.GoRacing()))
+			return;
+		foreach (var news in S.News.Where(n => n.Kind == "vet" && !known.Contains(n)))
+			frame.Tell(news.Text);
 	}
 
 	public override void _UnhandledKeyInput(InputEvent input)
@@ -504,8 +524,14 @@ public partial class HandSlot : Control
 /// <summary>One horse in the row: picture, name, condition, and where it runs. Cards are dropped here.</summary>
 public partial class HorseTile : Control
 {
+	/// <summary>The least room for a tile with everything on it.</summary>
+	public const int Full = 116;
+
 	public Horse Horse;
 	public BarnPage Page;
+
+	/// <summary>In a full barn: a smaller picture, with the word for its condition under it.</summary>
+	public bool Tight;
 	private PanelContainer _panel;
 	private Meter[] _meters;
 	private Card _card;
@@ -516,27 +542,33 @@ public partial class HorseTile : Control
 	public override void _Ready()
 	{
 		this.Wide();
-		CustomMinimumSize = new Vector2(104, 0);
+		CustomMinimumSize = new Vector2(Tight ? 52 : 104, 0);
 		Resized += () => _panel.Size = Size;
 		MouseDefaultCursorShape = CursorShape.PointingHand;
 		var look = E.Look(Horse);
 		_meters = [Meter.Slim(Skin.Fitness, Horse.Fitness, look.Fitness, 70), Meter.Slim(Skin.Freshness, Horse.Freshness, look.Freshness, 70), Meter.Slim(Skin.Edge, Horse.Edge, look.Edge, 60)];
 		var entry = Game.S.EnteredIn(Horse.Id);
 		var word = Horse.Off ? $"Off {Horse.Setback.Weeks}w" : Horse.Watch ? "Vet's list" : Core.Horses.Condition.Word(Horse);
-		var state = Lay.Row(4, Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft), Say.Bold(word, 16, Horse.Watch ? Skin.Burgundy : Words.ConditionColor(word.StartsWith("Off") ? "Off" : word)));
-		var marks = Lay.Row(4);
+		var routine = Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft);
+		var feel = Say.Bold(word, Tight ? 15 : 16, Horse.Watch ? Skin.Burgundy : Words.ConditionColor(word.StartsWith("Off") ? "Off" : word));
+		BoxContainer marks = Tight ? Lay.Column(1) : Lay.Row(4);
 		if (entry != null)
-			marks.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold($"Race {entry.Number}", 14, Skin.Paper), 5, -2, 5, -1)));
+			marks.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold(Tight ? $"R{entry.Number}" : $"Race {entry.Number}", 14, Skin.Paper), Tight ? 3 : 5, -2, Tight ? 3 : 5, -1)));
 		foreach (var _ in E.CardsOn(Horse.Id))
 			marks.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
-		var name = Say.Bold(Horse.Name, 17);
-		name.ClipText = true;
-		name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-		var picture = HorsePicture.Of(Horse, 74, 62);
-		var side = Lay.Column(4, state, marks).Wide();
+		var name = Say.Bold(Horse.Name, Tight ? 15 : 17);
+		foreach (var label in new[] { name, feel })
+			(label.ClipText, label.TextOverrunBehavior) = (label == name || Tight, TextServer.OverrunBehavior.TrimEllipsis);
+		var high = Tight ? 44 : 62;
+		var picture = HorsePicture.Of(Horse, Tight ? 44 : 74, high);
+		var side = (Tight ? Lay.Column(2, routine, marks) : Lay.Column(4, Lay.Row(4, routine, feel), marks)).Wide();
 		side.Alignment = BoxContainer.AlignmentMode.Center;
-		var column = Lay.Column(3, name, Lay.Row(8, picture, side), _meters[0], _meters[1], _meters[2]);
-		Resized += () => picture.CustomMinimumSize = new Vector2(Mathf.Clamp(Size.X * 0.42f, 44, 88), 62);
+		var column = Lay.Column(Tight ? 2 : 3, name, Lay.Row(Tight ? 5 : 8, picture, side));
+		if (Tight)
+			column.AddChild(feel);
+		foreach (var meter in _meters)
+			column.AddChild(meter);
+		Resized += () => picture.CustomMinimumSize = new Vector2(Mathf.Clamp(Size.X * (Tight ? 0.5f : 0.42f), 34, 88), high);
 		_panel = Lay.Panel(Skin.Box(Skin.Paper, 6, Skin.PaperEdge, 1, 7, 6), column);
 		Ignore(_panel);
 		AddChild(_panel);

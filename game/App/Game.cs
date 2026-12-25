@@ -21,6 +21,7 @@ public static class Game
 	{
 		Slot = slot;
 		Engine = SeasonEngine.Start(Content, options);
+		Engine.KeepsMorning = true;
 		Save();
 	}
 
@@ -30,16 +31,14 @@ public static class Game
 			return false;
 		Slot = slot;
 		Engine = SeasonEngine.Resume(Content, state);
+		Engine.KeepsMorning = true;
 		return true;
 	}
 
-	/// <summary>
-	/// Writes the season down. Not in the middle of race day: a day that is broken off is run again from the morning, with
-	/// the same results.
-	/// </summary>
+	/// <summary>Writes the season down. After every race too, before anybody has seen it: a race that was run stays run.</summary>
 	public static void Save()
 	{
-		if (Slot > 0 && Engine != null && !(S.Phase == Phase.RaceDay && Engine.Outcomes.Count > 0))
-			SaveFiles.Write(Slot, S);
+		if (Slot > 0 && Engine != null)
+			SaveFiles.Write(Slot, Engine.Document());
 	}
 }

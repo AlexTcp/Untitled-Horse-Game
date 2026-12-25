@@ -98,8 +98,8 @@ energy the way horses do. The game shows it as a trip curve ("best at 6 to 7 fur
 |---|---|---|
 | **Fitness** | Slowly up with gallops and races, slowly down with rest | Holding speed, more so at longer trips |
 | **Freshness** | Down with works and races, up with easy days | The energy reserve, the risk of a setback, how well training lands |
-| **Edge** | Up quickly with fast work, fades by about a third each week | Break, top speed, finish. This is the timing game |
-| **Vet's flag** | Sound / Watch / Off for some weeks | A horse that is not right cannot be entered. The vet decides, not you |
+| **Edge** | Up quickly with fast work, fades by about a fifth each week | Break, top speed, finish. This is the timing game |
+| **Vet's flag** | Sound / Watch / Off for some weeks | A horse that is not right cannot be entered. The vet decides, not you, and looks again on Saturday morning: a horse too tired to race (freshness below 35) is scratched |
 
 There are no breakdowns and no deaths. A setback costs weeks. The numbers are built so that a rested, happy horse is a
 faster one, and running a tired horse is a bad bet as well as poor horsemanship.
@@ -116,7 +116,8 @@ groom puts the same information into words, and riders report after races ("he n
 - A horse can take **two cards a week, and only one of them a Work**.
 - Every horse also has a free **daily routine**, whatever you drew: **Rest** (turned out, walked), **Easy** (walk and
   jog), or **Gallops**. Rest and recovery never depend on the draw.
-- Unplayed cards are discarded. When the deck runs out, the discard pile is shuffled in.
+- Unplayed cards are discarded. When the deck runs out, the discard pile is shuffled in. A card that has been played is
+  out until next week, so one card is one morning's work, however many cards you draw.
 - A freelance rider can be hired for one more set, at a price that rises with each one, up to three a week.
 
 | Family | For | Examples |
@@ -141,7 +142,7 @@ offer: sprint, route and turf runners bring different ideas, and good results br
 meets you can refine cards (each has one better version; the first are free, more cost money), drop cards, and hire staff.
 
 **Staff** are permanent for the season: each has a weekly wage, a standing effect and brings one signature card into the
-deck. You have room for four, so a barn becomes *about* something.
+deck. The first week's wage is paid on hiring. You have room for four, so a barn becomes *about* something.
 
 There is no other currency: sets are this week's time, money is everything else, reputation is only ever a score.
 
@@ -159,7 +160,8 @@ There is no other currency: sets are this week's time, money is everything else,
 | Stakes, then Grade 3, 2, 1 | Open, entry fee, best records get in | Purses and reputation. The Cup is here |
 
 Races are also limited by age and sex, and written over dirt, turf or synthetic from 5 to 12 furlongs. Each race is
-printed the way a condition book prints it, with a plain summary beside it.
+printed the way a condition book prints it, with a plain summary beside it. Entry fees are paid on race day, and the book
+only takes an entry you can pay for along with the ones already made.
 
 **The book is published ahead.** This week and the next two are firm. The whole season's stakes are listed from the
 start, so you can plan backwards from a target. Two-year-olds start racing in week 6.
@@ -171,13 +173,14 @@ in for five times the fee.
 Entering a claiming race puts your horse up for sale at the tag. Claims are made before the race. If a rival claims it,
 you keep the purse from that race, get the tag, and lose the horse. You can claim too, if you have the money and a stall.
 Several claims for one horse are settled by lot. A claim is void if the horse comes back with a setback. For four weeks a
-claimed horse must run for a tag at least 25% higher, or outside claiming races.
+claimed horse must run for a tag at least 25% higher, or outside claiming races. For the first month nobody pays more for
+a horse than you did, bought or claimed: a bargain has to be raced, not flipped.
 
 ### Tactics
 You are the trainer, so your part ends when the gate opens. Three short choices, each of which can be left to the jockey:
 
 - **Position:** go for the lead / sit just behind / settle in mid-pack / drop in and conserve.
-- **Path:** save ground on the rail / keep in the clear.
+- **Path:** save ground on the rail / keep in the clear, for a horse that hates dirt in its face or a crowd around it.
 - **Move:** early, from the half-mile pole / on the turn / wait for the stretch.
 
 How well they are carried out depends on the rider's skill, how well the rider knows the horse, the horse's Racing Sense
@@ -247,7 +250,7 @@ recognisable in its stall, on its page and in the race.
 **The race.** Stylized 3D with real thoroughbred proportions and a four-beat gallop timed to ground speed so feet do not
 slide. Silks per stable, saddlecloths in standard colours with numbers, gate, rails, striped poles, a tote board and a grandstand.
 A television-style director cuts between cameras, with pause, 1x/2x/4x and replay. A running order strip and a track map show
-who is where.
+who is where. A race is saved the moment it has been run, before it is shown, so it cannot be run again with other orders.
 
 **Sound.** Hoofbeats that follow the field, the gate, a crowd that rises in the stretch, morning birds in the barn. All of
 it made for this project.

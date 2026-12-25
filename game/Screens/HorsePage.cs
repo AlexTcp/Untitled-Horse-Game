@@ -190,7 +190,8 @@ public static class HorsePage
 	private static void Sell(SeasonFrame frame, Horse horse, Func<Overlay> page) =>
 		frame.Put(Ask.Open($"Sell {horse.Name}?", horse.Off
 			? $"Somebody with time and a paddock pays {Words.Money(Game.Engine.SalePrice(horse))} for {horse.Name} as things are. Sound, it would be a good deal more."
-			: $"A buyer pays {Words.Money(Game.Engine.SalePrice(horse))} today and the van comes this afternoon. {horse.Name} will be racing for someone else.", "Shake hands on it", () =>
+			: $"A buyer pays {Words.Money(Game.Engine.SalePrice(horse))} today and the van comes this afternoon. {horse.Name} will be racing for someone else."
+				+ (Game.Engine.JustBought(horse) ? $" Everybody knows what you paid for {horse.Him}: until week {Game.Engine.FreeToSell(horse)} nobody offers more than that." : ""), "Shake hands on it", () =>
 		{
 			page().Close();
 			frame.Do(Game.Engine.Sell(horse.Id), "coins");

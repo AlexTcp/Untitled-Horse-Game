@@ -120,7 +120,7 @@ public static class Words
 	[
 		(PathCall.JockeysCall, "Rider's choice", "The rider picks the path."),
 		(PathCall.SaveGround, "Save ground", "Stay down on the inside. Shorter, but it can get tight."),
-		(PathCall.StayClear, "Stay clear", "Keep out of trouble, a path or two wider."),
+		(PathCall.StayClear, "Stay clear", "Keep out of traffic, a path or two wider. For a horse that hates dirt in its face, a crowd or the rail."),
 	];
 
 	public static readonly (MoveCall Call, string Text, string Hint)[] Moves =

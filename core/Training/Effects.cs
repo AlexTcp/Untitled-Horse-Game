@@ -158,6 +158,7 @@ public static class Effects
 					break;
 				case "blinkers":
 					horse.Blinkers = true;
+					horse.HalfCups = e.Amount > 0;
 					break;
 				case "point":
 					horse.PointedAt = week + 2;

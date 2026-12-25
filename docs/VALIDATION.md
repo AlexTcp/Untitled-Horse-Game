@@ -173,6 +173,26 @@ for a whole season, watching one race from every camera.
 
 `ContentTests.NothingRealIsNamed` compares every name in the game with a list of real tracks, races, horses and people.
 
+### An independent review
+
+A reviewer that had not written the game read the rules and tried to break them. Each defect came with a test that failed,
+now in `tests/core/ReviewTests.cs`, and each was fixed at its cause:
+
+| Found | Now |
+|---|---|
+| In debt no letter could be answered, not even with a free choice: the season stood still | What is free can always be chosen |
+| With a few refined cards a hand never ended: played cards were drawn again at once, with money and sets each time | A played card is out until next week |
+| Closing the game on race day gave a race another try with other orders (34% wins became 55%) | A race is saved the moment it has run |
+| A horse claimed on Saturday was sold on Monday for its full value | For a month nobody pays more than you did |
+| Watching a race gave other margins, and other tiredness, than skipping it | Everything is measured at the wire |
+| The shown risk of a setback was the risk before the work, lower than the one taken | The risk after the work is shown |
+| A week off found on Saturday was over on Monday | It counts from Monday |
+| "Stay clear" was never the right order | See Instructions |
+| A preview gave away a horse's unknown temperament, and a race written on request its real ability | Both use what the barn knows |
+| Two Cup places could be bought with the money for one | Fees are added up, and an entry that cannot be paid is scratched |
+| A horse too tired for the vet still ran if its routine was changed after the entry | The vet looks again on Saturday |
+| Smaller ones | Half cups no longer make a horse pull, unraced youngsters are really unraced, staff are paid from the first day, the review of a race names a cause only if it cost or gave something |
+
 ## 4. Known limits
 
 - The bots are weak at the young and long-distance plans in class 5 (5% and 11%). Whether a person does better is open.

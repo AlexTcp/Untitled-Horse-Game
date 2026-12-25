@@ -34,6 +34,32 @@ public sealed partial class SeasonEngine
 	/// <summary>Results of this week's races, by race id. Not saved: they can be run again from the same state.</summary>
 	public Dictionary<int, RaceOutcome> Outcomes { get; } = [];
 
+	/// <summary>
+	/// Set for a season somebody plays and saves. A race that has been run then stays run: see <see cref="Document"/>. Bots
+	/// do without, because writing the morning down takes longer than running a race.
+	/// </summary>
+	public bool KeepsMorning { get; set; }
+
+	private readonly List<int> _ran = [];
+	private string _morning;
+
+	/// <summary>
+	/// The season as it should be saved now. In the middle of race day that is the morning, the orders given since and the
+	/// races already run: small, and it brings back the recordings and reviews too, because a race run again is the same race.
+	/// </summary>
+	public SeasonState Document()
+	{
+		if (S.Phase != Phase.RaceDay || _ran.Count == 0 || _morning == null)
+			return S;
+		var morning = Saves.Read(_morning);
+		morning.Ran = [.. _ran];
+		foreach (var race in S.ThisWeek)
+			foreach (var entry in race.Entries.Where(e => Mine(e.Horse) != null))
+				if (morning.Race(race.Id).Entries.Find(e => e.Horse == entry.Horse) is { } then)
+					then.Tactics = entry.Tactics;
+		return morning;
+	}
+
 	/// <summary>1 on an ordinary day to 3 on Cup Day: how much there is to be nervous about.</summary>
 	public static int Occasion(RaceCard race) => race.Cup ? 3 : race.Type == RaceType.Stakes ? 2 : 1;
 
@@ -55,11 +81,17 @@ public sealed partial class SeasonEngine
 			Condition.Apply(horse, RoutineChange(horse, horse.Routine));
 			if (S.EnteredIn(horse.Id) is not { } race)
 				continue;
-			if (horse.NextRace.GetValueOrDefault("late") > 0)
-				Condition.Apply(horse, Condition.For(horse, new Condition.Change(0, 0, horse.NextRace["late"]), Content));
-			if (Pointed(horse))
-				Condition.Apply(horse, new Condition.Change(6, 8, 24));
-			Pay("Entry fees", -EntryCost(horse, race));
+			RaceMorning(horse, horse);
+			var fee = EntryCost(horse, race);
+			if (horse.Freshness >= Condition.FitToRun && !CannotPay(fee))
+			{
+				Pay("Entry fees", -fee);
+				continue;
+			}
+			race.Entries.RemoveAll(e => e.Horse == horse.Id);
+			Say("vet", horse.Freshness < Condition.FitToRun
+				? $"The vet looked at {horse.Name} on Saturday morning and said no: too tired to race."
+				: $"The fee for {horse.Name} could not be paid. Scratched.", horse.Id);
 		}
 		S.Wet = RollWeather(rng, S.RainChance);
 		foreach (var race in S.ThisWeek.ToList())
@@ -68,9 +100,13 @@ public sealed partial class SeasonEngine
 			Rivals.NameRiders(S, Content, race, rng);
 			Rivals.Claims(S, Content, race, rng);
 		}
+		S.Discard.AddRange(S.Spent);
 		S.Discard.AddRange(S.Hand);
+		S.Spent.Clear();
 		S.Hand.Clear();
 		Outcomes.Clear();
+		_ran.Clear();
+		_morning = null;
 		S.Phase = Phase.RaceDay;
 		return null;
 	}
@@ -114,6 +150,9 @@ public sealed partial class SeasonEngine
 		var race = S.Race(raceId);
 		if (S.Phase != Phase.RaceDay || race == null || race.Week != S.Week || race.Run)
 			throw new InvalidOperationException("that race is not being run today");
+		if (KeepsMorning && _ran.Count == 0)
+			_morning = Saves.Write(S);
+		_ran.Add(raceId);
 		var outcome = RunRace(race, GoingFor(race), record);
 		SettleClaims(race, Stream($"claims:{race.Id}"));
 		Outcomes[raceId] = outcome;
@@ -164,7 +203,7 @@ public sealed partial class SeasonEngine
 			var horse = S.Horse(runner.Entrant.HorseId);
 			var entry = race.Entries.Find(e => e.Horse == horse.Id);
 			if (horse.Stable == SeasonState.Mine && race.Week >= 1)
-				outcome.Reviews.Add(Reviews.Of(Content, horse, race, going, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, days[entry.Post - 1], Occasion(race), result, runner));
+				outcome.Reviews.Add(Reviews.Of(Content, horse, race, going, setup.RailDepth, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, days[entry.Post - 1], Occasion(race), result, runner));
 			var line = new RaceLine
 			{
 				Week = race.Week, Track = Content.Track(race.Track).Code, Race = race.Number, Class = Conditions.Short(race), RaceName = race.Name, Stakes = race.Type == RaceType.Stakes,
@@ -260,6 +299,7 @@ public sealed partial class SeasonEngine
 		if (race.Week >= 1 && rng.Chance(riskBefore))
 		{
 			horse.Setback = Condition.Problem(rng);
+			horse.Setback.New = true;
 			if (horse.Stable == SeasonState.Mine)
 			{
 				horse.Setback.Weeks = Math.Max(1, horse.Setback.Weeks - (int)Perk("heal"));
@@ -384,7 +424,7 @@ public sealed partial class SeasonEngine
 			foreach (var horse in S.MyHorses.Where(h => !h.Off))
 				if (rng.Chance(S.CoughRisk * 0.5))
 				{
-					horse.Setback = new Setback { Name = "a cough", Weeks = 1 };
+					horse.Setback = new Setback { Name = "a cough", Weeks = 1, New = true };
 					Say("vet", $"{horse.Name} has caught the cough: a week off.", horse.Id);
 				}
 		}

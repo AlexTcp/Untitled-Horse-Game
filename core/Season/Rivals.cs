@@ -113,7 +113,8 @@ public static class Rivals
 			FillCup(state, content, race);
 		foreach (var horse in state.Horses)
 		{
-			if (horse.Stable == SeasonState.Mine && !everyone || state.Market.Exists(m => m.Horse == horse.Id) || state.EnteredIn(horse.Id) != null)
+			// In the winter before the season yours run too, but one that has never raced is kept for you to bring out.
+			if (horse.Stable == SeasonState.Mine && (!everyone || horse.Career().Starts == 0) || state.Market.Exists(m => m.Horse == horse.Id) || state.EnteredIn(horse.Id) != null)
 				continue;
 			var def = Def(state, content, horse.Stable);
 			if (!Ready(horse, def, week, rng))
