@@ -101,6 +101,12 @@ public sealed partial class SeasonEngine
 
 	private void CheckMoney()
 	{
+		// No horse, and not the price of one: that is the end of a stable too.
+		if (!S.MyHorses.Any() && S.Market.All(m => m.Price > S.Money) && !S.ThisWeek.Any(r => r.ForSale && r.Tag <= S.Money))
+		{
+			Finish(Ending.Broke);
+			return;
+		}
 		if (S.Money >= 0)
 		{
 			S.BrokeWeeks = 0;
@@ -115,26 +121,28 @@ public sealed partial class SeasonEngine
 
 	// ---- Between meets ----
 
-	/// <summary>The reputation needed for some stalls at the next track, and for more.</summary>
+	/// <summary>The points that bring each number of stalls at the next track. Hardly anything brings three; nothing brings none.</summary>
+	public (int Points, int Stalls)[] StallSteps(int week)
+	{
+		var harder = 1 + (S.Class - 1) * 0.15;
+		(int Points, int Stalls)[] steps = week <= 8 ? [(3, 3), (8, 5), (16, 6), (30, 8), (48, 10)] : [(5, 3), (12, 5), (24, 8), (42, 10), (64, 12)];
+		return [.. steps.Select(s => ((int)(s.Points * harder), s.Stalls))];
+	}
+
 	public StallAnswer Application(int week, int points)
 	{
-		var harder = 1 + (S.Class - 1) * 0.18;
-		int[] steps = week <= 8 ? [8, 16, 30, 48] : [12, 24, 42, 64];
-		int[] stalls = week <= 8 ? [5, 6, 8, 10] : [5, 8, 10, 12];
-		var least = (int)(steps[0] * harder);
-		var given = 0;
-		for (var i = 0; i < steps.Length; i++)
-			if (points >= (int)(steps[i] * harder))
-				given = stalls[i];
+		var steps = StallSteps(week);
+		var given = steps.LastOrDefault(s => points >= s.Points).Stalls;
 		var text = given switch
 		{
 			0 => "The racing secretary regrets that all stalls have been allotted.",
+			3 => "Three stalls behind the manure pit. Take them or leave them.",
 			5 => "Five stalls at the far end. It is a start.",
 			6 => "Six stalls, with a view of the hay barn.",
 			8 => "Eight stalls on the main path. People will notice.",
 			_ => $"{(given == 10 ? "Ten" : "Twelve")} stalls by the gap, where the best barns are.",
 		};
-		return new StallAnswer(given, points, least, text);
+		return new StallAnswer(given, points, steps[0].Points, text);
 	}
 
 	private void OpenBreak()

@@ -90,7 +90,7 @@ public sealed partial class SeasonEngine
 		var rng = Stream("world");
 		foreach (var plan in barn.Horses)
 			AddMine(rng, plan);
-		var harder = (S.Class - 1) * 1.6 - 1.2;
+		var harder = (S.Class - 1) * 1.5 - 0.7;
 		foreach (var stable in S.Stables.Skip(1))
 		{
 			var def = Rivals.Def(S, Content, stable.Id);
