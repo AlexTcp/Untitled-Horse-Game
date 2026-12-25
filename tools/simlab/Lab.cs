@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using HorseGame.Core;
+using HorseGame.Core.Racing;
+
+namespace HorseGame.Lab;
+
+/// <summary>Command-line laboratory for the simulation. `SimLab help` lists the experiments.</summary>
+public static class Lab
+{
+	private static readonly Dictionary<string, (string What, Action<Options> Run)> Commands = new()
+	{
+		["times"] = ("Solo times by ability and distance, against real benchmarks", RaceBasics.Times),
+		["weights"] = ("What a point of each attribute is worth at each distance", RaceBasics.Weights),
+		["chart"] = ("Run one race and print its chart [--seed n] [--distance f] [--field n]", RaceBasics.Chart),
+		["distance"] = ("Sprinter against stayer as the trip grows", RaceExperiments.Distance),
+		["pace"] = ("The same front-runner alone, and with rivals for the lead; who gains", RaceExperiments.Pace),
+		["ground"] = ("The same horse one path off the rail and further out", RaceExperiments.Ground),
+		["strength"] = ("How often the better horse wins, by how much better it is", RaceExperiments.Strength),
+		["styles"] = ("Where each running style is early, and how it does", RaceExperiments.Styles),
+		["orders"] = ("What the trainer's instructions are worth, by horse and by pace", RaceExperiments.Orders),
+		["traffic"] = ("Look for overlaps, jumps and impossible speeds in many races [--races n]", RaceBasics.Traffic),
+	};
+
+	public static int Main(string[] args)
+	{
+		if (args.Length == 0 || args[0] is "help" or "--help" || !Commands.TryGetValue(args[0], out var command))
+		{
+			foreach (var (name, (what, _)) in Commands)
+				Console.WriteLine($"{name,-12} {what}");
+			return args.Length == 0 || args[0] is "help" or "--help" ? 0 : 2;
+		}
+		var clock = Stopwatch.StartNew();
+		var options = new Options(args.Skip(1).ToArray());
+		// --set Name=value,Name=value tries other riding numbers without a rebuild.
+		foreach (var part in (options.Text("set") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+		{
+			var pair = part.Split('=');
+			var property = typeof(RaceTuning).GetProperty(pair[0]) ?? throw new ArgumentException($"no such tuning: {pair[0]}");
+			property.SetValue(RaceTuning.Standard, double.Parse(pair[1]));
+		}
+		command.Run(options);
+		Console.WriteLine($"[{args[0]}: {clock.Elapsed.TotalSeconds:0.0} s]");
+		return Environment.ExitCode;
+	}
+
+	/// <summary>Runs a trial for many seeds on part of the machine and returns the results in seed order.</summary>
+	public static T[] Many<T>(int count, Func<ulong, T> trial, ulong first = 1)
+	{
+		var results = new T[count];
+		var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+		Parallel.For(0, count, options, i => results[i] = trial(first + (ulong)i));
+		return results;
+	}
+
+	/// <summary>A share with its 95% interval, as "34.0% ±2.1".</summary>
+	public static string Share(int hits, int of)
+	{
+		var p = (double)hits / of;
+		return $"{p:0.0%} ±{196 * Math.Sqrt(p * (1 - p) / of):0.0}";
+	}
+
+	/// <summary>A mean with its 95% interval.</summary>
+	public static string Mean(IReadOnlyCollection<double> values, string format = "0.00")
+	{
+		var mean = values.Average();
+		var deviation = Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / Math.Max(1, values.Count - 1));
+		return $"{mean.ToString(format)} ±{(1.96 * deviation / Math.Sqrt(values.Count)).ToString(format)}";
+	}
+}
+
+/// <summary>Reads `--name value` options.</summary>
+public sealed class Options(string[] args)
+{
+	public string Text(string name, string otherwise = null)
+	{
+		var i = Array.IndexOf(args, "--" + name);
+		return i >= 0 && i + 1 < args.Length ? args[i + 1] : otherwise;
+	}
+
+	public double Number(string name, double otherwise) => Text(name) is { } text ? double.Parse(text) : otherwise;
+	public int Whole(string name, int otherwise) => (int)Number(name, otherwise);
+	public bool Has(string name) => args.Contains("--" + name);
+}

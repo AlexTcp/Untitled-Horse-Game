@@ -1,0 +1,280 @@
+using System;
+
+namespace HorseGame.Core.Racing;
+
+/// <summary>What the jockeys do: how fast to go, when to ask, and how the horse takes it.</summary>
+public sealed partial class RaceSim
+{
+	/// <summary>Metres of the first rush for position.</summary>
+	private const double Rush = 280;
+
+	/// <summary>Turns the trainer's instructions, the horse's habits and the rider's skill into a plan.</summary>
+	private void PlanRide(Runner r)
+	{
+		var p = r.P;
+		var tactics = r.Entrant.Tactics;
+		var asked = tactics.Position switch
+		{
+			PositionCall.Lead => 0.0,
+			PositionCall.Stalk => 0.30,
+			PositionCall.Settle => 0.60,
+			PositionCall.DropIn => 1.0,
+			_ => p.Early,
+		};
+		// Instructions work as far as the rider can deliver them and the horse will take them.
+		r.Compliance = Num.Clamp01(0.38 + 0.30 * r.Rider.Hands + 0.28 * p.Sense + 0.12 * r.Entrant.Partnership - 0.18 * p.Keen);
+		r.Plan = Num.Lerp(p.Early, asked, r.Compliance);
+
+		// Wanting the lead: natural front-runners do, and so does anyone sent for it.
+		var willing = 1 - Num.Share(r.Plan, 0.05, 0.32);
+		r.Commit = Num.Clamp01(willing * (tactics.Position == PositionCall.Lead ? 1.0 : 0.75) + 0.35 * p.NeedsLead);
+
+		var field = Num.Remap(_order?.Length ?? Setup.Entrants.Count, 5, 12, 0.75, 1.15);
+		r.GapWanted = _tuning.BackGap * r.Plan * Math.Sqrt(r.Plan) * field;
+
+		r.MoveAt = tactics.Move switch
+		{
+			MoveCall.Early => 820,
+			MoveCall.OnTheTurn => 560,
+			MoveCall.Wait => 320,
+			_ => 400 + 150 * r.Plan,
+		};
+		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, 35 * (1.3 - r.Rider.Tactics));
+
+		r.GroundCare = tactics.Path switch
+		{
+			PathCall.SaveGround => 1.0,
+			PathCall.StayClear => 0.22,
+			_ => 0.50 + 0.12 * r.Rider.Tactics,
+		};
+
+		// Asking a horse to run against its nature costs something either way.
+		var restrained = Math.Max(0, r.Plan - p.Early);
+		var hustled = Math.Max(0, p.Early - r.Plan);
+		r.PullBase = Num.Clamp01((p.Keen + 0.55 * restrained) * (1.15 - 0.45 * r.Rider.Hands) * (1.2 - 0.45 * p.Sense));
+		r.Waste = 0;
+		r.PaceTax = 0.014 * hustled * (1.2 - 0.5 * r.Rider.Hands);
+		NewJudgement(r);
+	}
+
+	/// <summary>Nobody has a perfect clock in their head. Better riders are closer.</summary>
+	private void NewJudgement(Runner r)
+	{
+		r.Judgement = _rng.Normal(1, 0.015 + 0.085 * (1 - r.Rider.Tactics), 0.75, 1.25);
+		r.NextJudgement = Time + 9 + 4 * _rng.Next();
+	}
+
+	private void Ride(Runner r)
+	{
+		if (Time >= r.NextJudgement)
+			NewJudgement(r);
+		var left = _distance - r.S;
+		var cruise = CruiseNow(r);
+		// The effort the rider thinks will just last to the wire. A good rider allows for how the horse will tire.
+		var s = Math.Max(0, r.S);
+		var ahead = r.P.Cruise * (1 - r.P.Fade * (_distance * _distance + _distance * s + s * s) / 3);
+		var expected = Num.Lerp(cruise, ahead, 0.45 + 0.55 * r.Rider.Tactics);
+		var debt = 1 + _tuning.Debt * (1 - 0.45 * r.Reserve / r.P.Reserve);
+		r.Even = cruise * Physiology.EvenEffort(r.Reserve * r.Judgement, expected, r.P.Cost * debt, left);
+		var leader = Leader();
+		var asking = left <= r.MoveAt;
+
+		double want;
+		if (asking)
+			want = Drive(r, left);
+		else if (r.S < Rush)
+			want = r.Even * (1 + RushPace(r, leader));
+		else if (leader == r)
+			want = LeadPace(r);
+		else
+			want = TrackPace(r, leader, left);
+
+		Settle(r, ref want, asking, leader == r);
+		r.Want = want;
+		ChooseLane(r, left);
+		ChangeLead(r, left);
+	}
+
+	private Runner Leader()
+	{
+		Runner leader = null;
+		foreach (var r in _runners)
+			if (!r.Home && (leader == null || r.S > leader.S))
+				leader = r;
+		return leader;
+	}
+
+	/// <summary>Out of the gate: front-runners hustle, closers take back.</summary>
+	private double RushPace(Runner r, Runner leader)
+	{
+		var rush = Num.Lerp(_tuning.RushFront, _tuning.RushBack, Num.Share(r.Plan, 0, 0.8));
+		if (r.Commit < 0.35 && r.S > 60)
+		{
+			// Already closer than planned: take a hold and let the speed go on.
+			var error = leader.S - r.S - r.GapWanted;
+			if (error < 0 && SpeedOutside(r))
+				rush = Math.Max(-0.045, rush + 0.006 * error);
+		}
+		if (r.Commit > 0.4)
+		{
+			// Clear already? Then there is no need to spend more. Beaten for it? Then press on while it is still worth it.
+			if (leader == r && SecondBehind(r) > 4)
+				rush = 0.015;
+			else if (leader != r)
+				rush += _tuning.RushBeaten * r.Commit;
+		}
+		return rush;
+	}
+
+	/// <summary>In front: slow it down when left alone, and answer when challenged.</summary>
+	private double LeadPace(Runner r)
+	{
+		var pressure = Pressure(r);
+		var breather = _tuning.LeadAlone - _tuning.LeadAloneSkill * r.Rider.Tactics;
+		if (r.Commit < 0.35)
+			return r.Even * (1 + (SpeedOutside(r) ? -0.040 : breather)); // never meant to be in front: let someone else do the work
+		var answer = _tuning.LeadPressed + _tuning.LeadPressedCommit * r.Commit;
+		return r.Even * (1 + Num.Lerp(breather, answer, pressure));
+	}
+
+	/// <summary>Behind: keep the place the plan asks for, without spending more than it is worth.</summary>
+	private double TrackPace(Runner r, Runner leader, double left)
+	{
+		var gap = leader.S - r.S;
+		var leadSpeed = leader.Rate * Stretching(r);
+		if (r.Commit > 0.5 && gap < 9 && left > _distance * 0.42)
+		{
+			// Two horses want the same lead. Good riders stop fighting for it sooner.
+			r.Commit -= 0.0055 * (0.25 + r.Rider.Tactics);
+			var most = r.Even * (1 + _tuning.Contest + _tuning.ContestCommit * r.Commit);
+			return Math.Min(most, leadSpeed + 0.55);
+		}
+		var error = gap - r.GapWanted;
+		var follow = leadSpeed + 0.11 * error;
+		var dearest = _tuning.ChaseMost + _tuning.ChaseMostPoorRider * (1 - r.Rider.Tactics);
+		return Math.Clamp(follow, r.Even * (1 - _tuning.RestrainMost), r.Even * (1 + dearest));
+	}
+
+	/// <summary>The run for home: build from the move, then everything that will last to the wire.</summary>
+	private double Drive(Runner r, double left)
+	{
+		if (!r.SaidAsked)
+		{
+			r.SaidAsked = true;
+			Say(RaceEventKind.Asked, r.Index);
+		}
+		var building = Num.Share(r.MoveAt - left, 0, 110);
+		var early = left > 360 ? 0.022 : 0.012;
+		var want = r.Even * (1 + early * building + 0.006 * r.Rider.Drive);
+
+		// Company: some horses find more when challenged, some give way, some stop trying once in front.
+		var (ahead, beside) = Company(r);
+		if (beside)
+			want *= 1 + 0.005 * r.P.Fight;
+		else if (!ahead)
+		{
+			want *= 1 - 0.011 * r.P.Idle * (1.1 - 0.7 * r.Rider.Drive);
+			if (left < 330)
+				want *= 1 - 0.014 * r.P.Hangs * (1.1 - 0.5 * r.Rider.Drive);
+		}
+		return want;
+	}
+
+	/// <summary>A keen horse held back fights: it goes faster than asked and wastes energy doing it.</summary>
+	private void Settle(Runner r, ref double want, bool asking, bool leading)
+	{
+		r.Waste = 0;
+		if (asking || r.S < 60)
+		{
+			r.Waste = r.PaceTax * (r.S < Rush ? 1 : 0.4);
+			return;
+		}
+		var natural = r.Even * 1.030;
+		var held = Num.Share(natural - want, 0, r.Even * 0.05);
+		// It gets easier as the race goes on, with cover, or once in front.
+		var fading = 1 - Num.Share(r.S, _distance * 0.30, _distance * 0.62);
+		var pull = r.PullBase * held * fading * (r.CoverGap < 5 ? 0.6 : 1) * (leading ? 0.45 : 1);
+		if (want < natural)
+			want += (natural - want) * 0.38 * pull;
+		r.Waste = 0.034 * pull + r.PaceTax;
+		// A horse that must lead sulks when it cannot.
+		if (!leading && r.S > Rush)
+			r.Waste += 0.020 * r.P.NeedsLead;
+		if (r.Waste > 0.014 && !r.SaidPulling)
+		{
+			r.SaidPulling = true;
+			Say(RaceEventKind.Pulling, r.Index);
+		}
+	}
+
+	/// <summary>Is a horse that wants to be further forward than this one close behind it?</summary>
+	private bool SpeedOutside(Runner r)
+	{
+		foreach (var other in _runners)
+			if (other != r && !other.Home && other.Plan < r.Plan - 0.08 && other.S > r.S - 14)
+				return true;
+		return false;
+	}
+
+	/// <summary>
+	/// How hard the leader is being pushed, 0 to 1. A rival that wants the lead is felt from lengths away. A stalker
+	/// sitting still behind is no threat until it is at the girth.
+	/// </summary>
+	private double Pressure(Runner r)
+	{
+		var most = 0.0;
+		foreach (var other in _runners)
+		{
+			if (other == r || other.Home || other.S > r.S)
+				continue;
+			var margin = r.S - other.S;
+			most = Math.Max(most, other.Commit > 0.45 ? 1 - Num.Share(margin, 1.0, 6.5) : 0.6 * (1 - Num.Share(margin, 0.4, 2.2)));
+		}
+		return most;
+	}
+
+	/// <summary>Metres back to the next horse, whatever its path.</summary>
+	private double SecondBehind(Runner r)
+	{
+		var margin = 99.0;
+		foreach (var other in _runners)
+			if (other != r && !other.Home && other.S <= r.S)
+				margin = Math.Min(margin, r.S - other.S);
+		return margin;
+	}
+
+	/// <summary>Is anyone in front, and is anyone close alongside?</summary>
+	private (bool Ahead, bool Beside) Company(Runner r)
+	{
+		bool ahead = false, beside = false;
+		foreach (var other in _runners)
+		{
+			if (other == r)
+				continue;
+			var gap = other.S - r.S;
+			if (gap > 0.6)
+				ahead = true;
+			if (Math.Abs(gap) < Body && Math.Abs(other.D - r.D) < 3)
+				beside = true;
+		}
+		return (ahead, beside);
+	}
+
+	/// <summary>Left lead round the turns, right lead on the straights. A sensible horse changes promptly.</summary>
+	private void ChangeLead(Runner r, double left)
+	{
+		var wantsRight = r.Bend == 0;
+		if (wantsRight == r.RightLead)
+		{
+			r.ChangeLeadAt = 0;
+			return;
+		}
+		if (r.ChangeLeadAt == 0)
+			r.ChangeLeadAt = Time + 0.3 + 2.2 * (1 - r.P.Sense) * _rng.Next();
+		else if (Time >= r.ChangeLeadAt)
+		{
+			r.RightLead = wantsRight;
+			r.ChangeLeadAt = 0;
+		}
+	}
+}
