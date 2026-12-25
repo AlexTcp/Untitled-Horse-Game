@@ -1,0 +1,233 @@
+using System;
+using Godot;
+using HorseGame.Core.Horses;
+
+namespace HorseGame.Figures;
+
+public enum Gait { Stand, Alert, Walk, Canter, Gallop, Stall }
+
+/// <summary>
+/// One moment of a horse at work, for whoever drives a figure by hand, as the race view does. Everything in it is a plain
+/// number, so any moment can be shown at any time.
+/// </summary>
+public struct Moment
+{
+	/// <summary>Strides taken so far. The part after the point is the phase of the gait.</summary>
+	public double Strides;
+
+	/// <summary>Seconds into the jump out of the gate: 0 or less while it stands in, <see cref="HorseFigure.JumpLength"/> once it is away.</summary>
+	public double Jump;
+
+	/// <summary>Seconds on a clock of its own, for standing about.</summary>
+	public double Idle;
+
+	/// <summary>1 gallops, 0 canters. A walk takes the place of both by <see cref="Walk"/>.</summary>
+	public float Gallop, Walk;
+
+	/// <summary>0 on the left lead, 1 on the right.</summary>
+	public float RightLead;
+
+	/// <summary>How far the neck goes down and out, in radians. Below 0 it comes up, as on a tired horse.</summary>
+	public float Reach;
+
+	/// <summary>The rider: 1 driving for the wire, 1 standing in the irons to pull up.</summary>
+	public float Drive, Ease;
+}
+
+/// <summary>One horse with optional tack and rider. Origin on the ground under the middle of the barrel, facing +Z.</summary>
+public partial class HorseFigure : Node3D
+{
+	/// <summary>Seconds the jump out of the gate takes, and how far the horse has come by then: it covers <c>4 t²</c> metres.</summary>
+	public const double JumpLength = 0.8, JumpMetres = 2.56;
+
+	/// <summary>Metres one stride of each gait covers on a horse of ordinary height. With these the feet do not slide.</summary>
+	public const double GallopStride = 7.1, CanterStride = 3.4, WalkStride = 1.7;
+
+	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", "Coat", "Hair", "Hoof", "Eye"));
+	private static readonly Lazy<FigureModel> Riders = new(() => new FigureModel("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", "Goggle", "Glove"));
+	private static readonly Lazy<FigureModel> Racing = new(() => new FigureModel(TackModel, "Leather", "Steel", "Cloth", "Girth"));
+	private static readonly Lazy<FigureModel> Hoods = new(() => new FigureModel(TackModel, "", "", "", "", "Blinkers"));
+	private const string TackModel = "res://assets/models/tack.glb";
+	private static readonly Shader RiderShader = GD.Load<Shader>("res://game/Figures/rider.gdshader");
+	private static readonly Shader TackShader = GD.Load<Shader>("res://game/Figures/tack.gdshader");
+
+	private FigureModel _model;
+	private Skeleton3D _horse, _rider;
+	private ShaderMaterial _coat, _tack, _silks;
+	private MeshInstance3D _hood;
+	private Pose _pose, _last, _riderPose;
+	private int _saddle;
+	private int[] _neck;
+
+	// Playing by itself.
+	private Gait _gait = Gait.Stand;
+	private double _clock, _fade, _fadeLength;
+
+	/// <summary>How tall this horse is against the model.</summary>
+	public float Height { get; private set; } = 1;
+
+	public static HorseFigure Create(HorseLook look)
+	{
+		var figure = new HorseFigure { Name = "Horse", _model = Horses.Value, Height = (float)look.Height };
+		figure._coat = Coats.Material(look);
+		figure._horse = figure._model.Make(figure._coat);
+		var wide = figure.Height * (1 + 0.045f * (float)look.Build);
+		figure._horse.Scale = new Vector3(wide, figure.Height, figure.Height);
+		figure.AddChild(figure._horse);
+		figure._pose = new Pose(figure._model.Clips);
+		figure._last = new Pose(figure._model.Clips);
+		figure._saddle = figure._model.Bone("Saddle");
+		figure._neck = [figure._model.Bone("Neck1"), figure._model.Bone("Neck2"), figure._model.Bone("Neck3"), figure._model.Bone("Head")];
+		figure._clock = GD.Randf() * 7;
+		figure.Play(Gait.Stand, 0);
+		return figure;
+	}
+
+	/// <summary>Saddle, numbered cloth, bridle and reins. Tacking up again changes the number.</summary>
+	public void Tack(int number, bool blinkers = false)
+	{
+		if (_tack == null)
+		{
+			_tack = new ShaderMaterial { Shader = TackShader };
+			_tack.SetShaderParameter("numbers", ClothNumbers.Sheet);
+			Racing.Value.Dress(_horse, _tack);
+			_hood = Hoods.Value.Dress(_horse, _tack);
+		}
+		var (cloth, figure) = Ui.Skin.Cloth(number);
+		_tack.SetShaderParameter("cloth", cloth);
+		_tack.SetShaderParameter("number_colour", figure);
+		_tack.SetShaderParameter("number", number);
+		_hood.Visible = blinkers;
+	}
+
+	/// <summary>Adds the jockey.</summary>
+	public void Ride(Silks silks)
+	{
+		if (_rider == null)
+		{
+			var model = Riders.Value;
+			_silks = new ShaderMaterial { Shader = RiderShader };
+			_silks.SetShaderParameter("crown", model.RestInModel(model.Bone("Head")).Origin + new Vector3(0, 0.105f, 0.044f));
+			_rider = model.Make(_silks);
+			_horse.AddChild(_rider);
+			_riderPose = new Pose(model.Clips);
+		}
+		_silks.SetShaderParameter("pattern", (int)silks.Pattern);
+		_silks.SetShaderParameter("main_colour", new Color(silks.Main));
+		_silks.SetShaderParameter("second_colour", new Color(silks.Second));
+		_silks.SetShaderParameter("sleeves", (int)silks.Sleeves);
+		_silks.SetShaderParameter("sleeve_main", new Color(silks.SleeveMain));
+		_silks.SetShaderParameter("sleeve_second", new Color(silks.SleeveSecond));
+		_silks.SetShaderParameter("cap", (int)silks.Cap);
+		_silks.SetShaderParameter("cap_main", new Color(silks.CapMain));
+		_silks.SetShaderParameter("cap_second", new Color(silks.CapSecond));
+		ShowIdle();
+	}
+
+	/// <summary>Lets the figure move by itself, as in the barn and the paddock.</summary>
+	public void Play(Gait gait, double blend = 0.25)
+	{
+		if (blend > 0)
+			_last.CopyFrom(_pose);
+		(_gait, _fade, _fadeLength) = (gait, blend, blend);
+		SetProcess(true);
+		ShowIdle();
+	}
+
+	public override void _Process(double delta)
+	{
+		_clock += delta;
+		_fade = Math.Max(0, _fade - delta);
+		ShowIdle();
+	}
+
+	private void ShowIdle()
+	{
+		var (clip, rate) = _gait switch
+		{
+			Gait.Alert => ("alert", 1.0),
+			Gait.Walk => ("walk", 1.0),
+			Gait.Canter => ("canter", 1.7),
+			Gait.Gallop => ("gallop_left", 2.35),
+			Gait.Stall => ("stall", 1.0),
+			_ => ("stand", 1.0),
+		};
+		_pose.Mix(_model.Clips[clip], _clock * rate);
+		if (_fade > 0)
+			_pose.Mix(_last, (float)(_fade / _fadeLength));
+		_pose.Write(_horse);
+		if (_rider == null)
+			return;
+		_riderPose.Mix(Riders.Value.Clips[_gait switch { Gait.Gallop => "ride", Gait.Canter => "easy", _ => "sit" }], _clock * rate);
+		SeatRider();
+	}
+
+	/// <summary>Shows one moment of a race. From now on the figure moves only when it is told to.</summary>
+	public void Show(in Moment m)
+	{
+		SetProcess(false);
+		Take(m);
+		_pose.Write(_horse);
+		if (_rider == null)
+			return;
+		var rides = Riders.Value.Clips;
+		_riderPose.Mix(rides["ride"], m.Strides);
+		_riderPose.Mix(rides["drive"], m.Strides, m.Drive);
+		_riderPose.Mix(rides["easy"], m.Strides, m.Ease);
+		_riderPose.Mix(rides["sit"], m.Idle, 1 - Mathf.SmoothStep(0.05f, 0.45f, (float)m.Jump));
+		SeatRider();
+	}
+
+	/// <summary>Fills the rider's jacket with wind, 0 to 1. The time makes it flutter.</summary>
+	public void Blow(float wind, float time)
+	{
+		_silks?.SetShaderParameter("wind", wind);
+		_silks?.SetShaderParameter("flutter", time);
+	}
+
+	/// <summary>How far in front of the origin the nose is at a moment, in metres.</summary>
+	public double NoseIn(in Moment m)
+	{
+		Take(m);
+		var head = _neck[^1];
+		return (Place(head) * _model.RestInModel(head).AffineInverse() * _model.Front).Z * Height;
+	}
+
+	/// <summary>Works out the pose of the horse at a moment.</summary>
+	private void Take(in Moment m)
+	{
+		var clips = _model.Clips;
+		if (m.Jump < JumpLength)
+		{
+			// Whatever the horse was doing in the gate melts into the jump.
+			_pose.Mix(clips["alert"], m.Idle);
+			if (m.Jump > 0)
+				_pose.Mix(clips["break"], m.Jump, Mathf.Min(1, (float)m.Jump / 0.12f));
+		}
+		else
+		{
+			_pose.Mix(clips["gallop_left"], m.Strides);
+			_pose.Mix(clips["gallop_right"], m.Strides, m.RightLead);
+			_pose.Mix(clips["canter"], m.Strides, 1 - m.Gallop);
+			_pose.Mix(clips["walk"], m.Strides, m.Walk);
+		}
+		_pose.Nod(_neck[0], m.Reach * 0.45f);
+		_pose.Nod(_neck[1], m.Reach * 0.35f);
+		_pose.Nod(_neck[2], m.Reach * 0.20f);
+		_pose.Nod(_neck[3], -m.Reach * 0.55f);
+	}
+
+	private void SeatRider()
+	{
+		_rider.Transform = Place(_saddle);
+		_riderPose.Write(_rider);
+	}
+
+	/// <summary>Where a bone is in the pose shown now, before the horse's own size.</summary>
+	private Transform3D Place(int bone)
+	{
+		var turn = _pose.Turns[bone];
+		var own = new Transform3D(new Basis(new Quaternion(turn.X, turn.Y, turn.Z, turn.W)), _pose.Moves[bone]);
+		return _model.Parent(bone) < 0 ? own : Place(_model.Parent(bone)) * own;
+	}
+}
