@@ -244,7 +244,8 @@ public static class Rivals
 		if (state.Horses.Count(h => h.Stable == stable.Id) >= def.Horses + 2)
 			return 0;
 		var bargain = Figures.Value(horse) / (double)race.Tag;
-		return Math.Clamp((bargain - 0.85) * 0.16, 0, 0.14) * def.Boldness * def.Likes.GetValueOrDefault("claims", stable.Small ? 0.35 : 0.8);
+		// On a better circuit more people have a chequebook with them, and know what they see.
+		return Math.Clamp((bargain - 0.85) * 0.16, 0, 0.14) * def.Boldness * def.Likes.GetValueOrDefault("claims", stable.Small ? 0.35 : 0.8) * (1 + (state.Class - 1) * 0.35);
 	}
 
 	/// <summary>Chance that somebody claims this horse out of this race.</summary>

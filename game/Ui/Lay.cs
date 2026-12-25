@@ -5,6 +5,9 @@ namespace HorseGame.Ui;
 /// <summary>Short ways to build containers in code, so that a screen reads like its layout.</summary>
 public static class Lay
 {
+	/// <summary>Whether a page has less width than usual, because everything is shown larger. Pages then leave out what matters least.</summary>
+	public static bool Narrow(Control page) => page.GetViewportRect().Size.X < 1500;
+
 	public static HBoxContainer Row(int gap, params Control[] children) => Stack(new HBoxContainer(), gap, children);
 
 	public static VBoxContainer Column(int gap, params Control[] children) => Stack(new VBoxContainer(), gap, children);

@@ -132,9 +132,15 @@ public partial class RaceDayPage : Page
 	}
 
 	/// <summary>One line of the program. The heading has the same columns.</summary>
-	private static HBoxContainer Line(Control badge, string horse, string kind, string trainer, string rider, string weight, string style, string record, string last, string figures, Control form, int size, Color color) => Lay.Row(9, badge,
-		Say.Cell(horse, 60, size + (size > 14 ? 2 : 0), color, bold: true).Wide(1.35f), Say.Cell(kind, 122, size - 1, Skin.InkSoft), Say.Cell(trainer, 60, size, size > 14 ? null : color).Wide(), Say.Cell(rider, 60, size, size > 14 ? null : color).Wide(1.1f), Say.Cell(weight, 28, size, size > 14 ? null : color),
-		Say.Cell(style, 88, size, size > 14 ? null : color), Say.Cell(record, 68, size, size > 14 ? null : color), Say.Cell(last, 58, size, size > 14 ? null : color), Say.Cell(figures, 66, size, size > 14 ? null : color, bold: size > 14), form);
+	private HBoxContainer Line(Control badge, string horse, string kind, string trainer, string rider, string weight, string style, string record, string last, string figures, Control form, int size, Color color)
+	{
+		var heading = size < 15;
+		Color? ink = heading ? color : null;
+		var (sort, starts) = (Say.Cell(kind, 122, size - (heading ? 0 : 1), Skin.InkSoft), Say.Cell(record, 68, size, ink));
+		sort.Visible = starts.Visible = !Lay.Narrow(this);
+		return Lay.Row(9, badge, Say.Cell(horse, 60, size + (heading ? 0 : 2), color, bold: true).Wide(1.35f), sort, Say.Cell(trainer, 60, size, ink).Wide(), Say.Cell(rider, 60, size, ink).Wide(1.1f), Say.Cell(weight, 28, size, ink),
+			Say.Cell(style, 88, size, ink), starts, Say.Cell(last, 58, size, ink), Say.Cell(figures, 66, size, ink, bold: !heading), form);
+	}
 
 	/// <summary>A button no higher than its row of the table.</summary>
 	private static Button Slim(Button button)

@@ -61,9 +61,9 @@
     "silks": { "pattern": "Sash", "main": "#C2272D", "second": "#1C1C1E", "sleeves": "Seams", "sleeveMain": "#1C1C1E", "sleeveSecond": "#C2272D", "cap": "Plain", "capMain": "#C2272D" },
     "perkText": "Your horses break a little better than most.", "perks": { "gateStart": 5 },
     "horses": [
-      { "age": 4, "level": 62.5, "tilt": 9, "known": 0.6, "origin": "Goes one way: forward.", "kind": "front" },
-      { "age": 3, "level": 60.5, "tilt": 8, "known": 0.4, "origin": "Bolted at the sales. You bought him anyway.", "kind": "front" },
-      { "age": 5, "level": 58, "tilt": 10, "known": 0.7, "origin": "Holds a track record in another state, at four furlongs.", "kind": "front" },
-      { "age": 3, "level": 60, "tilt": 6, "known": 0.4, "origin": "Quicker than the van that brought her." } ],
+      { "age": 4, "level": 60.5, "tilt": 9, "known": 0.6, "origin": "Goes one way: forward.", "kind": "front" },
+      { "age": 3, "level": 58.5, "tilt": 8, "known": 0.4, "origin": "Bolted at the sales. You bought him anyway.", "kind": "front" },
+      { "age": 5, "level": 56, "tilt": 10, "known": 0.7, "origin": "Holds a track record in another state, at four furlongs.", "kind": "front" },
+      { "age": 3, "level": 58, "tilt": 6, "known": 0.4, "origin": "Quicker than the van that brought her." } ],
     "deck": ["steady_gallop", "steady_gallop", "breeze_four", "breeze_four", "blowout", "blowout", "quick_quarter", "gate_schooling", "gate_breeze", "hand_graze", "hand_graze", "ice_bandages"], "staff": [] }
 ]

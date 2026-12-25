@@ -84,14 +84,16 @@ public static class SeasonLab
 
 	private sealed record Season(Ending Ending, int Week, int Money, int Points, int Rank, Stable Me, int Stakes, int Best, int Horses, int At8, int At16, int Titles, int FallBest, int FallMine, int LowMoney, int Setbacks);
 
-	private static Season Play(BotPlan plan, ulong seed, int level)
+	private static Season Play(BotPlan plan, ulong seed, int level, string barn = null)
 	{
-		var engine = SeasonEngine.Start(Content, new SeasonOptions { Seed = seed, Barn = plan.Barn, Class = level });
+		var engine = SeasonEngine.Start(Content, new SeasonOptions { Seed = seed, Barn = barn ?? plan.Barn, Class = level });
 		var s = engine.S;
 		var bot = new SeasonBot(engine, plan, seed);
 		int at8 = 0, at16 = 0, low = int.MaxValue;
-		while (s.Phase != Phase.Over)
+		for (var steps = 0; s.Phase != Phase.Over; steps++)
 		{
+			if (steps > SeasonState.LastWeek * 8)
+				throw new InvalidOperationException($"{plan.Name}, seed {seed}, class {level}: stuck in the {s.Phase} of week {s.Week}");
 			bot.Step();
 			low = Math.Min(low, s.Money);
 			if (s.Phase == Phase.Evening && s.Week == 8)
@@ -107,11 +109,12 @@ public static class SeasonLab
 		var seasons = options.Whole("seeds", 24);
 		var level = options.Whole("class", 1);
 		var only = options.Text("plan");
-		Console.WriteLine($"{seasons} seasons each at class {level}");
+		var barn = options.Text("barn");
+		Console.WriteLine($"{seasons} seasons each at class {level}{(barn != null ? $", all from the {barn} barn" : "")}");
 		Console.WriteLine($"{"plan",-10}{"success",9}{"fall",6}{"cup",6}{"earlier",8}{"lost wk8",10}{"wk16",6}{"broke",7} | {"points",7}{"rank",6}{"best rival",11}{"spring",8}{"summer",7}{"wins",6}{"best",6} | {"starts",7}{"win%",6}{"money%",8}{"stakes",8}{"earned",10}{"money",10}{"horses",8}{"vet",5}");
 		foreach (var plan in BotPlan.All.Where(p => only == null || only.Split(',').Contains(p.Name)))
 		{
-			var all = Lab.Many(seasons, seed => Play(plan, seed, level));
+			var all = Lab.Many(seasons, seed => Play(plan, seed, level, barn));
 			double Of(Func<Season, bool> test) => all.Count(test) / (double)all.Length;
 			var starts = all.Sum(x => x.Me.Starts);
 			Console.WriteLine($"{plan.Name,-10}{Of(x => x.Ending >= Ending.LeadingTrainer),9:0%}{Of(x => x.Ending is Ending.LeadingTrainer or Ending.GrandSeason),6:0%}{Of(x => x.Ending is Ending.CupWinner or Ending.GrandSeason),6:0%}{all.Average(x => x.Titles),8:0.00}{Of(x => x.Ending == Ending.NoStalls && x.Week == 8),10:0%}{Of(x => x.Ending == Ending.NoStalls && x.Week == 16),6:0%}{Of(x => x.Ending == Ending.Broke),7:0%} | "

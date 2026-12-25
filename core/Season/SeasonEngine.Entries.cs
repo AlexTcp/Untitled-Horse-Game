@@ -348,8 +348,11 @@ public sealed partial class SeasonEngine
 		return null;
 	}
 
-	/// <summary>What a buyer would pay today: a private sale is quick, so it costs you a share of the value.</summary>
-	public int SalePrice(Horse horse) => Figures.RoundPrice(Figures.Value(horse) * (0.82 + Perk("sale")));
+	/// <summary>
+	/// What a buyer would pay today: a private sale is quick, so it costs you a share of the value. A horse that is off
+	/// goes as it is, to somebody with time, for much less.
+	/// </summary>
+	public int SalePrice(Horse horse) => Figures.RoundPrice(Figures.Value(horse) * (0.82 + Perk("sale")) * (horse.Off ? 0.55 : 1));
 
 	public string Sell(int horseId)
 	{
@@ -360,8 +363,6 @@ public sealed partial class SeasonEngine
 			return "Not your horse";
 		if (S.MyHorses.Count() <= 1)
 			return "A barn needs at least one horse";
-		if (horse.Off)
-			return "Nobody buys a horse that is off";
 		Scratch(horseId);
 		var price = SalePrice(horse);
 		var rng = Stream($"sell:{S.Week}:{horseId}");

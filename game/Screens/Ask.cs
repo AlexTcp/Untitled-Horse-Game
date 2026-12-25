@@ -34,21 +34,23 @@ public static class EventLetter
 			var engine = Game.Engine;
 			var def = engine.EventNow;
 			var column = Lay.Column(12, Say.Head($"Week {Game.S.Week}"), Say.Title(def.Title, 30), Sheet.Rule(), Say.Para(def.Text, 19));
+			if (Game.S.Offer.Count == 0)
+				column.AddChild(Engraving.Of(def.Picture, 196, Skin.Green));
 			if (answered < 0)
 			{
 				column.AddChild(Lay.Push());
 				for (var i = 0; i < def.Choices.Count; i++)
 				{
 					var choice = i;
-					var button = Buttons.Make(def.Choices[i].Cost > 0 ? $"{def.Choices[i].Text}  ({Words.Money(def.Choices[i].Cost)})" : def.Choices[i].Text, () =>
+					var barred = engine.WhyNotChoose(choice);
+					var price = def.Choices[i].Cost > 0 ? Words.Money(def.Choices[i].Cost) : "";
+					var text = Lay.Column(-2, Say.Bold(def.Choices[i].Text, 19, barred == null ? Skin.Ink : Skin.InkSoft), Say.Para(barred ?? EventText.Of(def.Choices[i]), 16, barred == null ? Skin.InkSoft : Skin.Burgundy, Skin.Data)).Wide();
+					column.AddChild(Pick.Row(Lay.Row(12, text, Say.Bold(price, 20, Skin.Burgundy)), false, barred != null ? null : () =>
 					{
 						answered = choice;
 						if (!frame.Do(engine.Choose(choice), "page"))
 							answered = -1;
-					}).Unless(engine.WhyNotChoose(choice));
-					button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-					button.CustomMinimumSize = new Vector2(0, 42);
-					column.AddChild(button);
+					}));
 				}
 			}
 			else
@@ -67,7 +69,7 @@ public static class EventLetter
 					column.AddChild(Lay.Row(0, Lay.Push(), Buttons.Primary("Back to work", () => sheet.Close())));
 			}
 			return Sheet.Of(column, 30, ruled: true);
-		}, new Vector2(660, 470), must: true);
+		}, new Vector2(680, 580), must: true);
 		return sheet;
 	}
 }

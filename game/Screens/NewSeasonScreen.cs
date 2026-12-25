@@ -21,7 +21,7 @@ public partial class NewSeasonScreen : Control
 	[
 		"The local circuit as you remember it.",
 		"Better horses in the good barns, and stalls are harder to come by.",
-		"Every rival has improved. A plan is needed.",
+		"Every rival has improved, and more of them claim. A plan is needed.",
 		"The big outfits send an extra star each.",
 		"The best company there is.",
 	];
@@ -43,23 +43,34 @@ public partial class NewSeasonScreen : Control
 		Build();
 	}
 
+	public override void _UnhandledKeyInput(InputEvent input)
+	{
+		if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } || _sheets.GetChildCount() > 0)
+			return;
+		Main.Go(new TitleScreen());
+		GetViewport().SetInputAsHandled();
+	}
+
 	private void Build()
 	{
 		_page.Clear();
-		var barns = Lay.Grid(3, 12, 12);
+		// At the largest text size three barns side by side need everything a little tighter.
+		var narrow = Lay.Narrow(this);
+		var share = narrow ? 0.67f : 0.64f;
+		var barns = Lay.Grid(3, narrow ? 8 : 12, narrow ? 8 : 12);
 		foreach (var barn in Game.Content.Barns)
 			barns.AddChild(Barn(barn));
 		var left = Lay.Column(12, Lay.Row(8, Say.Title("Choose a barn", 30), Lay.Push(), Buttons.Quiet("Back", () => Main.Go(new TitleScreen()), "left")), Sheet.Rule(), Lay.Scroll(Lay.Pad(Lay.Column(12, barns, Sheet.Hair(), Own(_barn)), 0, 0, 8, 0)).Tall());
-		_page.AddChild(Sheet.Of(left, 24).Place(0, 0, 0.64f, 1, 18, 18, -8, -18));
-		_page.AddChild(Sheet.Of(Entry(), 24, ruled: true).Place(0.64f, 0, 1, 1, 8, 18, -18, -18));
+		_page.AddChild(Sheet.Of(left, narrow ? 16 : 24).Place(0, 0, share, 1, 18, 18, -8, -18));
+		_page.AddChild(Sheet.Of(Entry(), narrow ? 16 : 24, ruled: true).Place(share, 0, 1, 1, 8, 18, -18, -18));
 	}
 
 	private Control Barn(BarnDef barn)
 	{
 		var horses = barn.Horses.GroupBy(h => h.Age).OrderBy(g => g.Key).Select(g => $"{g.Count()} aged {g.Key}");
 		var text = Lay.Column(5,
-			Lay.Row(10, Badge.Of(barn.Silks, 46), Lay.Column(-2, Say.Title(barn.Name, 21), Say.Data($"{Words.Money(barn.Money)}, {Words.Count(barn.Stalls, "stall")}", 16, Skin.InkSoft)).Wide()),
-			Say.Quote(barn.About, 16), Say.Data($"{Words.Count(barn.Horses.Count, "horse")}: {string.Join(", ", horses)}", 16, Skin.InkSoft), Say.Para(barn.Plan, 16).Tall(), Lay.Row(6, Icons.Icon("star", 16, Skin.Brass).Top(), Say.Para(barn.PerkText, 16)));
+			Lay.Row(10, Badge.Of(barn.Silks, 46), Lay.Column(-2, Say.Title(barn.Name, Lay.Narrow(this) ? 18 : 21), Say.Data($"{Words.Money(barn.Money)}, {Words.Count(barn.Stalls, "stall")}", 16, Skin.InkSoft)).Wide()),
+			Say.Quote(barn.About, 16), Say.Para($"{Words.Count(barn.Horses.Count, "horse")}: {string.Join(", ", horses)}", 16, Skin.InkSoft, Skin.Data), Say.Para(barn.Plan, 16).Tall(), Lay.Row(6, Icons.Icon("star", 16, Skin.Brass).Top(), Say.Para(barn.PerkText, 16)));
 		return Pick.Row(Lay.Pad(text, 4), barn == _barn, () =>
 		{
 			var plain = Same(_silks, _barn.Silks);
@@ -67,18 +78,18 @@ public partial class NewSeasonScreen : Control
 			if (plain)
 				_silks = Copy(barn.Silks);
 			Build();
-		}).Sized(290, 236).Wide();
+		}).Sized(236, 236).Wide();
 	}
 
 	/// <summary>The cards this barn starts with that not every barn has.</summary>
-	private static Control Own(BarnDef barn)
+	private Control Own(BarnDef barn)
 	{
 		var common = Game.Content.Barns.Select(b => b.Deck.Distinct()).Aggregate((a, b) => a.Intersect(b)).ToHashSet();
-		var cards = Lay.Row(14);
+		var cards = Lay.Flow(14);
 		foreach (var pile in barn.Deck.Where(c => !common.Contains(c)).GroupBy(c => c))
-			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, 0.92f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
+			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, Lay.Narrow(this) ? 0.72f : 0.88f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
 		var text = Lay.Column(4, Say.Head("The training deck"), Say.Para($"{Words.Count(barn.Deck.Length, "card")}. Beside the gallops, breezes and care that every barn starts with, {barn.Name} brings these.", 16)).Sized(210);
-		return Lay.Row(18, text, cards);
+		return Lay.Row(18, text, cards.Wide());
 	}
 
 	private Control Entry()

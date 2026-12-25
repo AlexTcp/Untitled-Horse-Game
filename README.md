@@ -17,11 +17,22 @@ bash build.sh run
 
 or open the folder in the Godot editor and press F5. The first start imports the models, which takes a minute.
 
+`bash build.sh export` makes a Windows version in `build/windows` that needs neither (with the 4.8 .NET export templates
+installed).
+
 A season is 24 weeks and takes two to three hours. It is saved after everything you do. The foreman shows you round
 during the first weeks. Everything is done with the mouse; the number keys pick a card, the arrow keys a horse, F1 to F5
 the pages, Escape the menu.
 
 **You win** by being leading trainer of the Fall Meet (most wins there), or by winning a Cup race in week 24.
+
+To look at a later part of the game without playing up to it, let a bot play the weeks before. Nothing is saved then.
+
+```bash
+godot --path . -- demo=Barn seed=5 week=9 barn=star            # also Condition_Book, Sales, Standings
+godot --path . -- demo=Race_Day seed=5 week=6 phase=RaceDay    # a Saturday with your horses entered
+godot --path . -- demo=Between_Meets seed=5 week=8 phase=Break
+```
 
 ## What is in here
 

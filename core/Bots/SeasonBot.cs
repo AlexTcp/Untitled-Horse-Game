@@ -84,10 +84,18 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		return engine;
 	}
 
+	/// <summary>Why the engine would not go on, the last time it was asked.</summary>
+	private string _refused;
+
 	public void ToEnd()
 	{
-		while (S.Phase != Phase.Over)
+		// Four phases a week. Whoever needs many more steps than that is stuck, and that is a fault in the rules.
+		for (var steps = 0; S.Phase != Phase.Over; steps++)
+		{
+			if (steps > SeasonState.LastWeek * 8)
+				throw new InvalidOperationException($"Season {S.Seed} of the {S.Barn} barn, class {S.Class}, is stuck in the {S.Phase} of week {S.Week}: {_refused}");
 			Step();
+		}
 	}
 
 	/// <summary>Does whatever the present phase asks for and moves on.</summary>
@@ -97,19 +105,19 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 		{
 			case Phase.Planning:
 				PlanWeek();
-				_e.GoRacing();
+				_refused = _e.GoRacing();
 				break;
 			case Phase.RaceDay:
-				_e.EndRaceDay();
+				_refused = _e.EndRaceDay();
 				break;
 			case Phase.Evening:
 				if (S.Offer.Count > 0)
 					TakeCard();
-				_e.NextWeek();
+				_refused = _e.NextWeek();
 				break;
 			case Phase.Break:
 				Break();
-				_e.LeaveBreak();
+				_refused = _e.LeaveBreak();
 				break;
 		}
 	}

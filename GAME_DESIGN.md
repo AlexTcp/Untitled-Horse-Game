@@ -231,7 +231,7 @@ horses. Three horses are for sale each week, six in the first week of a meet, an
 | **The Grass Yard** | Four with turf pedigrees, route cards | Survive spring, own the summer |
 | **The Speed Shop** | Four quick ones, gate and work cards | Sprints and front-running |
 
-All six are open from the start. Class levels 1 to 5 raise the standard of the rivals and the stall thresholds.
+All six are open from the start. Class levels 1 to 5 raise the standard of the rivals, how often they claim and the stall thresholds.
 
 ## 10. Presentation
 

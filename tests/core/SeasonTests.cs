@@ -129,6 +129,23 @@ public static class SeasonTests
 	}
 
 	[Test]
+	public static void ABreakCanAlwaysBeLeft()
+	{
+		// The worst case: a full barn, three stalls at the next track, and every horse on the vet's list.
+		var engine = SeasonEngine.Start(Shared.Content, new SeasonOptions { Seed = 3, Barn = "claiming", Class = 5 });
+		var s = engine.S;
+		s.Phase = Phase.Break;
+		s.Week = 8;
+		s.Stalls = 3;
+		foreach (var horse in s.MyHorses)
+			horse.Setback = new Setback { Name = "a cough", Weeks = 4 };
+		Check.That(engine.LeaveBreak() != null, "too many horses for the stalls: some have to go");
+		foreach (var horse in s.MyHorses.Skip(3).ToList())
+			Check.That(engine.Sell(horse.Id) == null, "a horse that is off can be sold as it is");
+		Check.That(engine.LeaveBreak() == null && s.Phase == Phase.Planning, "and then the vans leave");
+	}
+
+	[Test]
 	public static void RestIsAlwaysThere()
 	{
 		var engine = Shared.NewSeason(12);

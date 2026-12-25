@@ -15,6 +15,7 @@ public partial class Main : Control
 	private static Main _it;
 	private Control _screen;
 	private ColorRect _curtain;
+	private Tween _fade;
 	private bool _changing;
 
 	public override void _Ready()
@@ -47,11 +48,14 @@ public partial class Main : Control
 		_curtain.MouseFilter = MouseFilterEnum.Stop;
 		await ToSignal(Fade(1), Tween.SignalName.Finished);
 		change();
+		// What the old screen still asked for was dropped. The new one may ask at once.
+		_changing = false;
 		// The first picture of something new takes longest. It is over before the light comes back.
 		for (var i = 0; i < 3; i++)
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		if (_changing)
+			return;
 		_curtain.MouseFilter = MouseFilterEnum.Ignore;
-		_changing = false;
 		Fade(0);
 	}
 
@@ -77,9 +81,10 @@ public partial class Main : Control
 
 	private Tween Fade(float to)
 	{
-		var tween = CreateTween();
-		tween.TweenProperty(_curtain, "color:a", to, Settings.CalmMotion ? 0.01 : 0.22);
-		return tween;
+		_fade?.Kill();
+		_fade = CreateTween();
+		_fade.TweenProperty(_curtain, "color:a", to, Settings.CalmMotion ? 0.01 : 0.22);
+		return _fade;
 	}
 
 	public override void _Notification(int what)

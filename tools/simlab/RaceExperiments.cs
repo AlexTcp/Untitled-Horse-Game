@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HorseGame.Core;
+using HorseGame.Core.Content;
+using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
 
 namespace HorseGame.Lab;
 
@@ -118,6 +121,40 @@ public static class RaceExperiments
 				return Race(rng, f, field).Runners.First(r => r.Entrant.Name == "it").Position;
 			})).ToArray();
 			Console.WriteLine($"{better,-11}{Lab.Share(cells[0].Count(p => p == 1), races),16}{Lab.Share(cells[0].Count(p => p <= 3), races),17}{Lab.Share(cells[1].Count(p => p == 1), races),16}{Lab.Share(cells[1].Count(p => p <= 3), races),17}{Lab.Share(cells[2].Count(p => p == 1), races),16}");
+		}
+	}
+
+	/// <summary>One horse of eight equals comes to the race in different condition: fit or short, fresh or tired, sharp or dull.</summary>
+	public static void Condition(Options options)
+	{
+		var races = options.Whole("races", 800);
+		var content = GameContent.Load(name => System.IO.File.ReadAllText($"data/{name}.json"));
+		var card = new RaceCard { Surface = Surface.Dirt, Furlongs = 8, Track = "cinder", Type = RaceType.Allowance1 };
+		RunnerProfile Prepared(Rng rng, double fitness, double freshness, double edge)
+		{
+			var horse = new Core.Horses.Horse { Now = [60, 60, 60, 60, 60], Fitness = fitness, Freshness = freshness, Edge = edge, Seen = ["cinder", "Dirt"] };
+			return Preparation.Profile(content, horse, card, Going.Fast, 120, Preparation.Day(rng, horse), 1);
+		}
+		Console.WriteLine($"One horse of eight equals over 1m, prepared differently. The others come fit (85), fresh (88) and fairly sharp (50). {races} races each. Fair share 12.5%");
+		Console.WriteLine($"{"fitness",8}{"freshness",11}{"edge",6}{"wins",16}{"in first three",17}{"lengths behind",16}");
+		foreach (var (fitness, freshness, edge) in new (double, double, double)[] { (85, 88, 50), (95, 95, 80), (70, 88, 50), (55, 88, 50), (85, 65, 50), (85, 45, 50), (85, 88, 15), (95, 45, 80) })
+		{
+			var results = Lab.Many(races, seed =>
+			{
+				var rng = Rng.Stream(seed, "condition");
+				var field = new List<Entrant>();
+				for (var i = 0; i < 8; i++)
+				{
+					var horse = Horse(rng, 60, 60, rng.Int(0, 4), i == 0 ? "it" : "");
+					var early = horse.Profile.Early;
+					horse.Profile = i == 0 ? Prepared(rng, fitness, freshness, edge) : Prepared(rng, 85, 88, 50);
+					horse.Profile.Early = early;
+					field.Add(horse);
+				}
+				var it = Race(rng, 8, field).Runners.First(r => r.Entrant.Name == "it");
+				return (it.Position, it.Behind);
+			});
+			Console.WriteLine($"{fitness,8:0}{freshness,11:0}{edge,6:0}{Lab.Share(results.Count(r => r.Position == 1), races),16}{Lab.Share(results.Count(r => r.Position <= 3), races),17}{results.Average(r => r.Behind),16:0.0}");
 		}
 	}
 
