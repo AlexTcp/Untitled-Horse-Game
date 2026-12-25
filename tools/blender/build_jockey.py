@@ -2,6 +2,9 @@
 
 One mesh to a material, bound to his own skeleton, whose origin sits on the horse's `Saddle` bone. His rides are worked out against the horse's
 own clips (`jockey_rig.py`), so build him again after changing the horse's gaits. Prints how his hands keep to the reins.
+
+`ride` and `drive` belong to the gallops (same phase, either lead), `sit` to `alert`, `easy` to `canter`. Out of the gate, `sit` fades into `ride`
+over about half a second while the horse plays `break`.
 """
 import os
 import sys

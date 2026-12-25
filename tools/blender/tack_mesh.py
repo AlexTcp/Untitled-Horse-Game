@@ -3,6 +3,7 @@ Numpy only. `tack()` returns the parts by mesh name; how they follow the horse i
 import functools
 import numpy as np
 import horse_data
+import horse_gaits
 import horse_rig as R
 import horse_shape as S
 import jockey_shape as K
@@ -36,11 +37,7 @@ def coat():
     d = horse_data.horse()
     on = d['part'] == 0
     f = d['f'][d['part'][d['f'][:, 0]] == 0]
-    near = [[] for _ in range(int(on.sum()))]
-    for i, t in enumerate(f):
-        for k in t:
-            near[k].append(i)
-    return d['v'][on], f, d['w'][on], near
+    return d['v'][on], f, d['w'][on], around(f, int(on.sum()))
 
 
 def nearest(p, a, b, c):
@@ -59,6 +56,67 @@ def nearest(p, a, b, c):
         share[:, i], share[:, j] = 1 - u, u
         best, far = np.where(less[:, None], share, best), np.minimum(far, d)
     return best, far
+
+
+def around(f, count):
+    """The faces about each point."""
+    out = [[] for _ in range(count)]
+    for i, t in enumerate(f):
+        for k in t:
+            out[k].append(i)
+    return out
+
+
+def rim(v, f):
+    """The points along a sheet's open edges, but for those on the midline."""
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    e, count = np.unique(e, axis=0, return_counts=True)
+    e = e[count == 1]
+    return set(e[(np.abs(v[e][:, :, 0]) > 1e-9).any(1)].ravel().tolist())
+
+
+def height(p, v, f, near, edge):
+    """How far a point lies out of a sheet, and the corners of the face it is over; None beside the sheet."""
+    ids = np.array(sorted({x for j in np.argpartition(((v - p) ** 2).sum(1), 6)[:6] for x in near[j]}))
+    t = f[ids]
+    a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+    share, far = nearest(p, a, b, c)
+    j = far.argmin()
+    if all(int(k) in edge for k, s in zip(t[j], share[j]) if s > 1e-6):
+        return None, t[j]
+    return float((p - share[j] @ v[t[j]]) @ unit(np.cross(b[j] - a[j], c[j] - a[j]))), t[j]
+
+
+@functools.lru_cache(None)
+def moments():
+    """The horse's poses under a rider, all through its gaits."""
+    out = []
+    for name, long, _, pose in horse_gaits.clips():
+        n = {'gallop_left-loop': 12, 'gallop_right-loop': 12, 'canter-loop': 8, 'break': 6, 'alert-loop': 2, 'walk-loop': 4}.get(name, 0)
+        out += [R.stand(*pose(i * long / n)) for i in range(n)]
+    return out
+
+
+def rise(one, two, gap):
+    """How much further out the points of sheet `one` must lie for sheet `two`, under it, to show at no moment."""
+    v, extra = one.v.copy(), np.zeros(len(one.v))
+    near, edge = (around(one.f, len(one.v)), around(two.f, len(two.v))), (rim(one.v, one.f), rim(two.v, two.f))
+    for _ in range(4):
+        more = np.zeros(len(v))
+        for pose in moments():
+            a, b = R.bend(v, one.w, pose), R.bend(two.v, two.w, pose)
+            for p in np.concatenate([b, b[two.f].mean(1)]):
+                high, t = height(p, a, one.f, near[0], edge[0])
+                if high is not None and abs(high) < .04:
+                    more[t] = np.maximum(more[t], high + gap)
+            for i, p in enumerate(a):
+                high, _ = height(p, b, two.f, near[1], edge[1])
+                if high is not None and abs(high) < .04:
+                    more[i] = max(more[i], gap - high)
+        if more.max() < 3e-4:
+            break
+        v, extra = v + one.n * more[:, None], extra + more
+    return extra
 
 
 def under(v):
@@ -201,7 +259,7 @@ def girth(b):
     ff, ss = np.meshgrid(f, np.linspace(STRAP, whole, 16))
     ends = np.array([[np.interp(x, b.f, b.run[:, -1]) for x in f]])
     ss = STRAP + (ss - STRAP) / (whole - STRAP) * (ends - STRAP)
-    lift = .0165 + .0045 * smooth((ss - STRAP) / .04) - .006 * smooth((ss - .47) / .07)
+    lift = .0177 + .0045 * smooth((ss - STRAP) / .04) - .006 * smooth((ss - .47) / .07)
     top, low = b.off(ff, ss, lift), b.off(ff, ss, lift - .012)
     top[-1, :, 0] = low[-1, :, 0] = 0
     v, fc = sheet(top)
@@ -226,8 +284,15 @@ RIDGE = [(-.118, .020), (-.104, .037), (-.065, .029), (.000, .022), (.070, .022)
 OUTLINE = np.array([(0, -.118, .232), (.03, -.116, .230), (.06, -.108, .224), (.09, -.088, .216), (.12, -.050, .212), (.15, -.012, .218), (.19, .014, .238), (.24, .030, .256), (.29, .048, .262), (.33, .074, .252), (.355, .112, .222)])
 
 
-def saddle(b):
-    """A racing saddle of a pound or two: seat, forward-cut flaps, irons on short leathers. It keeps to the `Saddle` bone, its flaps to the skin."""
+def lies(v):
+    """The saddle's weights: it keeps to the `Saddle` bone, but its flaps go with the skin."""
+    down = smooth((R.SEAT[2] - .015 - v[:, 2]) / .16)[:, None] * .85
+    return R.four(under(v) * down + rigid(v, 'Saddle') * (1 - down))
+
+
+def saddle(b, below):
+    """A racing saddle of a pound or two: seat, forward-cut flaps, irons on short leathers. It lies just high enough for the cloth `below` never to
+    show through, wherever the shoulder blades push it."""
     s = np.array([0, .022, .048, .078, .108, .140, .180, .225, .275, .320, .355])
     t = np.array([0, .10, .24, .40, .56, .72, .86, .95, 1.])
     back, front = np.interp(s, OUTLINE[:, 0], OUTLINE[:, 1]), np.interp(s, OUTLINE[:, 0], OUTLINE[:, 2])
@@ -237,13 +302,26 @@ def saddle(b):
     ridge = 1.600 + spline(*np.array(RIDGE).T, ff.ravel()).reshape(ff.shape) - spine[..., 2]
     fall = smooth(1 - ss / .150)
     lift = .0150 + (ridge - .0150) * fall + .0105 * smooth((ss - .19) / .13)               # the flap's lower end lies over the girth's buckles
-    top, low = b.off(ff + .14, ss, lift), b.off(ff + .14, ss, np.maximum(np.minimum(lift - .004, .0088), lift - .013))
+    top = b.off(ff + .14, ss, lift)
+    one = slab('Saddle', 'Leather', top, top)[0]
+    one.w = lies(one.v)
+    extra = rise(one, below, .0025).reshape(lift.shape)
+    for _ in range(4):                           # no bumps: what lies beside a raised place comes up with it
+        wide = np.pad(extra, 1, 'edge')
+        extra = np.maximum(extra, (wide[:-2, 1:-1] + wide[2:, 1:-1] + wide[1:-1, :-2] + wide[1:-1, 2:]) / 4)
+    lift = lift + extra
+    deep, thin = np.minimum(lift - .004, .0088), smooth((ss - .10) / .08)                     # the seat's panels reach down to the cloth, the flap is leather only
+    top, low = b.off(ff + .14, ss, lift), b.off(ff + .14, ss, np.maximum(deep, deep * (1 - thin) + (lift - .013) * thin))
     out = slab('Saddle', 'Leather', top, low)
     for p in out:
-        down = smooth(((R.SEAT[2] - .015 - p.v[:, 2]) / .16))[:, None]
-        w = under(p.v)
-        p.w = R.four(w * down * .85 + rigid(p.v, 'Saddle') * (1 - down * .85))
-    out += leather(b) + iron()
+        p.w = lies(p.v)
+
+    def flap(f, down):
+        """The flap's height off the skin at a place of its own."""
+        i = np.searchsorted(s, down) - 1
+        k = (down - s[i]) / (s[i + 1] - s[i])
+        return (1 - k) * np.interp(-f, -ff[i], lift[i]) + k * np.interp(-f, -ff[i + 1], lift[i + 1])
+    out += leather(b, flap) + iron()
     return out + [p.flipped() for p in out]
 
 
@@ -280,22 +358,25 @@ def band(line, across, face, wide, thick):
     return v, f
 
 
-def leather(b):
-    """The stirrup leather: from under the skirt down along the flap, then out to the iron."""
+def leather(b, flap):
+    """The stirrup leather: down along the flap, going with it, then out to the iron."""
     top = R.SEAT + TREAD + np.array([-.004, 0, .106])
-    a = [b.off(.14 + x, y, .0195) for x, y in ((.180, .100), (.186, .150), (.191, .195))]
+    a = [b.off(.14 + x, y, flap(x, y) + .0042) for x, y in ((.180, .100), (.186, .150), (.191, .195))]
     line, _ = through([np.array(p) for p in a] + [top * .5 + np.array(a[-1]) * .5 + np.array([-.006, 0, 0]), top], 9)
     t = np.gradient(line, axis=0)
     across = unit_rows(P(1, 0) - (t @ P(1, 0) / (t * t).sum(1))[:, None] * t)
     face = unit_rows(np.cross(across, t))
     face = face * np.sign(face[:, :1])
     v, f = band(line, across, face, .0105, .0018)
-    return [Part('Saddle', 'Leather', v, f, smooth_normals(v, f), None, rigid(v, 'Saddle'))]
+    w = lies(line)
+    on = smooth((line[:, 2] - top[2]) / (a[-1][2] - top[2]))[:, None]
+    w = R.four(w * on + rigid(line, 'Saddle') * (1 - on))
+    return [Part('Saddle', 'Leather', v, f, smooth_normals(v, f), None, np.tile(w, (4, 1)))]
 
 
 # ---- bridle, reins, blinkers -----------------------------------------------------------------------------------------------------
 
-def strap(clay, path, wide, count, high=.0062, mirror=False, lift=None):
+def strap(clay, path, wide, count, high=.0075, mirror=False, lift=None):
     """A strap lying on the skin along a path; `mirror`: the path ends at the midline and goes on over the other side."""
     line, marks = through(path, count)
     if lift is not None:
@@ -404,12 +485,15 @@ def rein(clay):
         push[1:-1] = np.maximum(push[1:-1], (push[:-2] + push[2:]) / 2)
     line[:, 0] = push
     # Past the hand: the bight, over the neck before the withers.
-    crest = [P(-grip[1] - x, 0) for x in (.085, .160)]
+    back = np.array([.085, .160])
     on = np.abs(skin_v[:, 0]) < .012
-    top = [skin_v[on][np.argsort(np.abs(skin_v[on][:, 1] - c[1]))[:6], 2].max() for c in crest]
-    loop, _ = through([grip, np.array([.062, crest[0][1], top[0] + .010]), np.array([.036, crest[1][1] + .004, top[1] + .020]), np.array([0, crest[1][1], top[1] + .024])], 8)
-    whole = np.concatenate([line, loop[1:]])
-    lie = np.concatenate([np.zeros(len(line)), smooth(np.linspace(0, 1, 7) * 1.1)])        # from standing on edge beside the neck to lying flat over it
+    top = [skin_v[on][np.argsort(np.abs(skin_v[on][:, 1] - (grip[1] + x)))[:6], 2].max() for x in back]
+    bow = np.linspace(0, np.pi / 2, 7)
+    turn = .100 + .062 * np.sin(bow)
+    loop = np.stack([.060 * np.cos(bow), grip[1] + turn, np.interp(turn, back, top) + .008 + .010 * np.sin(bow)], 1)
+    loop[-1, 0] = 0
+    whole = np.concatenate([line, [(grip + loop[0]) / 2 + np.array([.004, 0, 0])], loop])
+    lie = np.concatenate([np.zeros(len(line)), smooth(np.linspace(0, 1, 8) * 1.3)])        # from standing on edge beside the neck to lying flat over it
     d = np.gradient(whole, axis=0)
     d = unit_rows(d)
     up = unit_rows(np.array([[0, 0, 1.]]) - d[:, 2:3] * d)
@@ -443,6 +527,23 @@ def rein(clay):
     return [one, one.flipped()], long
 
 
+def clear(v, f, n, gap=.0012):
+    """Lifts a sheet along its normals where the skin under it would show through."""
+    skin = coat()[0]
+    skin = skin[((skin > v.min(0) - .01) & (skin < v.max(0) + .01)).all(1)]
+    near, edge = around(f, len(v)), rim(v, f)
+    for _ in range(5):
+        up = np.zeros(len(v))
+        for p in skin:
+            high, t = height(p, v, f, near, edge)
+            if high is not None and abs(high) < .015:
+                up[t] = np.maximum(up[t], high + gap)
+        if up.max() < 1e-4:
+            break
+        v = v + n * up[:, None]
+    return v
+
+
 def hood(clay):
     """Blinkers: a cloth hood from behind the ears to half way down the face, open at eyes and ears, a cup behind each eye."""
     ear = S.J['ear'] + (S.J['ear'] - S.J['ear_tip']) * .10
@@ -454,7 +555,7 @@ def hood(clay):
 
     def front(p):
         s, u = on_head(p)
-        return .345 + .12 * np.minimum(0, u + .05) - s
+        return .324 + .06 * np.minimum(0, u + .05) - s
 
     def eyes(p):
         q = p - S.EYE
@@ -473,14 +574,15 @@ def hood(clay):
     n = clay.broad_normal(v, .008)
     n[v[:, 0] == 0, 0] = 0
     n = unit_rows(n)
-    out = [Part('Blinkers', 'Blinkers', v + n * .0042, f, n, None, under(v))]
+    outer = clear(v + n * .0042, f, n)
+    out = [Part('Blinkers', 'Blinkers', outer, f, n, None, under(v))]
     # The hem, so that the cloth has an edge.
     e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     have = set(map(tuple, e))
     rim = np.array([(a, b) for a, b in map(tuple, e) if (b, a) not in have and not (v[a, 0] == 0 and v[b, 0] == 0)])
     a, b = rim[:, 0], rim[:, 1]
     k = np.arange(len(rim))
-    hv = np.concatenate([v[a] + n[a] * .0042, v[b] + n[b] * .0042, v[a] - n[a] * .001, v[b] - n[b] * .001])
+    hv = np.concatenate([outer[a], outer[b], v[a] - n[a] * .001, v[b] - n[b] * .001])
     m = len(rim)
     hf = np.concatenate([np.stack([k + m, k, k + 2 * m], 1), np.stack([k + m, k + 2 * m, k + 3 * m], 1)])
     out.append(Part('Blinkers', 'Blinkers', hv, hf, np.concatenate([n[a], n[b], n[a], n[b]]), None, under(hv)))
@@ -513,7 +615,8 @@ def tack(say=print):
     S.neck(head)
     S.head(head)
     b = Barrel(clay)
-    out = saddle(b) + cloth(b) + girth(b) + bridle(head)
+    towel = cloth(b)
+    out = saddle(b, towel[0]) + towel + girth(b) + bridle(head)
     lines, long = rein(clay)
     out += lines + welded(hood(head))
     total = {}
