@@ -25,6 +25,8 @@ build() {
 	fi
 }
 import() { timeout 280 "$GODOT" --headless --audio-driver Dummy --path . --import; }
+# A fresh copy of the repository has no imported models, fonts and sounds yet.
+ready() { [ -d .godot/imported ] || import >/dev/null 2>&1 || true; }
 console() { # PROJECT_DIR NAME ARGS...: build a console project in Release, then run it
 	local dir="$1" name="$2"
 	shift 2
@@ -39,10 +41,10 @@ case "$cmd" in
 	build) build ;;
 	import) import ;;
 	unit) console tests/core CoreTests "$@" ;;
-	smoke) smoke ;;
-	test) build; console tests/core CoreTests; smoke ;;
+	smoke) ready; smoke ;;
+	test) ready; build; console tests/core CoreTests; smoke ;;
 	lab) console tools/simlab SimLab "$@" ;;
-	run) build; "$GODOT" --path . ;;
-	export) mkdir -p build/windows; "$GODOT" --headless --audio-driver Dummy --path . --export-release Windows build/windows/UntitledHorseGame.exe ;;
+	run) ready; build; GODOT_AUDIO=1 "$GODOT" --path . ;; # the portfolio machines start the engine muted unless this is set
+	export) ready; mkdir -p build/windows; "$GODOT" --headless --audio-driver Dummy --path . --export-release Windows build/windows/UntitledHorseGame.exe ;;
 	*) sed -n '2,14p' "$0"; exit 2 ;;
 esac
