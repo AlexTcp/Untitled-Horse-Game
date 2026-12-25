@@ -29,7 +29,7 @@ the pages, Escape the menu.
 To look at a later part of the game without playing up to it, let a bot play the weeks before. Nothing is saved then.
 
 ```bash
-godot --path . -- demo=Barn seed=5 week=9 barn=star            # also Condition_Book, Sales, Standings, Deck_&_Crew
+godot --path . -- demo=Barn seed=5 week=9 barn=star            # also Condition_Book, Sales, Standings
 godot --path . -- demo=Race_Day seed=5 week=6 phase=RaceDay    # a Saturday with your horses entered
 godot --path . -- demo=Between_Meets seed=5 week=8 phase=Break
 ```
