@@ -188,6 +188,7 @@ public partial class NewSeasonScreen : Control
 		void Go()
 		{
 			Game.Start(new SeasonOptions { Seed = seed, Barn = _barn.Id, Class = _class, StableName = _stable.Trim(), TrainerName = _trainer.Trim(), Silks = _silks }, slot);
+			BookPage.Forget();
 			Main.Go(new SeasonFrame());
 		}
 		if (_slot > 0)

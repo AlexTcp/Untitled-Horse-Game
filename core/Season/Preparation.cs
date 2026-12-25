@@ -93,6 +93,7 @@ public static class Preparation
 		p.Kickback = Num.Clamp01(0.15 + content.QuirkSum(horse, "kickback"));
 		p.NeedsLead = Num.Clamp01(content.QuirkSum(horse, "needsLead"));
 		p.Hangs = Num.Clamp01(content.QuirkSum(horse, "hangs"));
+		p.RunLength *= 1 - (1 - StopsEarly) * Math.Min(1, p.Hangs / 0.9);
 		p.Fight = Math.Clamp(content.QuirkSum(horse, "fight"), -1, 1);
 		p.Idle = Num.Clamp01(p.Idle + content.QuirkSum(horse, "idle"));
 		p.Bold = Math.Clamp(p.Bold + content.QuirkSum(horse, "bold"), -1, 1);
@@ -109,6 +110,9 @@ public static class Preparation
 		}
 		return p;
 	}
+
+	/// <summary>How much of its run a horse makes that stops trying once it is in front.</summary>
+	public const double StopsEarly = 0.50;
 
 	/// <summary>Price of running for a liking from -1 to 1. A dislike costs more than a liking gives.</summary>
 	private static double Suited(double liking, double adaptability) =>

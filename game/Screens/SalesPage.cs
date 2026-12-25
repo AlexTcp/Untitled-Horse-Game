@@ -56,7 +56,7 @@ public partial class SalesPage : Page
 		var trips = low == high ? Core.Racing.Units.ShortDistance(low) : $"{Core.Racing.Units.ShortDistance(low)} to {Core.Racing.Units.ShortDistance(high)}";
 		var notes = Lay.Column(0);
 		var sure = Advice.Sureness(horse);
-		notes.AddChild(Say.Para(sure < 0.25 ? $"By the look of it a {now:0} horse, perhaps {top:0} one day. Not much to go on." : $"Should run about {now:0} at {trips}, and could reach {top:0}. {(sure < 0.6 ? "A fair idea." : "A good look at it.")}", 16));
+		notes.AddChild(Say.Para(sure < 0.25 ? $"By the look of it a {now:0} today. What it may become is anybody's guess until your vet has seen it." : $"Should run about {now:0} at {trips}, and could reach {top:0}. {(sure < 0.6 ? "A fair idea." : "A good look at it.")}", 16));
 		if (sale.Checked)
 			foreach (var remark in known.Remarks.Where(r => r.Who == "Agent").TakeLast(3))
 				notes.AddChild(Say.Quote(remark.Text, 15));

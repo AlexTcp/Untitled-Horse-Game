@@ -67,6 +67,8 @@ public static class HorsePage
 				left.AddChild(Note("work", horse.Response > 1.15 ? "Learns fast: every lesson counts double with this one." : horse.Response < 0.85 ? "Learns slowly. Be patient." : "Takes to work like most horses."));
 		}
 
+		WinnersCircle(left, horse);
+
 		// Right: ability, trips, surfaces, remarks.
 		var right = Lay.Column(8);
 		if (insight)
@@ -90,6 +92,7 @@ public static class HorsePage
 			foot.AddChild(Buttons.Make("Barn name", () => frame.Put(Rename(frame, horse)), icon: "pen"));
 			foot.AddChild(Buttons.Make($"Sell for {Words.Money(Game.Engine.SalePrice(horse))}", () => Sell(frame, horse, sheet), icon: "coin")
 				.Unless(s.Phase is not (Phase.Planning or Phase.Break) ? "Not while racing is on" : s.MyHorses.Count() <= 1 ? "A barn needs at least one horse" : null));
+			foot.AddChild(Say.Data(Market(horse), 16, Skin.InkSoft));
 			if (horse.PointedAt > 0)
 				foot.AddChild(Say.Data($"Pointed at week {horse.PointedAt}", 17, Skin.Plum));
 			if (s.Week < horse.JailUntil)
@@ -100,6 +103,26 @@ public static class HorsePage
 
 		var columns = Lay.Row(26, Lay.Scroll(left).Sized(410), right.Wide());
 		return Sheet.Of(Lay.Column(12, columns.Tall(), foot), 26);
+	}
+
+	/// <summary>What buyers see in the horse against what the barn sees: the moment to sell is when they see more.</summary>
+	private static string Market(Horse horse)
+	{
+		var (theirs, ours) = (Figures.InTheMarket(horse), Figures.Trips.Max(f => Figures.Rating(Advice.Now(horse), f)));
+		return Math.Abs(theirs - ours) < 1.5 ? $"Buyers take {horse.Him} for a {theirs:0}, and so do we." : $"Buyers go by {horse.His} last races and see a {theirs:0}. We make {horse.Him} a {ours:0}.";
+	}
+
+	/// <summary>The races it has won for you, under the picture that was taken.</summary>
+	private static void WinnersCircle(Control column, Horse horse)
+	{
+		var wins = Game.S.Pictures.Where(p => p.Horse == horse.Id).Reverse().ToList();
+		if (wins.Count == 0)
+			return;
+		column.AddChild(Sheet.Hair());
+		column.AddChild(Say.Head(wins.Count == 1 ? "The win picture" : $"{wins.Count} win pictures"));
+		column.AddChild(HorsePicture.Of(horse, 400, 230, Barn.Shot.Win));
+		foreach (var win in wins)
+			column.AddChild(Say.Para($"Week {win.Week}: {win.Race}, by {Units.Margin(win.Margin)}. {win.Jockey} up.", 16, win.Big ? Skin.Burgundy : Skin.InkSoft));
 	}
 
 	private static Control Note(string icon, string text) => Lay.Row(8, Icons.Icon(icon, 18, Skin.Green).Top(), Say.Para(text, 16));
@@ -128,7 +151,7 @@ public static class HorsePage
 		void Liking(string name, Estimate estimate)
 		{
 			grid.AddChild(Say.Data(name, 16, Skin.InkSoft));
-			grid.AddChild(Say.Bold(Effects.Speak(horse, Advice.SurfaceWord(estimate)), 16));
+			grid.AddChild(Say.Bold(Effects.Speak(horse, Advice.SurfaceWord(estimate, horse.Lines.Exists(l => l.Surface.ToString() == name) || horse.Seen.Contains(name))), 16));
 		}
 		Liking("Dirt", known.Dirt);
 		Liking("Turf", known.Turf);

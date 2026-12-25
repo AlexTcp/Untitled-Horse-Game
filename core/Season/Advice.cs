@@ -42,10 +42,37 @@ public static class Advice
 		return Math.Sqrt(speed * speed + stamina * stamina);
 	}
 
+	/// <summary>
+	/// Figure points a horse gains or gives away by its condition, against one that is fit, fresh and fairly sharp.
+	/// Measured with `lab condition`.
+	/// </summary>
+	public static double Readiness(Outlook day)
+	{
+		var (unfit, tired) = (Math.Max(0, 85 - day.Fitness), Math.Max(0, 88 - day.Freshness));
+		return 0.034 * (day.Edge - 50) - unfit * (0.06 + 0.0032 * unfit) - tired * (0.028 + 0.0016 * tired);
+	}
+
+	/// <summary>Readiness of a horse as it usually goes to the races: a little short of its sharpest.</summary>
+	private const double Usual = -0.7;
+
+	/// <summary>
+	/// The figures it will run in two races of three. Even a horse the barn knows well misses its best on most days, by
+	/// the pace, the trip and the company: 3.5 points on average, give or take 5.4 (`lab estimates`).
+	/// </summary>
+	/// <param name="day">Condition on race day, when it can be foreseen.</param>
+	public static (double Low, double High) Likely(Horse horse, double furlongs, Surface surface, Outlook? day = null)
+	{
+		var middle = Expected(horse, furlongs, surface) - 2.7 + (day is { } known ? Readiness(known) : Usual);
+		var (doubt, luck) = (Doubt(horse, furlongs), 5.4);
+		var either = Math.Sqrt(doubt * doubt + luck * luck);
+		return (middle - either, middle + either);
+	}
+
 	/// <summary>Points above or below what it usually takes to win such a race.</summary>
 	public static double Margin(Horse horse, RaceCard race) => Expected(horse, race.Furlongs, race.Surface) - Figures.ClassPar(race);
 
-	public static Fit FitFor(Horse horse, RaceCard race) => Margin(horse, race) switch
+	/// <param name="day">Condition on race day, when it can be foreseen: a tired horse does not fit anywhere.</param>
+	public static Fit FitFor(Horse horse, RaceCard race, Outlook? day = null) => (Margin(horse, race) + (day is { } known ? Math.Min(0, Readiness(known) - Usual) : 0)) switch
 	{
 		>= 4 => Fit.StandsOut,
 		>= 0 => Fit.FitsWell,
@@ -74,13 +101,14 @@ public static class Advice
 	}
 
 	/// <summary>What the crew would mention about sending this horse to this race. The worrying things first.</summary>
-	public static List<string> Remarks(Horse horse, RaceCard race, Outlook day, GameContent content)
+	/// <param name="day">Condition on race day. Nothing for a race further off: much can change until then.</param>
+	public static List<string> Remarks(Horse horse, RaceCard race, Outlook? day, GameContent content)
 	{
 		var list = new List<string>();
 		var known = horse.Known;
-		if (day.Freshness < 55)
+		if (day is { Freshness: < 55 })
 			list.Add("He would come to it tired.");
-		else if (day.Fitness < 58)
+		else if (day is { Fitness: < 58 })
 			list.Add("He is short of work for a race.");
 		var longest = horse.Lines.Count == 0 ? 0 : horse.Lines.Max(l => l.Furlongs);
 		if (horse.Lines.Count == 0)
@@ -111,7 +139,8 @@ public static class Advice
 		var now = horse.Known.Now;
 		if (now[(int)Attr.Foot].Sigma > 6.5)
 			return null;
-		return Physiology.RunLength(Physiology.Sharpness(now[(int)Attr.Foot].Mean, now[(int)Attr.Speed].Mean, now[(int)Attr.Stamina].Mean));
+		var run = Physiology.RunLength(Physiology.Sharpness(now[(int)Attr.Foot].Mean, now[(int)Attr.Speed].Mean, now[(int)Attr.Stamina].Mean));
+		return horse.Quirks.Contains("hangs") && horse.Known.KnowsQuirk("hangs") ? run * Preparation.StopsEarly : run;
 	}
 
 	/// <summary>
@@ -132,7 +161,7 @@ public static class Advice
 			list.Add("He backs out of tight spots: keep him clear of the others.");
 		if (Knows("inside_shy") && !deep)
 			list.Add("He drifts off the rail by himself: tell the rider to save ground.");
-		if (Knows("hangs"))
+		if (Knows("hangs") && Tactics.MoveFor(Run(horse) ?? 0) == MoveCall.Wait)
 			list.Add("He stops once he is in front: wait for the stretch.");
 		else if (Run(horse) is { } run)
 			switch (Tactics.MoveFor(run))
@@ -168,7 +197,7 @@ public static class Advice
 	}
 
 	/// <summary>A liking in words, or that nobody knows yet.</summary>
-	public static string SurfaceWord(Estimate liking) => liking.Sigma > 0.42 ? "Not tried" : liking.Mean switch
+	public static string SurfaceWord(Estimate liking, bool tried) => liking.Sigma > 0.42 ? tried ? "Hard to say yet" : "Not tried" : liking.Mean switch
 	{
 		> 0.4 => "Loves it",
 		> 0.15 => "Likes it",

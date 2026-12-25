@@ -125,7 +125,7 @@ public partial class RaceDayPage : Page
 		var row = Line(Lay.Row(4, Cloth.Of(entry.Post, 24), Badge.Of(stable.Silks, 26)).Sized(54), horse.Name, Words.Kind(horse), stable.Trainer, Words.Rider(jockey), $"{entry.Weight - jockey.Allowance}", Words.Style(horse),
 			horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), Words.Finishes(horse, 4), Words.LastFigures(horse), Slim(Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id))).Sized(48), 16, mine ? Skin.Burgundy : Skin.Ink);
 		Control lines = row;
-		var remark = race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one." : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: should run about {Advice.Expected(horse, race.Furlongs, race.Surface):0}." : "";
+		var remark = race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one." : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: {Words.Likely(horse, race)}." : "";
 		if (remark != "" && !mine)
 			lines = Lay.Column(-4, row, Lay.Pad(Say.Data(remark, 15, Skin.GreenMid), 64, 0, 0, 0));
 		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.40f : 0.05f), 3), Lay.Pad(lines, 6, 2, 6, 2));
@@ -248,6 +248,7 @@ public partial class RaceDayPage : Page
 		var text = Lay.Column(3, Lay.Row(10, Say.Title($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)}", 22, Skin.Burgundy), Lay.Push(), Say.Bold(line.Earned > 0 ? Words.Money(line.Earned) : "", 20, Skin.Green)), Say.Para(review.Headline, 18));
 		foreach (var reason in review.Reasons.Take(4))
 			text.AddChild(Lay.Row(8, Say.Bold(reason.What, 16, Skin.InkSoft).Sized(82).Top(), new Balance { Lengths = reason.Lengths }.Sized(150, 18).Top(), Say.Para(reason.Text, 16)));
+		text.AddChild(Lay.Row(8, Icons.Icon("eye", 17, Skin.Brass).Top(), Say.Para(review.Lesson, 16, Skin.InkSoft)));
 		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.45f), 5, Skin.PaperEdge, 1, 12), Lay.Row(16, HorsePicture.Of(horse, 130, 104).Top(), text.Wide()));
 	}
 

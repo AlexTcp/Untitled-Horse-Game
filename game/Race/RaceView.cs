@@ -235,7 +235,7 @@ public partial class RaceView : Control
 				if (_hud.ResultShown)
 					Leave();
 				else
-					SkipToEnd();
+					TogglePause();
 				break;
 			default: return;
 		}

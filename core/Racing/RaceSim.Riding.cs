@@ -45,7 +45,7 @@ public sealed partial class RaceSim
 			// Left alone, a good rider finds out something about the horse on the way.
 			_ => _tuning.MoveAt - _tuning.MoveLater * r.Plan + _tuning.MoveFeel * r.Rider.Tactics * (p.RunLength - _tuning.MoveAt),
 		};
-		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, 35 * (1.3 - r.Rider.Tactics));
+		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, _tuning.MissTheMove - _tuning.MissSkill * r.Rider.Tactics);
 
 		r.Clear = tactics.Path == PathCall.StayClear;
 		(r.GroundCare, r.StuckCare, r.DeepCare) = tactics.Path switch
@@ -58,7 +58,7 @@ public sealed partial class RaceSim
 		// Asking a horse to run against its nature costs something either way.
 		var restrained = Math.Max(0, Num.Lerp(p.Early, asked, r.Compliance) - p.Early);
 		var hustled = Math.Max(0, p.Early - r.Plan);
-		r.PullBase = Num.Clamp01((p.Keen + 0.55 * restrained) * (1.15 - 0.45 * r.Rider.Hands) * (1.2 - 0.45 * p.Sense));
+		r.PullBase = Num.Clamp01((p.Keen + 0.55 * restrained) * (_tuning.Pull - _tuning.PullHands * r.Rider.Hands) * (1.2 - 0.45 * p.Sense));
 		r.Waste = 0;
 		r.PaceTax = 0.014 * hustled * (1.2 - 0.5 * r.Rider.Hands);
 		NewJudgement(r);

@@ -36,7 +36,7 @@ public static class RaceTests
 				foreach (var value in new[] { r.Time, r.Behind, r.ExtraGround, r.ReserveLeft })
 					hash = (hash ^ (ulong)BitConverter.DoubleToInt64Bits(value)) * 1099511628211UL;
 		}
-		Check.Equal("6cfd3b81e6879160", hash.ToString("x16"), "hash of twelve races (change it only with the simulation itself)");
+		Check.Equal("bd4a424b5d739263", hash.ToString("x16"), "hash of twelve races (change it only with the simulation itself)");
 	}
 
 	[Test]

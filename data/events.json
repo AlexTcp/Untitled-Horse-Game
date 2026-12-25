@@ -17,7 +17,7 @@
       { "text": "The horses are working", "result": "They film somebody else's horse. It sneezes on the presenter." } ] },
   { "id": "owner_visit", "picture": "pair", "title": "The Owners Drop In", "text": "Three partners, one box of pastries, and a great many questions about when their horse will run.", "weight": 1,
     "choices": [
-      { "text": "Give them the whole morning", "result": "They leave happy and leave a cheque.", "effects": [ { "kind": "cash", "amount": 4500 }, { "kind": "sets", "amount": -1 } ] },
+      { "text": "Give them two whole mornings", "result": "They leave happy and leave a cheque.", "effects": [ { "kind": "cash", "amount": 4500 }, { "kind": "sets", "amount": -2 } ] },
       { "text": "Ten minutes and a handshake", "result": "They understand. The pastries are very good.", "effects": [ { "kind": "cash", "amount": 800 } ] } ] },
   { "id": "old_trainer", "picture": "paddock", "title": "The Man on the Bucket", "text": "An old trainer nobody has introduced sits on a bucket outside your shedrow every morning. Today he says: \"Bring me the one you cannot figure out.\"", "weight": 0.8, "once": true,
     "choices": [

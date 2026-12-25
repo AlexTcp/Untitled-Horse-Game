@@ -135,8 +135,8 @@ public static class ReviewLab
 			Console.WriteLine($"  {g.Key}: every horse worth 10% more than its tag, taken each week: {best.Average():N0} a week");
 		}
 
-		// The same as a way to live: the claiming bot as it is, and with claims made only to sell again on Monday.
-		foreach (var (name, buys, claims, flips) in new[] { ("neither buys nor claims", 0.0, 0.0, false), ("only claims to sell on Monday", 0.0, 0.0, true), ("buys and claims as usual", 0.4, 1.0, false), ("buys as usual, and claims to sell on Monday", 0.4, 0.0, true) })
+		// The same as a way to live: the claiming bot as it is, and with claims made only to run the horses for a month and sell them.
+		foreach (var (name, buys, claims, flips) in new[] { ("neither buys nor claims", 0.0, 0.0, false), ("only claims to sell a month later", 0.0, 0.0, true), ("buys and claims as usual", 0.4, 1.0, false), ("buys as usual, and claims to sell a month later", 0.4, 0.0, true) })
 		{
 			var ways = new BotPlan { Name = "claiming", Barn = "claiming", Buys = buys, Claims = claims, Horses = flips ? 7 : 9, Reserve = 15000, Likes = { ["Claiming"] = 1.3 }, Themes = ["claiming", "big"], Staff = ["assistant", "agent", "nutritionist", "exercise_rider"] };
 			var ends = Lab.Many(seeds * 2, seed =>
@@ -152,7 +152,7 @@ public static class ReviewLab
 						bot.Step();
 						continue;
 					}
-					foreach (var horse in s.MyHorses.Where(h => h.WeeksHere <= 1 && h.Origin.StartsWith("Claimed from") && !h.Off).ToList())
+					foreach (var horse in s.MyHorses.Where(h => h.PaidFor > 0 && !engine.JustBought(h) && !h.Off).ToList())
 						if (engine.SalePrice(horse) is var price && price > horse.PaidFor && engine.Sell(horse.Id) == null)
 							made += price - horse.PaidFor;
 					bot.PlanWeek();
@@ -166,6 +166,39 @@ public static class ReviewLab
 			});
 			Console.WriteLine($"The claiming barn {name}: ends with {ends.Average(e => e.Money):N0}, purses {ends.Average(e => e.Earnings):N0}, success {ends.Average(e => e.Good ? 1.0 : 0):0%}{(flips ? $"; {ends.Average(e => e.bought):0.0} claims a season, {ends.Average(e => e.made):N0} made by selling on" : "")}");
 		}
+	}
+
+	/// <summary>Which rivals' horses run for a tag far below what they would bring, and why their trainers do that.</summary>
+	public static void Bargains(Options options)
+	{
+		var seeds = options.Whole("seeds", 12);
+		var plan = Plan(options, "careful");
+		var rows = Lab.Many(seeds, seed =>
+		{
+			var engine = Season(plan, seed);
+			var bot = new SeasonBot(engine, plan, seed);
+			var list = new List<(double Given, string Line)>();
+			while (engine.S.Phase != Phase.Over)
+			{
+				var s = engine.S;
+				if (s.Phase == Phase.RaceDay)
+					foreach (var race in s.ThisWeek)
+						foreach (var entry in race.Entries.Where(e => (race.ForSale || e.ForTag) && s.Horse(e.Horse).Stable != SeasonState.Mine))
+						{
+							var horse = s.Horse(entry.Horse);
+							var brings = engine.SalePrice(horse);
+							var trip = Figures.BestTrip(horse.Now);
+							list.Add((brings / (double)race.Tag, $"week {s.Week,2} {horse.Name,-20} {horse.Age} brings {brings,8:N0}, tag {race.Tag,7:N0} at {race.Furlongs}f; figures {string.Join(" ", horse.Lines.TakeLast(3).Select(l => l.Figure)),-9} rating here {Figures.Rating(horse.Now, race.Furlongs) + BookWriter.Liking(horse, race.Surface):0}, best {Figures.Rating(horse.Now, trip):0} at {trip}f; {s.Stables[horse.Stable].Name}"));
+						}
+				bot.Step();
+			}
+			return list;
+		}).SelectMany(x => x).ToList();
+		Console.WriteLine($"{rows.Count / (double)seeds / 24:0.0} rivals' horses a week run for a tag. What they would bring, as a multiple of it:");
+		foreach (var (low, high) in new[] { (0, 0.5), (0.5, 0.8), (0.8, 1.0), (1.0, 1.25), (1.25, 1.6), (1.6, 2.2), (2.2, 3.5), (3.5, 99) })
+			Console.WriteLine($"  {low:0.0#} to {high:0.0#}: {Lab.Share(rows.Count(r => r.Given >= low && r.Given < high), rows.Count)}");
+		foreach (var row in rows.OrderByDescending(r => r.Given).Take(14))
+			Console.WriteLine($"  {row.Given,4:0.0}x {row.Line}");
 	}
 
 	// ---- Endless mornings ----
@@ -397,7 +430,7 @@ public static class ReviewLab
 		var all = Lab.Many(setups, setup =>
 		{
 			var dice = Rng.Stream(setup, "orderscan");
-			var course = dice.Pick(SeasonLab.Content.Tracks.SelectMany(t => t.Courses).Where(c => c.Surface != Surface.Synthetic).ToList());
+			var course = dice.Pick(SeasonLab.Content.Tracks.Where(t => !t.Away).SelectMany(t => t.Courses).Where(c => c.Surface != Surface.Synthetic).ToList());
 			var furlongs = dice.Pick(course.Distances.ToList());
 			var rail = (setup % 3) switch { 0 => RaceTuning.QuickRail, 1 => RaceTuning.FairRail, _ => RaceTuning.DeepRail };
 			var runners = 6 + (int)(dice.Next() * 7);
@@ -432,7 +465,7 @@ public static class ReviewLab
 							case "gate40" or "gate80": profile = RunnerProfile.FromAttributes(60 + better, 60, 60 + better, double.Parse(kind[4..]), 60, style); break;
 							case "sense40" or "sense80": profile = RunnerProfile.FromAttributes(60 + better, 60, 60 + better, 60, double.Parse(kind[5..]), style); break;
 							case "kicker": profile = RunnerProfile.FromAttributes(66 + better, 60, 54 + better, 60, 60, style); break;
-							case "hangs": profile.Hangs = 0.9; break;
+							case "hangs": (profile.Hangs, profile.RunLength) = (0.9, profile.RunLength * Preparation.StopsEarly); break;
 						}
 					field.Add(new Entrant { HorseId = i, Profile = profile, Jockey = mine ? new JockeySkill(rider, rider, rider) : new JockeySkill(0.6, 0.6, 0.6), Tactics = mine ? tactics : new Tactics() });
 				}
@@ -459,6 +492,110 @@ public static class ReviewLab
 		foreach (var (call, i) in calls.Select((c, i) => (c.Name, i)))
 			Console.WriteLine($"   {call}: energy left at the wire {all.Average(a => a.Rows[i].Left):0.0%}, {string.Join(", ", Troubles.Select((what, t) => $"{what} {all.Average(a => a.Rows[i].Causes[t]):+0.00;-0.00}"))}");
 		Console.WriteLine($"   lost when left alone: energy left at the wire {all.Average(a => a.Left):0.0%}, {string.Join(", ", Troubles.Select((what, t) => $"{what} {all.Average(a => a.Usual[t]):0.00}"))}");
+	}
+
+	// ---- The estimate in the condition book ----
+
+	private sealed record Guess(double Expected, (double Low, double High) Doubt, double Truth, double Figure, double Freshness, double Fitness, double Edge, int Starts, int Place);
+
+	/// <summary>What the book said a horse should run against what it then ran, over many bot seasons.</summary>
+	public static void Estimates(Options options)
+	{
+		var all = new List<Guess>();
+		foreach (var name in options.Text("plan", "careful,star,claiming,turf").Split(','))
+			all.AddRange(Lab.Many(options.Whole("seeds", 24), seed =>
+			{
+				var plan = BotPlan.All.First(p => p.Name == name);
+				var engine = Season(plan, seed);
+				var bot = new SeasonBot(engine, plan, seed);
+				var guesses = new List<Guess>();
+				while (engine.S.Phase != Phase.Over)
+				{
+					var before = engine.S.Phase != Phase.RaceDay ? [] : engine.S.MyHorses.Select(h => (Horse: h, Race: engine.S.EnteredIn(h.Id))).Where(x => x.Race != null)
+						.Select(x => (x.Horse, x.Race, Expected: Advice.Expected(x.Horse, x.Race.Furlongs, x.Race.Surface), Doubt: Shown(engine, x.Horse, x.Race), Truth: Truth(x.Horse, x.Race), x.Horse.Freshness, x.Horse.Fitness, x.Horse.Edge, Starts: x.Horse.Lines.Count)).ToList();
+					bot.Step();
+					foreach (var x in before)
+						if (x.Horse.LastRace is { } line && x.Horse.Lines.Count > x.Starts)
+							guesses.Add(new Guess(x.Expected, x.Doubt, x.Truth, line.Figure, x.Freshness, x.Fitness, x.Edge, x.Starts, line.Finish));
+				}
+				return guesses;
+			}).SelectMany(g => g));
+
+		static (double Low, double High) Shown(SeasonEngine engine, Horse horse, RaceCard race) => Advice.Likely(horse, race.Furlongs, race.Surface, new Outlook(horse.Fitness, horse.Freshness, horse.Edge, 0));
+		static double Truth(Horse horse, RaceCard race)
+		{
+			var liking = race.Surface switch { Surface.Turf => horse.Turf, Surface.Synthetic => horse.Synthetic, _ => horse.Dirt };
+			return Figures.Rating(horse.Now, race.Furlongs) + (liking >= 0 ? liking * 3.5 : liking * 7);
+		}
+		Console.WriteLine($"{all.Count} starts. Figure run minus figure expected (mean, spread), the same against the truth, and how often it came within the range the book shows (two in three would be right)");
+		Console.WriteLine($"{"",-26}{"starts",7}{"range shown",13}{"mean",8}{"spread",8}{"within",8}{"below",8}{"truth mean",13}{"spread",8}");
+		void Row(string label, Func<Guess, bool> which)
+		{
+			var some = all.Where(which).ToList();
+			if (some.Count < 12)
+				return;
+			var (miss, off) = (some.Select(g => g.Figure - g.Expected).ToList(), some.Select(g => g.Figure - g.Truth).ToList());
+			double Spread(List<double> x) => Math.Sqrt(x.Sum(v => (v - x.Average()) * (v - x.Average())) / (x.Count - 1));
+			Console.WriteLine($"{label,-26}{some.Count,7}{$"{some.Average(g => g.Doubt.Low):0} to {some.Average(g => g.Doubt.High):0}",13}{miss.Average(),8:0.0}{Spread(miss),8:0.0}{some.Count(g => g.Figure >= g.Doubt.Low && g.Figure <= g.Doubt.High) / (double)some.Count,8:0%}{some.Count(g => g.Figure < g.Doubt.Low) / (double)some.Count,8:0%}{off.Average(),13:0.0}{Spread(off),8:0.0}");
+		}
+		Row("all", _ => true);
+		foreach (var (low, high) in new[] { (0, 1), (1, 3), (3, 6), (6, 12), (12, 99) })
+			Row($"{low} to {high - 1} starts", g => g.Starts >= low && g.Starts < high);
+		foreach (var (low, high) in new[] { (0.0, 60.0), (60, 72), (72, 84), (84, 101) })
+			Row($"freshness {low} to {high}", g => g.Freshness >= low && g.Freshness < high);
+		foreach (var (low, high) in new[] { (0.0, 60.0), (60, 75), (75, 88), (88, 101) })
+			Row($"fitness {low} to {high}", g => g.Fitness >= low && g.Fitness < high);
+		foreach (var (low, high) in new[] { (0.0, 30.0), (30, 45), (45, 60), (60, 101) })
+			Row($"edge {low} to {high}", g => g.Edge >= low && g.Edge < high);
+		foreach (var (low, high) in new[] { (1, 1), (2, 3), (4, 6), (7, 14) })
+			Row($"finished {low} to {high}", g => g.Place >= low && g.Place <= high);
+	}
+
+	// ---- Riders ----
+
+	/// <summary>Lengths a rider's skill and a rider's weight are worth to an ordinary horse among nine equals.</summary>
+	public static void Riders(Options options)
+	{
+		var races = options.Whole("races", 500);
+		(string Name, JockeySkill Skill, double Pounds)[] riders =
+		[
+			("ordinary, no allowance", new(0.65, 0.65, 0.65), 0), ("tactics two pips better", new(0.91, 0.65, 0.65), 0), ("hands two pips better", new(0.65, 0.91, 0.65), 0), ("drive two pips better", new(0.65, 0.65, 0.91), 0),
+			("all three two pips better", new(0.91, 0.91, 0.91), 0), ("all three two pips worse", new(0.39, 0.39, 0.39), 0), ("5 pounds off", new(0.65, 0.65, 0.65), 5), ("7 pounds off", new(0.65, 0.65, 0.65), 7),
+			.. SeasonLab.Content.Jockeys.Select(j => (j.Name, new JockeySkill(j.Tactics, j.Hands, j.Drive), (double)j.Allowance)),
+		];
+		Console.WriteLine($"Lengths gained on an ordinary rider, {races} races each at 6 and 8.5 furlongs, by how keen the horse is");
+		Console.WriteLine($"{"",-28}{"6f calm",10}{"6f keen",10}{"8.5f calm",11}{"8.5f keen",11}{"wins",8}");
+		var table = Lab.Many(riders.Length, n =>
+		{
+			var (_, skill, pounds) = riders[(int)n - 1];
+			var cells = new List<double>();
+			var won = 0;
+			foreach (var furlongs in new[] { 6, 8.5 })
+				foreach (var keen in new[] { 0.15, 0.7 })
+				{
+					double behind = 0;
+					for (var seed = 1; seed <= races; seed++)
+					{
+						var rng = Rng.Stream((ulong)seed, "riders");
+						var setup = new RaceSetup { Path = new RacePath(new Course { Surface = Surface.Dirt, Furlongs = 8, TurnRadius = 128, Stretch = 320 }, furlongs), Seed = (ulong)seed, RailDepth = RaceTuning.FairRail };
+						var post = rng.Int(0, 9);
+						for (var i = 0; i < 9; i++)
+						{
+							var profile = RunnerProfile.FromAttributes(60, rng.Normal(60, 6), 60, rng.Normal(60, 6), rng.Normal(60, 6), rng.Next());
+							profile.Cost = rng.Normal(1, 0.009, 0.975, 1.03) * (i == post ? 1 - 0.0007 * pounds : 1);
+							profile.Keen = i == post ? keen : rng.Range(0.1, 0.45);
+							setup.Entrants.Add(new Entrant { HorseId = i, Name = "", Profile = profile, Jockey = i == post ? skill : JockeySkill.Average });
+						}
+						var mine = RaceSim.Run(setup).Runners.First(r => r.Entrant.HorseId == post);
+						behind += mine.Behind;
+						won += mine.Position == 1 ? 1 : 0;
+					}
+					cells.Add(behind / races);
+				}
+			return (cells, won / (4.0 * races));
+		});
+		for (var i = 0; i < riders.Length; i++)
+			Console.WriteLine($"{riders[i].Name,-28}{table[0].cells[0] - table[i].cells[0],10:+0.00;-0.00}{table[0].cells[1] - table[i].cells[1],10:+0.00;-0.00}{table[0].cells[2] - table[i].cells[2],11:+0.00;-0.00}{table[0].cells[3] - table[i].cells[3],11:+0.00;-0.00}{table[i].Item2,8:0.0%}");
 	}
 
 	// ---- A full barn ----

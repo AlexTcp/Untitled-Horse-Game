@@ -77,26 +77,29 @@ public static class RiderSheet
 			var jockeys = Game.Content.Jockeys;
 			var now = race.Entries.Find(e => e.Horse == horse.Id)?.Jockey ?? -1;
 			var rows = Lay.Column(5);
-			foreach (var index in Enumerable.Range(0, jockeys.Count).OrderBy(i => engine.RiderSaysNo(i, horse, race) != null).ThenByDescending(i => SeasonEngine.RiderRating(jockeys[i])))
+			foreach (var index in Enumerable.Range(0, jockeys.Count).OrderBy(i => engine.RiderSaysNo(i, horse, race) != null).ThenByDescending(i => SeasonEngine.RiderWorth(jockeys[i], horse)))
 			{
 				var jockey = jockeys[index];
 				var no = engine.RiderSaysNo(index, horse, race);
 				var together = horse.Riders.GetValueOrDefault(index);
-				var about = Lay.Column(-3, Lay.Row(8, Say.Bold(Words.Rider(jockey), 19), Say.Data(together > 0 ? $"{Words.Count(together, "ride")} on {horse.Name}" : "", 15, Skin.GreenMid)), Say.Para(no == null ? jockey.About : no + ".", 15, no == null ? Skin.InkSoft : Skin.Burgundy)).Wide();
+				var about = Lay.Column(-3, Lay.Row(8, Say.Bold(Words.Rider(jockey), 19), Say.Data(together > 0 ? $"{Words.Count(together, "ride")} on {horse.Name}" : "", 15, Skin.GreenMid)), Say.Para(no == null ? jockey.Allowance > 0 ? $"{jockey.About} {Lighter(jockey.Allowance)}" : jockey.About : no + ".", 15, no == null ? Skin.InkSoft : Skin.Burgundy)).Wide();
 				var button = index == now ? (Control)Say.Bold("Riding", 17, Skin.Burgundy, HorizontalAlignment.Center).Sized(96) : Buttons.Make("Ask", () =>
 				{
 					if (frame.Do(engine.SetRider(horse.Id, index), "stamp"))
 						sheet.Close();
 				}, Theming.Dark).Unless(no).Sized(96);
-				var row = Lay.Row(14, about, Skill("Tactics", jockey.Tactics, "Judges pace and finds the right path."), Skill("Hands", jockey.Hands, "Settles a keen horse and gets the best from a nervous one."), Skill("Drive", jockey.Drive, "Finds more in the stretch."), button);
+				var row = Lay.Row(14, about, Skill("Tactics", jockey.Tactics, "Judges pace, sits still and finds the right path. Counts most, above all over a distance."), Skill("Hands", jockey.Hands, "Settles a horse that pulls or worries, and gets it to take the place you asked for."), Skill("Drive", jockey.Drive, "Finds more on the run for home."), button);
 				var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, no == null ? 0.45f : 0.2f), 4, new Color(Skin.PaperEdge, 0.6f), 1, 8), row);
 				rows.AddChild(panel);
 			}
 			return Sheet.Of(Lay.Column(10, Lay.Row(10, Say.Title($"A rider for {horse.Name}", 26), Lay.Push(), Buttons.Quiet("Close", () => sheet.Close(), "cross")),
-				Say.Para("Good riders go where the winners are. A name for winning, a live horse and rides together all help them say yes.", 16, Skin.InkSoft), Sheet.Rule(), Lay.Scroll(Lay.Pad(rows, 0, 0, 10, 0)).Tall()), 24);
+				Say.Para("Good riders go where the winners are. A name for winning, a live horse and rides together all help them say yes. Dot has them in the order she would ask.", 16, Skin.InkSoft), Sheet.Rule(), Lay.Scroll(Lay.Pad(rows, 0, 0, 10, 0)).Tall()), 24);
 		}, new Vector2(960, 720));
 		return sheet;
 	}
+
+	/// <summary>What an apprentice's allowance is worth: about a tenth of a length a pound over a mile, less in a sprint.</summary>
+	private static string Lighter(int pounds) => $"{pounds} pounds less to carry, worth {(pounds >= 7 ? "two thirds of a length" : "half a length")} over a mile.";
 
 	/// <summary>A skill as five pips.</summary>
 	private static Control Skill(string name, double value, string hint)

@@ -150,6 +150,9 @@ public sealed class TrackDef
 	public string Code { get; set; } = "";
 	public string About { get; set; } = "";
 
+	/// <summary>No meet of the season is held here. Horses are shipped in from there, with their past performances.</summary>
+	public bool Away { get; set; }
+
 	/// <summary>Chance each week that the weather turns.</summary>
 	public double Rain { get; set; } = 0.25;
 	public List<CourseDef> Courses { get; set; } = [];

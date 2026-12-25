@@ -39,6 +39,7 @@ public static class EventLetter
 			if (answered < 0)
 			{
 				column.AddChild(Lay.Push());
+				column.AddChild(Lay.Row(0, Buttons.Quiet("Look at the horses first", () => sheet.Close(), "eye", "The letter waits in the barn. Nothing else happens until it is answered.")));
 				for (var i = 0; i < def.Choices.Count; i++)
 				{
 					var choice = i;
@@ -50,6 +51,11 @@ public static class EventLetter
 						answered = choice;
 						if (!frame.Do(engine.Choose(choice), "page"))
 							answered = -1;
+						else if (def.Choices[choice].Effects.Count == 0)
+						{
+							sheet.Close();
+							frame.Tell(def.Choices[choice].Result);
+						}
 					}));
 				}
 			}

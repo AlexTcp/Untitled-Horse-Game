@@ -364,7 +364,7 @@ public partial class BarnPage : Page
 		if (S.EnteredIn(horse.Id) is { } race)
 		{
 			var entry = race.Entries.Find(e => e.Horse == horse.Id);
-			column.AddChild(Lay.Row(8, Say.Head("Entered"), Lay.Push(), Say.Bold(Advice.Word(Advice.FitFor(horse, race)), 16, Words.FitColor(Advice.FitFor(horse, race)))));
+			column.AddChild(Lay.Row(8, Say.Head("Entered"), Lay.Push(), Say.Bold(Advice.Word(Advice.FitFor(horse, race, E.Look(horse))), 16, Words.FitColor(Advice.FitFor(horse, race, E.Look(horse))))));
 			column.AddChild(Say.Bold($"Race {race.Number}: {Conditions.Title(race)}", 18));
 			column.AddChild(Say.Data($"{Words.Trip(race)}, {Words.Money(race.Purse)}. {Game.Content.Jockeys[entry.Jockey].Name} rides.", 16, Skin.InkSoft));
 			if (E.Look(horse).Freshness < Condition.FitToRun)
@@ -381,7 +381,7 @@ public partial class BarnPage : Page
 		var fits = S.ThisWeek.Where(r => E.WhyNotEnter(horse, r) == null).OrderByDescending(r => Advice.Margin(horse, r) - Unsuited(horse, r)).Take(3).ToList();
 		foreach (var spot in fits)
 		{
-			var fit = Advice.FitFor(horse, spot);
+			var fit = Advice.FitFor(horse, spot, E.Look(horse));
 			var button = Buttons.Quiet("", () => Frame.OpenRace(spot.Id, horse.Id), hint: "See it in the condition book");
 			var line = Lay.Row(6, Say.Bold($"R{spot.Number}", 16, Skin.Burgundy).Sized(26), Say.Data($"{Conditions.Short(spot)}, {Words.Trip(spot)}, {Words.Money(spot.Purse)}", 16).Wide(), Say.Bold(Advice.Word(fit), 16, Words.FitColor(fit)));
 			line.MouseFilter = MouseFilterEnum.Ignore;
@@ -393,7 +393,8 @@ public partial class BarnPage : Page
 			column.AddChild(button);
 		}
 		if (fits.Count == 0)
-			column.AddChild(Say.Para(S.ThisWeek.Any() ? $"Nothing in this week's book for {horse.Him}." : "No racing this week.", 16, Skin.InkSoft));
+			column.AddChild(Say.Para(horse.Age <= 2 && S.Week < BookWriter.BabyRaces ? $"Two-year-olds start racing in week {BookWriter.BabyRaces}. Until then {horse.He} can learn the trade in the mornings."
+				: S.ThisWeek.Any() ? $"Nothing in this week's book for {horse.Him}." : "No racing this week.", 16, Skin.InkSoft));
 		return column;
 	}
 
@@ -428,19 +429,23 @@ public partial class BarnPage : Page
 
 	private Control GoButton()
 	{
+		if (S.Event is { Choice: < 0 })
+		{
+			var letter = Buttons.Primary($"Answer: {E.EventNow.Title}", () => Frame.Put(EventLetter.Open(Frame)), "letter", "Something needs your attention first.");
+			letter.AddThemeFontSizeOverride("font_size", 22);
+			return letter.Place(0, 1, 1, 1, 0, -64, 0, 0);
+		}
 		var mine = S.MyHorses.Count(h => S.EnteredIn(h.Id) != null);
 		var text = mine == 0 ? "End the week" : $"Go racing with {Words.Count(mine, "runner")}";
 		var button = Buttons.Primary(text, GoRacing, "flag", "Entries close, the week's routines are done, and Saturday comes.", "call_to_post");
 		button.AddThemeFontSizeOverride("font_size", 26);
-		if (S.Event is { Choice: < 0 })
-			button.Unless("Something needs your attention first");
 		return button.Place(0, 1, 1, 1, 0, -64, 0, 0);
 	}
 
 	private void GoRacing()
 	{
 		var left = S.Hand.Count(c => E.WhyNot(c) == null);
-		var idle = S.MyHorses.Count(h => S.EnteredIn(h.Id) == null && !h.Off && S.ThisWeek.Any(r => E.WhyNotEnter(h, r) == null && Advice.FitFor(h, r) >= Fit.FitsWell));
+		var idle = S.MyHorses.Count(h => S.EnteredIn(h.Id) == null && !h.Off && S.ThisWeek.Any(r => E.WhyNotEnter(h, r) == null && Advice.FitFor(h, r, E.Look(h)) >= Fit.FitsWell));
 		var mine = S.MyHorses.Any(h => S.EnteredIn(h.Id) != null);
 		if (left == 0 && (mine || idle == 0))
 		{

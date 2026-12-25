@@ -94,7 +94,7 @@ public sealed partial class RaceSim
 		public RunnerFlags Flags;
 
 		// For the chart.
-		public double Extra, Held, Fought, PeakSpeed, GateLoss, Bogged, Sprayed, Crowded;
+		public double Extra, Held, Fought, PeakSpeed, GateLoss, Bogged, Sprayed, Crowded, Seat;
 		public double ReserveAtHalf = 1, ReserveAtTurn = 1;
 		public bool SaidBlocked, SaidTiring, SaidAsked, SaidPulling, SlowAway;
 		public double WideTurnMetres, TurnMetres;
@@ -344,6 +344,9 @@ public sealed partial class RaceSim
 			cost *= 1 + fear;
 			r.Crowded += fear / 3 * r.V * Step;
 		}
+		var seat = r.SaidAsked ? _tuning.SeatDrive * (JockeySkill.Usual - r.Rider.Drive) : _tuning.SeatTactics * (JockeySkill.Usual - r.Rider.Tactics);
+		cost *= 1 + seat;
+		r.Seat += seat / 3 * r.V * Step;
 		if (r.SaidAsked)
 		{
 			cost *= Running(r, 1);
@@ -557,7 +560,7 @@ public sealed partial class RaceSim
 				Crowded = r.Crowded,
 				HeldUp = r.Held,
 				GateLoss = r.GateLoss,
-				Fought = r.Fought,
+				Fought = r.Fought, Riding = -r.Seat,
 				PeakSpeed = r.PeakSpeed,
 				ReserveAtHalf = r.ReserveAtHalf,
 				ReserveAtStretch = r.ReserveAtTurn,
@@ -608,6 +611,9 @@ public sealed class RunnerResult
 
 	/// <summary>Energy wasted fighting the rider.</summary>
 	public double Fought;
+
+	/// <summary>Metres the rider's skill saved the horse against an ordinary professional, or cost it.</summary>
+	public double Riding;
 	public double PeakSpeed;
 	public double ReserveAtHalf, ReserveAtStretch, ReserveLeft;
 

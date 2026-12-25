@@ -131,6 +131,7 @@ public sealed partial class SeasonEngine
 			horse.Edge = 56;
 			horse.Seen.Add(race.Track);
 			horse.Seen.Add(race.Surface.ToString());
+			RunElsewhere(horse);
 			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race) });
 		}
 	}
@@ -195,8 +196,6 @@ public sealed partial class SeasonEngine
 			outcome.Result = RaceSim.Run(setup);
 		race.Run = true;
 		var result = outcome.Result;
-		var winner = result.Runners[0].Entrant.Name;
-		var second = result.Runners.Count > 1 ? result.Runners[1].Entrant.Name : "";
 		var field = race.Entries.Select(e => S.Horse(e.Horse)).ToList();
 		foreach (var runner in result.Runners)
 		{
@@ -204,16 +203,11 @@ public sealed partial class SeasonEngine
 			var entry = race.Entries.Find(e => e.Horse == horse.Id);
 			if (horse.Stable == SeasonState.Mine && race.Week >= 1)
 				outcome.Reviews.Add(Reviews.Of(Content, horse, race, going, setup.RailDepth, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, days[entry.Post - 1], Occasion(race), result, runner));
-			var line = new RaceLine
-			{
-				Week = race.Week, Track = Content.Track(race.Track).Code, Race = race.Number, Class = Conditions.Short(race), RaceName = race.Name, Stakes = race.Type == RaceType.Stakes,
-				CountsOpen = race.Type is RaceType.Allowance1 or RaceType.Allowance2 or RaceType.Stakes || race.Type == RaceType.OptionalClaiming && !entry.ForTag,
-				Surface = race.Surface, Going = going, Furlongs = race.Furlongs, Field = result.Runners.Count, Post = entry.Post, Finish = runner.Position, Behind = Math.Round(runner.Behind, 2),
-				Places = [.. runner.Calls.Select(c => c.Position)], Margins = [.. runner.Calls.Select(c => Math.Round(c.Behind, 1))], Time = Math.Round(runner.Time, 2), WinningTime = Math.Round(result.FinalTime, 2),
-				Figure = (int)Math.Clamp(Math.Round(Figures.Of(runner.Time, result.Path, going)), 1, 120), Jockey = Content.Jockeys[entry.Jockey].Name, Weight = entry.Weight - Content.Jockeys[entry.Jockey].Allowance,
-				Tag = race.ForSale || entry.ForTag ? race.Tag : 0, Blinkers = horse.Blinkers, Winner = winner, Second = second, StableWas = horse.Stable,
-				Note = Reviews.Note(runner, result),
-			};
+			var line = LineOf(race, going, result, runner, entry.Post, entry.Weight - Content.Jockeys[entry.Jockey].Allowance, Content.Jockeys[entry.Jockey].Name);
+			line.CountsOpen = race.Type is RaceType.Allowance1 or RaceType.Allowance2 or RaceType.Stakes || race.Type == RaceType.OptionalClaiming && !entry.ForTag;
+			line.Tag = race.ForSale || entry.ForTag ? race.Tag : 0;
+			line.Blinkers = horse.Blinkers;
+			line.StableWas = horse.Stable;
 			line.Earned = Reward(race, horse, runner.Position, result.Runners.Count);
 			outcome.Earned[horse.Id] = line.Earned;
 			AfterRace(race, horse, entry, runner, line, outcome);
@@ -375,7 +369,7 @@ public sealed partial class SeasonEngine
 			S.Pictures.Add(new WinPicture
 			{
 				Week = race.Week, Horse = winner.Id, Name = winner.Name, Race = Conditions.Title(race), Jockey = jockey, Margin = margin, Earned = outcome.Earned[winner.Id],
-				Track = Content.Track(race.Track).Name, Big = race.Type == RaceType.Stakes,
+				Track = Content.Track(race.Track).Name, Big = race.Type == RaceType.Stakes, Cup = race.Cup,
 			});
 			Say("win", $"{winner.Name} wins {(race.Type == RaceType.Stakes ? $"the {race.Name}" : $"race {race.Number}")} by {Units.Margin(margin)}!", winner.Id);
 		}

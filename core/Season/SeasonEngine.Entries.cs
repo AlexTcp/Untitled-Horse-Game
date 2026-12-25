@@ -99,6 +99,17 @@ public sealed partial class SeasonEngine
 
 	public static double RiderRating(JockeyDef jockey) => (jockey.Tactics + jockey.Hands + jockey.Drive) / 3 * 100;
 
+	/// <summary>
+	/// Lengths a rider is worth to a horse over a mile, against an ordinary professional and with the weight allowance
+	/// counted. Hands matter to a horse that pulls or worries. Measured with `lab riders`.
+	/// </summary>
+	public static double RiderWorth(JockeyDef jockey, Horse horse)
+	{
+		var hot = horse.Known.KnowsTemper && horse.Temperament is (Temperament.Keen or Temperament.Nervous);
+		return 1.75 * (jockey.Tactics - JockeySkill.Usual) + (hot ? 1.1 : 0.4) * (jockey.Hands - JockeySkill.Usual) + 0.9 * (jockey.Drive - JockeySkill.Usual)
+			+ 0.09 * jockey.Allowance;
+	}
+
 	/// <summary>Why a jockey turns the ride down, or null for yes. Good riders want live horses and barns they know.</summary>
 	public string RiderSaysNo(int index, Horse horse, RaceCard race)
 	{
@@ -121,7 +132,7 @@ public sealed partial class SeasonEngine
 	/// <summary>The best jockey who will say yes. If nobody does, the least of those without a ride is glad of it.</summary>
 	public int BestRider(Horse horse, RaceCard race)
 	{
-		double Worth(int i) => RiderRating(Content.Jockeys[i]) + Content.Jockeys[i].Allowance * 1.2 + 5 * Math.Min(3, horse.Riders.GetValueOrDefault(i));
+		double Worth(int i) => RiderWorth(Content.Jockeys[i], horse) + 0.03 * Math.Min(3, horse.Riders.GetValueOrDefault(i));
 		var free = Enumerable.Range(0, Content.Jockeys.Count).Where(i => !race.Entries.Exists(e => e.Jockey == i && e.Horse != horse.Id)).ToList();
 		var willing = free.Where(i => RiderSaysNo(i, horse, race) == null).ToList();
 		return willing.Count > 0 ? willing.MaxBy(Worth) : free.MinBy(i => RiderRating(Content.Jockeys[i]));

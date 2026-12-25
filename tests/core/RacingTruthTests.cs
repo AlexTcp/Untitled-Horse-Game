@@ -117,9 +117,12 @@ public static class RacingTruthTests
 	{
 		static void Sharp(RunnerProfile p) => (p.RunLength, p.RunWorth) = (Physiology.RunLength(20), Physiology.RunWorth(20));
 		static void Grinder(RunnerProfile p) => (p.RunLength, p.RunWorth) = (Physiology.RunLength(-22), Physiology.RunWorth(-22));
+		static void Stops(RunnerProfile p) => (p.Hangs, p.RunLength) = (0.9, p.RunLength * Preparation.StopsEarly);
 		var (early, wait) = (new Tactics { Move = MoveCall.Early }, new Tactics { Move = MoveCall.Wait });
 		var sharp = Gained(Sharp, RaceTuning.FairRail, wait, early);
 		Check.That(sharp[0] > 0.08 && sharp[1] < -0.4, $"a horse with a short, sharp run gains {sharp[0]:+0.00;-0.00} lengths by waiting and {sharp[1]:+0.00;-0.00} by moving early");
+		var stops = Gained(Stops, RaceTuning.FairRail, wait, early);
+		Check.That(stops[0] > 0.05 && stops[1] < -0.4, $"one that stops in front gains {stops[0]:+0.00;-0.00} by waiting and {stops[1]:+0.00;-0.00} by moving early");
 		var grinder = Gained(Grinder, RaceTuning.FairRail, early, wait);
 		Check.That(grinder[0] > 0.08 && grinder[1] < -0.1, $"one that takes an age to get going gains {grinder[0]:+0.00;-0.00} by moving early and {grinder[1]:+0.00;-0.00} by waiting");
 	}
@@ -132,6 +135,21 @@ public static class RacingTruthTests
 		Check.That(hates > 0.5 && minds[0] < 0.15, $"staying clear gains a horse that hates dirt in its face {hates:+0.00;-0.00} lengths, and an ordinary one {minds[0]:+0.00;-0.00}");
 		var (deep, quick) = (Gained(p => { }, RaceTuning.DeepRail, save)[0], minds[1]);
 		Check.That(deep < -0.1 && quick > deep + 0.2, $"saving ground gains {deep:+0.00;-0.00} when the rail is deep and {quick:+0.00;-0.00} when it is quick");
+	}
+
+	[Test]
+	public static void AGoodRiderIsWorthTheWeight()
+	{
+		double Behind(JockeySkill skill, double pounds) => Enumerable.Range(1, 200).Average(seed => RaceSim.Run(Shared.Drawn(8, (ulong)seed, rng => Enumerable.Range(0, 9).Select(i =>
+		{
+			var horse = Shared.OnTheDay(rng, 60, 60, rng.Next(), i);
+			horse.Jockey = i == 0 ? skill : JockeySkill.Average;
+			horse.Profile.Cost *= i == 0 ? 1 - 0.0007 * pounds : 1;
+			return horse;
+		}))).Runners.First(r => r.Entrant.HorseId == 0).Behind);
+		var usual = Behind(JockeySkill.Average, 0);
+		var (best, light, poor) = (usual - Behind(new JockeySkill(0.92, 0.85, 0.85), 0), usual - Behind(new JockeySkill(0.4, 0.55, 0.55), 7), usual - Behind(new JockeySkill(0.4, 0.45, 0.45), 0));
+		Check.That(best > light + 0.25 && light > poor + 0.25, $"against an ordinary rider the best one gains {best:+0.00;-0.00} lengths, an apprentice with seven pounds off {light:+0.00;-0.00}, a poor one {poor:+0.00;-0.00}");
 	}
 
 	[Test]
@@ -171,7 +189,7 @@ public static class RacingTruthTests
 	{
 		double Early(PositionCall call) => Enumerable.Range(1, 60).Average(seed =>
 		{
-			var setup = Shared.Race(8.5, (ulong)seed, [Shared.Horse(60, 60, 0.45, 0, new Tactics { Position = call }), .. Enumerable.Range(1, 7).Select(i => Shared.Horse(60, 60, 0.3 + 0.08 * i, i))]);
+			var setup = Shared.Race(8.5, (ulong)seed, [Shared.Horse(60, 60, 0.52, 0, new Tactics { Position = call }), .. Enumerable.Range(1, 7).Select(i => Shared.Horse(60, 60, 0.3 + 0.08 * i, i))]);
 			return RaceSim.Run(setup).Runners.First(r => r.Entrant.HorseId == 0).Calls[0].Position;
 		});
 		var (lead, asked, back) = (Early(PositionCall.Lead), Early(PositionCall.JockeysCall), Early(PositionCall.DropIn));

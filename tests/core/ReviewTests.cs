@@ -317,6 +317,33 @@ public static class ReviewTests
 
 	/// <summary>"The number is where Saturday finds it", says the stall card.</summary>
 	[Test]
+	public static void EveryCareerCanBeRead()
+	{
+		int blank = 0, seen = 0, away = 0, won = 0;
+		for (ulong seed = 1; seed <= 4; seed++)
+		{
+			var plan = BotPlan.All[(int)seed % BotPlan.All.Length];
+			var engine = SeasonEngine.Start(Shared.Content, new SeasonOptions { Seed = seed, Barn = plan.Barn });
+			var bot = new SeasonBot(engine, plan, seed);
+			while (engine.S.Phase != Phase.Over && engine.S.Week <= 9)
+			{
+				if (engine.S.Phase == Phase.Planning)
+					foreach (var horse in engine.S.ThisWeek.SelectMany(r => r.Entries).Select(e => e.Horse).Concat(engine.S.Market.Select(m => m.Horse)).Distinct().Select(engine.S.Horse))
+					{
+						var elsewhere = horse.Lines.Where(l => l.Track == "LRK").ToList();
+						seen++;
+						blank += horse.Career().Starts > 0 && horse.Lines.Count == 0 ? 1 : 0;
+						away += elsewhere.Count > 0 ? 1 : 0;
+						won += elsewhere.Count(l => l.Finish == 1);
+					}
+				bot.Step();
+			}
+		}
+		Check.That(blank == 0, $"{blank} of {seen} horses in the program and at the sales have a career nobody can read");
+		Check.That(away > 0 && won == 0, $"{away} of them have run elsewhere, and none of those races was a win: {won}");
+	}
+
+	[Test]
 	public static void SaturdayFindsTheHorseWhereTheBarnSays()
 	{
 		var apart = new List<string>();

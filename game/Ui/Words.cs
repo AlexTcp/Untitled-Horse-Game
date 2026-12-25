@@ -13,6 +13,13 @@ public static class Words
 {
 	public static string Money(int amount) => amount < 0 ? $"−${-amount:N0}" : $"${amount:N0}";
 
+	/// <summary>The figures a horse is likely to run in a race, by what the barn knows of it.</summary>
+	public static string Likely(Horse horse, RaceCard race)
+	{
+		var (low, high) = Advice.Likely(horse, race.Furlongs, race.Surface);
+		return $"most likely runs {low:0} to {high:0}";
+	}
+
 	/// <summary>"4yo bay filly".</summary>
 	public static string Kind(Horse horse) => $"{horse.Age}yo {horse.CoatName} {horse.SexName}";
 

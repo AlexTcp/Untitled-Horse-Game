@@ -282,5 +282,8 @@ public sealed class WinPicture
 	public double Margin { get; set; }
 	public int Earned { get; set; }
 	public string Track { get; set; } = "";
+
+	/// <summary>A stakes race.</summary>
 	public bool Big { get; set; }
+	public bool Cup { get; set; }
 }

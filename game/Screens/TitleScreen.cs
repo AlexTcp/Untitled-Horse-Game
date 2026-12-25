@@ -84,6 +84,7 @@ public partial class TitleScreen : Control
 
 	private static void Load(int slot)
 	{
+		BookPage.Forget();
 		if (Game.Load(slot))
 			Main.Go(Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame());
 	}

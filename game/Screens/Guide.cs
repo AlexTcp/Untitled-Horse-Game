@@ -44,7 +44,7 @@ public static class Guide
 		new("chart", "Race Day", new Rect2(0, 1, 30, -300), "The chart. Green is what the race gave our horse, red is what it took. When a horse is beaten there is mostly a reason, and mostly it can be mended.", When: () => Game.Engine.Outcomes.Values.Any(o => o.Reviews.Count > 0)),
 		new("take", "Evening", new Rect2(0, 1, 40, -210), "You may take one new idea home each week we have had a runner. Take what suits the barn. A small deck comes round quicker, so nothing is also an answer.", When: () => S.Offer.Count > 0),
 		new("tired", "Barn", ByStall, "Racing takes it out of a horse. Give the runners an easy week or a Care card before you ask again. When you see freshness under the mark, that is when things go wrong.", When: () => S.Week >= 2 && S.MyHorses.Any(h => h.Freshness < 62)),
-		new("goal", "Barn", TopRight, "One more thing. The Standings page tells you what we are playing for. After week eight we move to the next track, and they give stalls to barns that win. So let us win something.", When: () => S.Week >= 2),
+		new("goal", "Barn", TopRight, "One more thing. The Standings page tells you what we are playing for. After week eight we move to the next track, and they give out stalls by standing. Below {least} points there are none for us, and that would be the end of it. One win is enough. So let us win something.", When: () => S.Week >= 2),
 		new("away", "Between Meets", new Rect2(0, 1, 52, -270), "No racing for a few days. Sort out the deck, see who is looking for work, and mind the number of stalls over there.", When: () => S.Phase == Phase.Break),
 	];
 
@@ -72,7 +72,7 @@ public static class Guide
 			Settings.Save();
 			Show(layer, page);
 		}, hint: "No more advice. It can be turned on again under Options.");
-		var text = Lay.Column(8, Lay.Row(8, Icons.Icon("cap", 22, Skin.Burgundy), Say.Head("Dot, your foreman")), Say.Para(note.Text, 17), Lay.Row(8, enough, Lay.Push(), read));
+		var text = Lay.Column(8, Lay.Row(8, Icons.Icon("cap", 22, Skin.Burgundy), Say.Head("Dot, your foreman")), Say.Para(note.Text.Replace("{least}", Game.Engine.StallSteps(SeasonEngine.Breaks[0])[0].Points.ToString()), 17), Lay.Row(8, enough, Lay.Push(), read));
 		var sheet = Lay.Panel(Skin.Box(Skin.Paper.Lightened(0.35f), 6, Skin.Brass, 2, 14, 20), text);
 		var (x, y) = (note.At.Position.X, note.At.Position.Y);
 		var width = page == "Race Day" ? 378 : 430;

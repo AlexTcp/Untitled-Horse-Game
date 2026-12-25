@@ -96,6 +96,6 @@ public static class Condition
 			return "Short of work";
 		if (horse.Edge >= 60 && horse.Freshness >= 70 && horse.Fitness >= 70)
 			return "Spot on";
-		return horse.Edge >= 45 ? "Sharp" : horse.Freshness >= 80 ? "Fresh" : "Well";
+		return horse.Edge >= 58 ? "Sharp" : horse.Freshness >= 80 ? "Fresh" : "Well";
 	}
 }

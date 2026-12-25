@@ -97,6 +97,13 @@ public partial class SmokeTest : Node
 
 	private static IEnumerable<Button> ButtonsOf(Node node) => node.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => !b.IsQueuedForDeletion() && b.IsVisibleInTree());
 
+	private async Task Escape()
+	{
+		foreach (var down in new[] { true, false })
+			GetTree().Root.PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down });
+		await Frames();
+	}
+
 	/// <summary>Presses the button with this text, as a click would.</summary>
 	private async Task Press(Node inside, string text)
 	{
@@ -119,6 +126,11 @@ public partial class SmokeTest : Node
 		}
 		await Press(title, "New season");
 		var setup = await Screen<NewSeasonScreen>();
+		await Escape();
+		await Until(() => IsInstanceValid(setup) ? null : _main, "Leaving the choice of a barn with Escape");
+		title = await Screen<TitleScreen>();
+		await Press(title, "New season");
+		setup = await Screen<NewSeasonScreen>();
 		foreach (var pattern in ButtonsOf(setup).Where(b => b.Text == "" && b.Icon != null).ToList())
 			pattern.EmitSignal(BaseButton.SignalName.Pressed);
 		// Always the same season, so that a failure can be looked at again.
@@ -179,6 +191,8 @@ public partial class SmokeTest : Node
 		// Every horse that may run has a button. This runner's is on the panel with its name.
 		var panel = frame.FindChildren("*", "PanelContainer", true, false).Where(p => p.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == runner.Name) && ButtonsOf(p).Any(b => b.Text.StartsWith("Enter"))).MinBy(p => ButtonsOf(p).Count());
 		await Press(panel ?? frame, "Enter");
+		if (s.EnteredIn(runner.Id) == null)
+			await Press(frame, "Enter anyway"); // a tag well below what the horse is worth is asked about first
 		Check(s.EnteredIn(runner.Id) == race, "The entry was not taken");
 		frame.OpenHorse(runner.Id);
 		await Frames();
@@ -237,16 +251,34 @@ public partial class SmokeTest : Node
 		Check(Saves.Write(Game.S) == before, "The season that was loaded is not the one that was saved");
 	}
 
+	/// <summary>Lays a letter aside, takes it up again from the barn and answers it.</summary>
+	private async Task Letter(SeasonFrame frame)
+	{
+		var (engine, def) = (Game.Engine, Game.Engine.EventNow);
+		await Press(frame, "Look at the horses first");
+		Check(ButtonsOf(frame).All(b => !b.Text.StartsWith("Go racing") && !b.Text.StartsWith("End the week")), "The week can be ended with a letter unanswered");
+		await Press(frame, $"Answer: {def.Title}");
+		var choice = Enumerable.Range(0, def.Choices.Count).Last(i => engine.WhyNotChoose(i) == null);
+		var row = frame.FindChildren("*", "PanelContainer", true, false).OfType<PanelContainer>().Last(p => p.MouseDefaultCursorShape == Control.CursorShape.PointingHand && p.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == def.Choices[choice].Text));
+		row.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left });
+		await Frames();
+		Check(Game.S.Event.Choice == choice, $"\"{def.Choices[choice].Text}\" was clicked and not chosen");
+		if (Game.S.Offer.Count > 0)
+			engine.SkipCard();
+	}
+
 	/// <summary>A bot plays on while every page of every phase is drawn, from the first morning to the yearbook.</summary>
 	private async Task WholeSeason()
 	{
 		var bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == "careful"), 11);
-		var steps = 0;
+		int steps = 0, letters = 0;
 		while (Game.S.Phase != Phase.Over && steps++ < 400)
 		{
 			var frame = new SeasonFrame();
 			AddChild(frame);
 			await Frames(1);
+			if (Game.S.Event is { Choice: < 0 } && letters++ < 3)
+				await Letter(frame);
 			foreach (var tab in frame.TabNames.ToList())
 			{
 				frame.Open(tab);
@@ -260,6 +292,7 @@ public partial class SmokeTest : Node
 			bot.Step();
 		}
 		Check(Game.S.Phase == Phase.Over, "The season never ended");
+		Check(letters > 0, "Not one letter came in a whole season");
 		GD.Print($"  season: {Game.S.Ending} in week {Game.S.Week}, {Game.S.Me.Wins} wins, {steps} steps");
 		var end = new EndScreen();
 		AddChild(end);

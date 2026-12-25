@@ -106,8 +106,10 @@ faster one, and running a tired horse is a bad bet as well as poor horsemanship.
 
 ### What you know
 For every hidden number the game keeps your estimate and how sure you are. Works, races, schooling and observation each
-give a noisy reading of particular attributes and tighten the range. The screen shows bands, never false precision. The
-groom puts the same information into words, and riders report after races ("he never handled the kickback").
+give a noisy reading of particular attributes and tighten the range. The screen shows bands, never false precision: the
+condition book says "most likely runs a figure of 49 to 60", and horses do so in two races of three. After the race the
+chart sets what was run against what was thought. The groom puts the same information into words, and riders report
+after races ("he never handled the kickback").
 
 ## 5. Training and the deck
 
@@ -189,9 +191,14 @@ Each order is right for some horses and wrong for others, which `lab orderscan` 
 an ordinary horse an ordinary trip and hardly thinks of its habits: it is the trainer who knows the horse. The page where
 orders are given repeats what the barn has found out so far, and which order follows from it.
 
-How well they are carried out depends on the rider's skill, how well the rider knows the horse, the horse's Racing Sense
-and temperament, and what the race allows. A keen horse told to drop in will fight and waste energy. The program page
-shows the likely pace from what is known of the field, so instructions are an answer to something.
+**Riders** have three skills. *Tactics* is the seat and the clock in the head: it saves energy until the horse is asked.
+*Drive* saves it on the run for home. *Hands* settle a horse that pulls or worries. The best rider is worth most of a length
+over a mile, but goes where the winners are. Two apprentices carry five and seven pounds less, which makes up for what they
+have not learned yet.
+
+How well instructions are carried out depends on the rider's skill, how well the rider knows the horse, the horse's
+Racing Sense and temperament, and what the race allows. A keen horse told to drop in will fight and waste energy. The
+program page shows the likely pace from what is known of the field, so instructions are an answer to something.
 
 ### The simulation
 Fixed step, seeded, independent of the screen. Each horse has a position along the track, a distance from the rail, a
@@ -227,11 +234,18 @@ are in them. Each rival trainer has a recognisable way of working: one lives in 
 stakes, one sends everything to the front. You can read any rival's record, and after a few weeks you will know which grey
 closer you do not want to see in a long race.
 
+Every horse with a career has past performances you can read. When a race does not fill, horses are shipped in from
+Larkmoor, across the state line. Their last races are run in the same simulator, against company of their class, before
+they arrive.
+
 ## 8. Money
 
 Money comes from purses (60/20/10/6/4 to the first five), selling horses and having them claimed. It goes on upkeep per
 horse, wages, jockeys (10% of a win, 5% of second or third, otherwise a flat fee), stakes fees, and buying or claiming
-horses. Three horses are for sale each week, six in the first week of a meet, and a vet will look one over for a fee. A barn of average horses run sensibly should roughly break even; judgement is the profit. There is no betting.
+horses. Buyers go by a horse's last three figures and its age, not by what your barn knows, and the horse's page shows
+both numbers. Before a horse runs for a tag well below what it would bring, the game asks. Three horses are for sale
+each week, six in the first week of a meet, and a vet will look one over for a fee. A barn of average horses run
+sensibly should roughly break even; judgement is the profit. There is no betting.
 
 ## 9. Starting barns
 

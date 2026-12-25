@@ -102,11 +102,13 @@ public static class Figures
 
 	public static readonly double[] Trips = [5, 5.5, 6, 6.5, 7, 8, 8.5, 9, 10, 12];
 
+	/// <summary>What the market would give for a horse.</summary>
+	public static int Value(Horse horse) => RoundPrice(PriceOf(InTheMarket(horse)));
+
 	/// <summary>
-	/// What the market would give for a horse: recent figures as anyone can read them, age, and the promise of the
-	/// young.
+	/// The figure buyers take a horse for: recent figures as anyone can read them, age, and the promise of the young.
 	/// </summary>
-	public static int Value(Horse horse)
+	public static double InTheMarket(Horse horse)
 	{
 		double figure;
 		if (horse.Lines.Count > 0)
@@ -133,7 +135,7 @@ public static class Figures
 			figure -= 2;
 		if (horse.Off)
 			figure -= 1 + horse.Setback.Weeks * 0.6;
-		return RoundPrice(PriceOf(figure));
+		return figure;
 	}
 
 	/// <summary>Prices people actually say.</summary>

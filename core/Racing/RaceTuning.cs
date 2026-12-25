@@ -78,6 +78,20 @@ public sealed class RaceTuning
 	/// <summary>Energy wasted by a horse that must lead and does not.</summary>
 	public double Sulk { get; set; } = 0.014;
 
+	/// <summary>
+	/// Energy a rider of full skill saves a horse against one of none: by Tactics until it is asked, sitting still and never
+	/// having to correct, and by Drive on the run for home. How much of a keen horse's pulling is left to a rider without
+	/// Hands, and how much of it good hands take away.
+	/// </summary>
+	public double SeatTactics { get; set; } = 0.012;
+	public double SeatDrive { get; set; } = 0.035;
+	public double Pull { get; set; } = 1.80;
+	public double PullHands { get; set; } = 1.45;
+
+	/// <summary>How many metres a rider without skill misses the moment to ask by, and how much of that skill takes away.</summary>
+	public double MissTheMove { get; set; } = 84;
+	public double MissSkill { get; set; } = 70;
+
 	/// <summary>How far above an even effort the run for home goes.</summary>
 	public double MoveOver { get; set; } = 0.012;
 

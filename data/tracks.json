@@ -20,5 +20,11 @@
     "courses": [
       { "surface": "Dirt", "furlongs": 9, "turnRadius": 142, "stretch": 385, "width": 27, "distances": [6, 6.5, 7, 8, 8.5, 9, 10] },
       { "surface": "Turf", "furlongs": 8, "turnRadius": 125, "stretch": 360, "width": 26, "distances": [6, 8, 8.5, 9, 10, 12] },
-      { "surface": "Synthetic", "furlongs": 7, "turnRadius": 108, "stretch": 300, "width": 20, "distances": [6, 7, 8, 8.5] } ] }
+      { "surface": "Synthetic", "furlongs": 7, "turnRadius": 108, "stretch": 300, "width": 20, "distances": [6, 7, 8, 8.5] } ] },
+  { "id": "larkmoor", "name": "Larkmoor", "code": "LRK", "rain": 0.25, "away": true,
+    "about": "Across the state line. Horses are shipped in from there, and nobody is ever shipped back.",
+    "courses": [
+      { "surface": "Dirt", "furlongs": 8, "turnRadius": 126, "stretch": 310, "width": 22, "distances": [5, 5.5, 6, 6.5, 7, 8, 8.5, 9] },
+      { "surface": "Turf", "furlongs": 7, "turnRadius": 110, "stretch": 290, "width": 22, "distances": [5, 5.5, 8, 8.5, 9, 10] },
+      { "surface": "Synthetic", "furlongs": 7, "turnRadius": 108, "stretch": 290, "width": 20, "distances": [6, 7, 8, 8.5] } ] }
 ]

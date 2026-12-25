@@ -36,7 +36,10 @@ public sealed class Tactics
 /// <summary>A rider's skill, each 0 to 1.</summary>
 public readonly record struct JockeySkill(double Tactics, double Hands, double Drive)
 {
-	public static readonly JockeySkill Average = new(0.5, 0.5, 0.5);
+	/// <summary>An ordinary professional. Better riders save a horse energy, poorer ones cost it some.</summary>
+	public const double Usual = 0.65;
+
+	public static readonly JockeySkill Average = new(Usual, Usual, Usual);
 }
 
 /// <summary>

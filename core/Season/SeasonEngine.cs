@@ -266,6 +266,9 @@ public sealed partial class SeasonEngine
 			horse.Routine = Routine.Gallops;
 			horse.JailTag = horse.JailUntil = 0;
 		}
+		S.Week = 1;
+		foreach (var horse in S.Horses)
+			RunElsewhere(horse);
 		S.Results.Clear();
 		S.News.Clear();
 		foreach (var id in Barn.Deck)

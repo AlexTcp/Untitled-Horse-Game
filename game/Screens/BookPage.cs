@@ -27,6 +27,9 @@ public partial class BookPage : Page
 	private static SeasonEngine E => Game.Engine;
 	private static SeasonState S => Game.S;
 
+	/// <summary>A new season, a new book.</summary>
+	public static void Forget() => (_race, _horse, _list, _field) = (0, 0, 0, false);
+
 	/// <summary>Opens the book at this race the next time it is shown.</summary>
 	public static void Remember(int race, int horse)
 	{
@@ -144,7 +147,7 @@ public partial class BookPage : Page
 		if (S.Horse(_horse) is { } horse)
 		{
 			var bar = Conditions.Bar(horse, race, Conditions.NeedsTag(horse, race));
-			var fit = Advice.FitFor(horse, race);
+			var fit = Advice.FitFor(horse, race, race.Week == S.Week ? E.Look(horse) : null);
 			marks.AddChild(Mark(bar == null ? Advice.Word(fit) : "Not eligible", bar == null ? Words.FitColor(fit) : new Color(Skin.InkSoft, 0.7f)));
 		}
 		else if (entered.Count == 0)
@@ -169,7 +172,16 @@ public partial class BookPage : Page
 		var grade = Say.Bold(def.Cup ? "CUP" : def.Grade > 0 ? $"G{def.Grade}" : "Stk", 17, def.Cup || def.Grade == 1 ? Skin.Burgundy : def.Grade > 0 ? Skin.Brass.Darkened(0.15f) : Skin.InkSoft, HorizontalAlignment.Center).Sized(36);
 		var surface = new RaceCard { Ages = def.Ages, Fillies = def.Fillies, Surface = def.Surface, Furlongs = def.Furlongs };
 		var text = Lay.Column(-3, Say.Bold(def.Name, 18), Say.Data($"{Words.Trip(surface)}  ·  {Words.Who(surface)}  ·  {Words.Money(def.Purse)}{(def.Berth != "" ? $"  ·  earns a place in the {def.Berth}" : "")}", 16, Skin.InkSoft)).Wide();
-		var week = Say.Bold(def.Week == S.Week ? "This week" : $"Week {def.Week}", 16, Skin.InkSoft, HorizontalAlignment.Right);
+		var week = Lay.Column(-3, Say.Bold(def.Week == S.Week ? "This week" : $"Week {def.Week}", 16, Skin.InkSoft, HorizontalAlignment.Right));
+		week.Alignment = BoxContainer.AlignmentMode.Center;
+		if (S.Horse(_horse) is { } horse)
+		{
+			// How it would suit the horse, as far as anyone can say so long before.
+			var card = new RaceCard { Week = def.Week, Type = RaceType.Stakes, Grade = def.Grade, Cup = def.Cup, Ages = def.Ages, Fillies = def.Fillies, Surface = def.Surface, Furlongs = def.Furlongs };
+			var able = Conditions.AgeFits(horse.Age, def.Ages) && (!def.Fillies || horse.Sex == Sex.Female);
+			var fit = Advice.FitFor(horse, card);
+			week.AddChild(Mark(able ? Advice.Word(fit) : "Not eligible", able ? Words.FitColor(fit) : new Color(Skin.InkSoft, 0.7f)));
+		}
 		return Pick.Row(Lay.Row(10, grade, text, week), race != null && race.Id == _race, race == null ? null : () =>
 		{
 			_race = race.Id;
@@ -234,12 +246,14 @@ public partial class BookPage : Page
 	/// <summary>One of your horses and this race: does it fit, and what the crew would say about it.</summary>
 	private Control Mine(Horse horse, RaceCard race)
 	{
-		var fit = Advice.FitFor(horse, race);
+		Outlook? day = race.Week == S.Week ? E.Look(horse) : null;
+		var fit = Advice.FitFor(horse, race, day);
 		var entry = race.Entries.Find(e => e.Horse == horse.Id);
 		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Data(Words.Kind(horse), 16, Skin.InkSoft), Lay.Push(), Say.Bold(Advice.Word(fit), 18, Words.FitColor(fit)));
-		var (expect, doubt) = (Advice.Expected(horse, race.Furlongs, race.Surface), Advice.Doubt(horse, race.Furlongs));
-		var remarks = Advice.Remarks(horse, race, E.Look(horse), Game.Content);
-		var text = Lay.Column(1, name, Say.Para($"Should run about {expect:0}, give or take {Math.Max(1, doubt):0}. {string.Join(" ", remarks)}", 16)).Wide();
+		var (low, high) = Advice.Likely(horse, race.Furlongs, race.Surface, day);
+		var text = Lay.Column(1, name, Say.Para($"Most likely runs a figure of {low:0} to {high:0}. {string.Join(" ", Advice.Remarks(horse, race, day, Game.Content))}", 16)).Wide();
+		if (Conditions.NeedsTag(horse, race) || race.ForSale)
+			text.AddChild(Say.Para($"For sale here at {Words.Money(race.Tag)}. The market would pay about {Words.Money(Figures.Value(horse))} for {horse.Him}.", 16, Cheap(horse, race) ? Skin.Burgundy : Skin.InkSoft));
 		var action = Lay.Column(4);
 		action.Alignment = BoxContainer.AlignmentMode.Center;
 		if (race.Week == S.Week && entry == null)
@@ -261,7 +275,18 @@ public partial class BookPage : Page
 		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, 0.45f), 5, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.6f), 1, 10), column);
 	}
 
+	/// <summary>Whether the tag of a race is well below what the horse is worth.</summary>
+	private static bool Cheap(Horse horse, RaceCard race) => Figures.Value(horse) > race.Tag * 1.25;
+
 	private void Enter(Horse horse, RaceCard race)
+	{
+		if ((Conditions.NeedsTag(horse, race) || race.ForSale) && Cheap(horse, race))
+			Frame.Put(Ask.Open($"Run {horse.Name} for {Words.Money(race.Tag)}?", $"The market would pay about {Words.Money(Figures.Value(horse))} for {horse.Him}. In this race any stable may take {horse.Him} for {Words.Money(race.Tag)}, and that is all you would get.", "Enter anyway", () => Send(horse, race)));
+		else
+			Send(horse, race);
+	}
+
+	private void Send(Horse horse, RaceCard race)
 	{
 		if (Frame.Do(E.Enter(horse.Id, race.Id), "stamp"))
 			Frame.Tell($"{horse.Name} is in race {race.Number}. {Game.Content.Jockeys[race.Entries.Find(e => e.Horse == horse.Id).Jockey].Name} will ride.");
@@ -287,7 +312,7 @@ public partial class BookPage : Page
 		var buttons = Lay.Column(2);
 		buttons.Alignment = BoxContainer.AlignmentMode.Center;
 		if (S.Scouted.ContainsKey(horse.Id))
-			text.AddChild(Say.Data($"Marked up: training {Condition.Word(horse).ToLowerInvariant()}, should run about {Advice.Expected(horse, race.Furlongs, race.Surface):0}", 15, Skin.GreenMid));
+			text.AddChild(Say.Data($"Marked up: training {Condition.Word(horse).ToLowerInvariant()}, {Words.Likely(horse, race)}", 15, Skin.GreenMid));
 		if (race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine))
 			buttons.AddChild(Buttons.Make("Take the claim back", () =>
 			{

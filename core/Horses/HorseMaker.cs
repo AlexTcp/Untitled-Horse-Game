@@ -215,6 +215,17 @@ public sealed class HorseMaker(GameContent content)
 		return $"Number {_names.Count + 1}";
 	}
 
+	/// <summary>A name for a horse that is only heard of, like the winner of a race somewhere else. It stays free.</summary>
+	public string NameElsewhere(Rng rng)
+	{
+		while (true)
+		{
+			var name = rng.Chance(0.3) ? rng.Pick(content.Names.Whole) : $"{rng.Pick(content.Names.First)} {rng.Pick(content.Names.Second)}";
+			if (name.Length <= 18 && name.Split(' ').Distinct().Count() == name.Split(' ').Length && !Famous.Contains(name) && !_names.Contains(name))
+				return name;
+		}
+	}
+
 	/// <summary>Real champions these word lists could spell. Everything in the game is invented.</summary>
 	private static readonly HashSet<string> Famous = ["Early Voting", "Honest Pleasure", "Noble Dancer", "Gallant Fox", "Northern Dancer", "Noble Bird", "Silent Witness", "Double Jay", "Gallant Man", "Midnight Lute", "Country House"];
 

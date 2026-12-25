@@ -24,7 +24,7 @@ public partial class EveningPage : Page
 	private Control Day()
 	{
 		var column = Lay.Column(10);
-		foreach (var picture in S.Pictures.Where(p => p.Week == S.Week))
+		foreach (var picture in S.Pictures.Where(p => p.Week == S.Week).OrderByDescending(p => p.Cup).ThenByDescending(p => p.Big).ThenByDescending(p => p.Earned))
 			column.AddChild(Win(picture));
 		foreach (var horse in S.Horses.Where(h => h.LastRace is { } l && l.Week == S.Week && l.StableWas == SeasonState.Mine && l.Finish > 1))
 		{
@@ -51,7 +51,15 @@ public partial class EveningPage : Page
 	private static Control Win(WinPicture picture)
 	{
 		var horse = S.Horse(picture.Horse);
-		var text = Lay.Column(0, Say.Title($"{picture.Name} wins!", 24, Skin.Burgundy), Say.Data($"{picture.Race} at {picture.Track}, by {Units.Margin(picture.Margin)}", 17), Say.Data($"{picture.Jockey} up. {Words.Money(picture.Earned)} to the barn.", 17, Skin.InkSoft)).Wide();
+		string[] lines = [$"{picture.Race} at {picture.Track}, by {Units.Margin(picture.Margin)}", $"{picture.Jockey} up. {Words.Money(picture.Earned)} to the barn."];
+		if (picture.Cup)
+		{
+			// What the whole season was for.
+			var cup = Lay.Column(4, Lay.Row(10, Lay.Push(), Icons.Icon("cup", 30, Skin.Brass), Say.Title($"{picture.Name} wins the Cup!", 30, Skin.Burgundy), Lay.Push()), HorsePicture.Of(horse, 560, 300, Barn.Shot.Win),
+				Say.Data(lines[0], 18, Skin.Ink, HorizontalAlignment.Center), Say.Data(lines[1], 17, Skin.InkSoft, HorizontalAlignment.Center));
+			return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.5f), 4, Skin.Brass, 3, 14), cup);
+		}
+		var text = Lay.Column(0, Say.Title($"{picture.Name} wins!", 24, Skin.Burgundy), Say.Data(lines[0], 17), Say.Data(lines[1], 17, Skin.InkSoft)).Wide();
 		text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
 		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.65f), 4, Skin.Brass, 2, 10), Lay.Row(14, HorsePicture.Of(horse, 170, 120, Barn.Shot.Win), text));
 	}
@@ -79,9 +87,12 @@ public partial class EveningPage : Page
 		table.AddChild(Sheet.Hair(Skin.InkSoft));
 		table.AddChild(Lay.Row(8, Say.Bold("The week", 18).Wide(), Say.Bold(Words.Money(sum), 19, sum < 0 ? Skin.Burgundy : Skin.Green, HorizontalAlignment.Right)));
 		column.AddChild(table);
-		column.AddChild(Say.Data($"Monday brings feed bills of {Words.Money(SeasonEngine.Upkeep * S.MyHorses.Count())}{(S.Staff.Count > 0 ? $" and wages of {Words.Money(S.Staff.Sum(m => Game.Content.StaffMember(m.Def).Wage))}" : "")}.", 16, Skin.InkSoft));
+		if (S.Week < SeasonState.LastWeek)
+			column.AddChild(Say.Data($"Monday brings feed bills of {Words.Money(SeasonEngine.Upkeep * S.MyHorses.Count())}{(S.Staff.Count > 0 ? $" and wages of {Words.Money(S.Staff.Sum(m => Game.Content.StaffMember(m.Def).Wage))}" : "")}.", 16, Skin.InkSoft));
 
 		var last = S.Week >= SeasonState.LastWeek;
+		if (last)
+			column.AddChild(Say.Quote("That was the last race of the season. The vans come on Monday, and tonight nobody has anywhere to be.", 18));
 		var away = SeasonEngine.Breaks.Contains(S.Week);
 		var next = Buttons.Primary(last ? "The end of the season" : away ? "Pack up the barn" : $"On to week {S.Week + 1}", Next, away ? "van" : "right");
 		next.AddThemeFontSizeOverride("font_size", 24);

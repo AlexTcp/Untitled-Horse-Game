@@ -28,7 +28,7 @@ public sealed partial class SeasonEngine
 	{
 		S.Offer.Clear();
 		var mine = S.Results.Where(r => r.Week == S.Week && r.Mine).ToList();
-		if (mine.Count == 0)
+		if (mine.Count == 0 || S.Week >= SeasonState.LastWeek)
 			return;
 		var themes = new HashSet<string>(Barn.Id switch { "claiming" => ["claiming"], "nursery" => ["young"], "grass" => ["turf"], "speed" => ["sprint"], "star" => ["star"], _ => [] });
 		foreach (var race in S.ThisWeek)

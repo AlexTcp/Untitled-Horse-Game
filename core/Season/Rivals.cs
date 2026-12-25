@@ -92,8 +92,11 @@ public static class Rivals
 		var boldness = def?.Boldness ?? 0.5;
 		if (race.ForSale || forTag)
 		{
-			// Would somebody take it for less than it is worth? Bold trainers mind less, and count the tag as a sale.
-			var value = Figures.PriceOf(Figures.Rating(horse.Now, race.Furlongs) + opinion);
+			// Would somebody take it for less than it is worth, at its best trip or to a buyer who reads its record? Bold
+			// trainers mind less, and count the tag as a sale.
+			var value = Figures.PriceOf(Figures.Rating(horse.Now, Figures.BestTrip(horse.Now)) + opinion);
+			if (horse.Lines.Count > 0)
+				value = Math.Max(value, 0.82 * Figures.Value(horse));
 			var given = value / race.Tag;
 			if (given > 1.1)
 				worth *= Math.Max(0, 1 - (given - 1.1) * (3.2 - 2.2 * boldness));
@@ -206,7 +209,8 @@ public static class Rivals
 		if (horse.Lines.Count < 3)
 			return new Tactics();
 		var room = horse.Quirks.Contains("claustrophobic") || race.Surface == Surface.Dirt && horse.Quirks.Contains("kickback");
-		return new Tactics { Move = Tactics.MoveFor(Physiology.RunLength(Physiology.Sharpness(horse[Attr.Foot], horse[Attr.Speed], horse[Attr.Stamina]))), Path = room ? PathCall.StayClear : PathCall.JockeysCall };
+		var run = Physiology.RunLength(Physiology.Sharpness(horse[Attr.Foot], horse[Attr.Speed], horse[Attr.Stamina])) * (horse.Quirks.Contains("hangs") ? Preparation.StopsEarly : 1);
+		return new Tactics { Move = Tactics.MoveFor(run), Path = room ? PathCall.StayClear : PathCall.JockeysCall };
 	}
 
 	/// <summary>Gives every rival runner a jockey: the stable's first call if free, otherwise whoever is left and best.</summary>
