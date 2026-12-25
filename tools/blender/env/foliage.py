@@ -64,9 +64,10 @@ class Clumps:
         out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
         return (top + self.melt * np.log(total))[:, 0], out, w / total
 
-    def skin(self, budget, rough=0.16):
-        """(smooth points, leafy points, quads): the surface as a net on a grid, with the cell size that spends the
-        budget of triangles. `rough` moves each corner in or out by up to that part of a cell, for a leafy outline."""
+    def skin(self, budget, rough=0.24):
+        """(smooth points, leafy points, quads, unevenness): the surface as a net on a grid, with the cell size that
+        spends the budget of triangles. Neighbouring corners are pushed out and in by turns, by up to `rough` of a cell:
+        that makes the outline leafy, while the light still falls on the smooth form."""
         low, high = (self.at - self.half).min(axis=0) - 1.0, (self.at + self.half).max(axis=0) + 1.0
         cell = 0.8
         for _ in range(40):
@@ -125,12 +126,25 @@ class Clumps:
             pull = total / count - points
             pull -= out * (pull * out).sum(axis=1, keepdims=True)
             points = points + pull * 0.4 + out * np.clip(deep, -0.3 * cell, 0.3 * cell)[:, None]
+        for _ in range(24):  # where the net folds over in a deep crease, let its corners go to the middle of their neighbours
+            out = self.field(points)[1]
+            across = np.cross(points[quads[:, 2]] - points[quads[:, 0]], points[quads[:, 3]] - points[quads[:, 1]])
+            size = np.linalg.norm(across, axis=1)
+            turned = (across * out[quads].mean(axis=1)).sum(axis=1) < 0.35 * size
+            if not turned.any():
+                break
+            loose = np.unique(quads[turned])
+            total = np.zeros_like(points)
+            np.add.at(total, i, points[j])
+            points[loose] = (total / count)[loose]
         out = self.field(points)[1]
-        uneven = np.array([self.rng.uniform(-0.8, 1.0) for _ in range(len(points))])
-        return points, points + out * (uneven * rough * cell)[:, None], quads
+        cells = sorted(ids, key=ids.get)     # neighbours in the net lie on different colours of a checkerboard
+        uneven = np.array([(1 if sum(c) % 2 else -1) * self.rng.uniform(0.35, 1.0) for c in cells])
+        uneven *= 0.15 + 0.85 * np.clip(-self.field(points + out * 0.6)[0] / 0.45, 0, 1)      # but calm in the creases
+        return points, points + out * (uneven * rough * cell)[:, None], quads, uneven
 
-    def paint(self, points, tint, light, shade):
-        """(normal, colour) at each point of the skin."""
+    def paint(self, points, uneven, tint, light, shade):
+        """(normal, colour) at each point of the skin; what stands out catches a little more light."""
         _, out, share = self.field(points)
         big = self.field(points, slice(0, self.masses))[1]
         middle = (self.at[:self.masses] * self.half[:self.masses].prod(axis=1, keepdims=True)).sum(axis=0) / self.half[:self.masses].prod(axis=1).sum()
@@ -149,7 +163,7 @@ class Clumps:
         bright = 0.30 * sky + 0.20 * (0.5 + 0.5 * big[:, 1]) + 0.24 * height + 0.34 * near ** 1.6 + 0.26 * wide - 0.24
         bright = np.clip(bright, 0, 1)[:, None]
         colour = (np.array(shade) * (1 - bright) + np.array(light) * bright) * np.array(k.as_tone(tint))
-        gain = (share * self.gain).sum(axis=1, keepdims=True) * np.array([[self.rng.uniform(0.93, 1.06)] for _ in range(len(points))])
+        gain = (share * self.gain).sum(axis=1, keepdims=True) * (np.array([self.rng.uniform(0.94, 1.04) for _ in range(len(points))]) + 0.085 * uneven)[:, None]
         warm = (share * self.warm).sum(axis=1)
         colour = colour * gain
         colour[:, 0] *= 1 + warm
@@ -158,8 +172,8 @@ class Clumps:
 
 
 def cover(part, clumps, budget, tint=1.0, light=(1.02, 1.00, 0.84), shade=(0.22, 0.36, 0.44), mat="Leaf"):
-    smooth, points, quads = clumps.skin(budget)
-    normals, colours = clumps.paint(smooth, tint, light, shade)
+    smooth, points, quads, uneven = clumps.skin(budget)
+    normals, colours = clumps.paint(smooth, uneven, tint, light, shade)
     sheet = part.new_sheet()
     points, normals = [Vector(p) for p in points.tolist()], [Vector(n) for n in normals.tolist()]
     colours = [tuple(c) for c in colours.tolist()]

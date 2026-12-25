@@ -137,7 +137,7 @@ def front_door(part):
         with part.at(((0.024 + edge - 0.036) / 2, 0, 0), (0, turn, 0)):
             half = (edge - 0.060) / 2
             part.cushion((-half - 0.002, half + 0.002), (0.65, 1.27), (0.0, 0.042), "Pad", (4, 4), 0.016, 0.06)
-    part.box((edge - 0.10, edge + 0.004), (1.33, 1.40), (t, t + 0.022), "Steel", 0.006, "z")
+    part.box((edge - 0.10, edge + 0.004), (1.33, 1.40), (t, t + 0.022), "Steel", 0.006, "")
 
 
 def tail_gate(part, rng):
@@ -153,7 +153,7 @@ def tail_gate(part, rng):
     for a, b in (((0.062, y0 + 0.05), (edge - 0.045, y1 - 0.05)), ((0.062, y1 - 0.05), (edge - 0.045, y0 + 0.05))):
         part.beam((*a, -0.018), (*b, -0.018), 0.018, 0.045, "Trim", 0.0, tone=k.times(tone, 0.95), skip="x")
     part.cushion((0.055, edge - 0.04), (y0 + 0.05, y1 - 0.05), (0.004, 0.045), "Pad", (4, 4), 0.016, 0.06)
-    part.box((edge - 0.14, edge + 0.02), (1.30, 1.345), (-0.052, -0.030), "Steel", 0.006, "Z")
+    part.box((edge - 0.14, edge + 0.02), (1.30, 1.345), (-0.052, -0.030), "Steel", 0.006, "")
 
 
 def gate_stall():
@@ -182,6 +182,7 @@ def gate_stall():
     gate.box((-HALF, HALF), (BEAM + 0.27, BEAM + 0.30), (back - 0.065, back + 0.005), "Frame", 0.0, "xX")
     px, py = 0.235, (BEAM - 0.015, BEAM + 0.405)
     gate.box((-px - 0.022, px + 0.022), (py[0] - 0.022, py[1] + 0.022), (0.005, 0.036), "Frame", 0.010, "z")
+    gate.face([(x, y, 0.0055) for x, y in ((px + 0.02, BEAM + 0.3), (-px - 0.02, BEAM + 0.3), (-px - 0.02, py[1] + 0.02), (px + 0.02, py[1] + 0.02))], "Frame", tone=0.9)  # its back, over the fascia
     plate = Part("Plate", (0, (py[0] + py[1]) / 2, 0.0385))
     plate.quad([(-px, py[0], 0.0385), (px, py[0], 0.0385), (px, py[1], 0.0385), (-px, py[1], 0.0385)], "Plate", uv=True)
 
@@ -228,7 +229,7 @@ def gate_end():
     # Raking legs, their uprights and ties, down to the carriage
     for z, foot, inward in ((front, -0.30, -1), (rear, -1.46, 1)):
         top, low = (0.05, RAIL_TOP - 0.10, z), (2.08, 0.79, foot)
-        end.beam(top, low, 0.10, 0.12, "Trim", 0.014, "")
+        end.beam(top, low, 0.10, 0.12, "Trim", 0.014, "a", along="z")
 
         def on(t, top=top, low=low):
             return [k.lerp(a, b, t) for a, b in zip(top, low)]
@@ -242,8 +243,8 @@ def gate_end():
         end.box((0.05, 0.66), (RAIL_TOP - 0.06, RAIL_TOP - 0.01), (z - 0.022, z + 0.022), "Frame", 0.0, "xX")
         end.box((0.05, 0.66), (3.12, 3.155), (z - 0.015, z + 0.015), "Frame", 0.0, "xX")
         end.box((0.62, 0.67), (2.70, RAIL_TOP), (z - 0.025, z + 0.025), "Frame", 0.006, "y")
-    for x in (0.40, 2.30):
-        end.box((x - 0.06, x + 0.06), (0.61, 0.785), (-1.40, -0.36), "Frame", 0.0, "zZ")
+    end.box((0.34, 0.46), (0.61, 0.785), (-1.40, -0.36), "Frame", 0.0, "zZY")
+    end.box((2.24, 2.36), (0.61, 0.785), (-1.52, -0.24), "Frame", 0.0, "")
     # Landing at the end of the catwalk, and the ladder up to it
     for i in range(5):
         z = -0.26 - i * 0.248

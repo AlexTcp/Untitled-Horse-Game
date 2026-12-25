@@ -60,11 +60,11 @@ def bracket(part, reach, drop, thick=0.055, steps=4, ring=True):
     """A curved iron bracket in the corner between a column (x = 0) and the beam above it (y = 0)."""
     outer = [(reach - x, -drop + y) for x, y in k.arc(0, 0, reach, drop, 0, 90, steps)]
     inner = [(reach - x, -drop + y) for x, y in k.arc(0, 0, reach - 0.085, drop - 0.085, 0, 90, steps)]
-    part.ribbon(inner, outer, (-thick / 2, thick / 2), "Iron", crease=80)
+    part.ribbon(inner, outer, (-thick / 2, thick / 2), "Iron", crease=80, ends="ab")
     if ring:
         r = 0.115 * drop
         c = (0.27 * reach, -0.27 * drop)
-        a, b = k.arc(*c, r, r, 0, 360, 7), k.arc(*c, r - 0.035, r - 0.035, 0, 360, 7)
+        a, b = k.arc(*c, r, r, 0, 360, 6), k.arc(*c, r - 0.035, r - 0.035, 0, 360, 6)
         part.ribbon(b, a, (-0.012, 0.012), "Iron", inside=False, outside=False)
 
 
@@ -100,7 +100,7 @@ def finial(part, position, size=1.0, sides=8):
                     (0.035, 0.76), (0.0, 1.15)], "Trim", sides, 55)
 
 
-def pennant(part, foot, length, height, wave=0.12, steps=7):
+def pennant(part, foot, length, height, wave=0.12, steps=6):
     """A swallow-tailed flag flying towards +x; foot is the top of its hoist. Both sides are modelled."""
     x0, y0, z0 = foot
 
@@ -259,7 +259,7 @@ def beams(part, x0, x1):
     part.box((x0, x1), (PLATE, PLATE + 0.27), (FRONT_LINE - 0.09, FRONT_LINE + 0.09), "Trim", 0.02, "xX", along="x")
     part.box((x0, x1), (PLATE, PLATE + 0.24), (BACK_LINE - 0.07, BACK_LINE + 0.07), "Trim", 0.0, "xX")
     y = roof_y(REAR) - 0.12
-    part.box((x0, x1), (y - 0.20, y), (REAR - 0.02, REAR + 0.14), "Trim", 0.0, "xXY")
+    part.box((x0, x1), (y - 0.20, y), (REAR - 0.02, REAR + 0.14), "Trim", 0.0, "xX")
 
 
 def rear_fascia(part, x0, x1):
@@ -412,6 +412,8 @@ def pavilion_gable(part, rng):
     for z, tone, turn in ((FACE - 0.08, 0.85, -1), (REAR + 0.08, 0.85, 1), (REAR, 0.92, -1)):  # inside, and the rear gable
         triangle = [(MID - half, base_y, z), (MID + half, base_y, z), (MID, top, z)]
         part.face(triangle[::turn], "Trim", tone=tone)
+    part.box((MID - half, MID + half), (base_y - 0.05, base_y + 0.05), (FACE - 0.03, FACE + 0.05), "Trim", 0.0, "xXz")
+    part.face([(MID - half, base_y, REAR + 0.08), (MID - half, base_y, REAR), (MID + half, base_y, REAR), (MID + half, base_y, REAR + 0.08)], "Trim", tone=0.7)
     # Round window with a sunrise of glazing bars
     with part.at((MID, base_y + 1.42, FACE), (90, 0, 0)):
         part.lathe([(0.78, 0.0), (0.76, 0.09), (0.62, 0.06)], "Seat", 16, 30)
@@ -434,7 +436,7 @@ def pavilion_gable(part, rng):
     collar = PEAK - 3.18
     part.box((MID - 2.75, MID + 2.75), (collar - 0.11, collar + 0.11), (z - 0.05, z + 0.05), "Trim", 0.0, "xX")
     part.box((MID - 0.08, MID + 0.08), (collar - 0.45, PEAK - 0.2), (z - 0.06, z + 0.06), "Trim", 0.0, "Y")
-    finial(part, (MID, PEAK + 0.05, z), 1.0, 8)
+    finial(part, (MID, PEAK + 0.05, z), 1.0, 7)
 
 
 def side_wall(part, rng):
@@ -489,7 +491,7 @@ def grandstand_end():
         courses(stand, rng, slope + 0.11, lambda v: -HALF, lambda v: max(-2.5, meets(EAVE_Y + v * rise) + 0.12), 12, 1.5)
     with stand.at((0, roof_y(REAR_EAVE_Z), REAR_EAVE_Z), (lean(PITCH), 180, 0)):
         courses(stand, rng, slope, lambda v: -max(-2.5, meets(roof_y(REAR_EAVE_Z) + v * rise) + 0.12), lambda v: HALF, 7, 3.0)
-    ceiling(stand, rng, lambda z: -HALF, lambda z: max(-2.3, meets(roof_y(z))), 6)
+    ceiling(stand, rng, lambda z: -HALF, lambda z: max(-2.42, meets(roof_y(z))), 6)
     ridge(stand, -HALF, meets(RIDGE_Y) + 0.05)
     rear_fascia(stand, -HALF, -2.42)
     timber(stand, -2.42, 0, (roof_y(1.12) - 0.05, 1.12), (roof_y(-1.6) - 0.05, -1.6), 0.24, 0.07, "Trim", 1.0)
@@ -500,7 +502,7 @@ def grandstand_end():
     pavilion_gable(stand, rng)
     top = k.cupola(stand, rng, (MID, PEAK, -5.4), 0.72, 0.75)
     with stand.at((MID, top, -5.4)):
-        stand.lathe([(0.030, 0.0), (0.022, 2.35), (0.070, 2.40), (0.0, 2.52)], "Trim", 6, 60)
+        stand.lathe([(0.030, 0.0), (0.022, 2.35), (0.070, 2.40), (0.0, 2.52)], "Trim", 5, 60)
     pennant(stand, (MID + 0.03, top + 2.25, -5.4), 2.0, 0.95)
     with stand.at((MID + SPAN + LAP - 0.04, 0, 0), (0, 90, 0)):
         valance(stand, -BROW + 0.1, -TAIL, steep_y(MID + SPAN + LAP) - 0.20, 0.95, 0.30, back=True, ends="xX")

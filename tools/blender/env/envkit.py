@@ -588,48 +588,6 @@ class Part:
 
     # -- plants ---------------------------------------------------------------------------------------------------
 
-    def blossom(self, rng, centre, facing, size, colour, petals=5):
-        """One small flower head: a shallow dome whose edge dips into the leaves. colour: '#RRGGBB'."""
-        n = Vector(facing).normalized()
-        side = n.orthogonal().normalized()
-        other = n.cross(side)
-        size *= 0.80 + 0.40 * rng.random()
-        centre = Vector(centre)
-        tone = vary(rng, 0.18, 0.02, rgb(colour))
-        start = rng.random() * 360
-        rim = [polar(size * (0.90 + 0.20 * rng.random()), start + 360 * i / petals) for i in range(petals)]
-        points = [centre + side * a + other * b - n * size * 0.30 for a, b in rim]
-        top = centre + n * size * 0.28
-        for i in range(petals):
-            a, b = points[i], points[(i + 1) % petals]
-            lean = [((q - centre) / size * 0.6 + n).normalized() for q in (a, b)]
-            self._facing([a, b, top], "Petal", [lean[0], lean[1], n], n, [times(tone, 0.80), times(tone, 0.80), tone])
-
-    def flower_dome(self, rng, centre, radius, height, count, colours, size=0.06, petals=5, sides=9):
-        """A mound of leaves set with flowers. Neighbouring flowers tend to share a colour."""
-        cx, cy, cz = centre
-        bump = [[rng.uniform(0.92, 1.10) for _ in range(sides)] for _ in range(4)]
-        levels = [(0.86, -0.16), (1.0, 0.22), (0.80, 0.68), (0.0, 1.0)]
-
-        def spot(u, v):
-            j, i = round(v * 3), round(u * sides) % sides
-            r, h = levels[j]
-            c, s = polar(radius * r * bump[j][i], -360 * i / sides)
-            return cx + c, cy + height * h * (bump[j][i] if j else 1), cz + s
-
-        self.grid(spot, sides, 3, "Leaf", wrap=True, tone=lambda u, v: 0.52 + 0.30 * smooth(v * 1.6))
-        phase = [rng.random() * 6.3 for _ in range(3)]
-        for i in range(count):
-            up = 1 - (i + 0.5) / count * 0.99
-            c, s = polar(math.sqrt(1 - up * up), i * 137.5 + rng.uniform(-34, 34))
-            drift = math.sin(3.1 * c + phase[0]) + math.sin(3.7 * s + phase[1]) + rng.uniform(-0.8, 0.8)
-            colour = colours[int((drift + 2.8) / 5.6 * len(colours) * 0.999) % len(colours)]
-            out = rng.uniform(0.97, 1.07)
-            self.blossom(rng, (cx + c * radius * out, cy + up * height * out, cz + s * radius * out),
-                         (c, up * radius / height + 0.25, s), size, colour, petals)
-
-    # -- numbers --------------------------------------------------------------------------------------------------
-
     def triangles(self):
         return sum(len(f.points) - 2 for f in self.faces)
 
@@ -674,7 +632,7 @@ def cupola(part, rng, at, r, sink, louvres=3):
         part.box((-r * 1.11, r * 1.11), (y0 - 0.14 * r, y0), (-r * 1.11, r * 1.11), "Trim", 0.0, "")
         for turn in range(4):
             with part.at((0, 0, 0), (0, 90 * turn, 0)):
-                part.box((-r, -r * 0.82), (y0, y1), (r * 0.82, r), "Trim", 0.0, "yYz")
+                part.box((-r, -r * 0.82), (y0, y1), (r * 0.82, r), "Trim", 0.0, "yY")
                 h, a, b = (y1 - y0) / louvres, r * 0.86, r * 0.96
                 for i in range(louvres):
                     y = y0 + i * h
