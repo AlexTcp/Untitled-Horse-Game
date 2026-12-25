@@ -16,6 +16,9 @@ public static class BookWriter
 	/// <summary>How far ahead the book is firm.</summary>
 	public const int Ahead = 2;
 
+	/// <summary>The week the first two-year-old races are written.</summary>
+	public const int BabyRaces = 6;
+
 	public static void Write(SeasonState state, GameContent content, int week)
 	{
 		if (week > SeasonState.LastWeek || state.Book.Exists(r => r.Week == week && !r.ByRequest))
@@ -28,32 +31,91 @@ public static class BookWriter
 			races.Add(Stakes(state, stakes, track));
 
 		// Horses likely to be looking for a race that week.
-		var horses = state.Horses.Where(h => h.Age > 2 || week >= 9).ToList();
+		var horses = state.Horses.Where(h => h.Age > 2 || week >= BabyRaces).Select(h => (Horse: h, Due: Due(state, h, week))).ToList();
 		var served = new HashSet<int>();
 		var overnights = Math.Max(3, meet.RacesAWeek - races.Count);
-		for (var i = 0; i < overnights; i++)
+		foreach (var race in ForThePlayer(state, meet, track, week, races, rng))
+			races.Add(race);
+		for (var i = 0; races.Count < overnights + content.Stakes.Count(s => s.Week == week); i++)
 		{
+			if (i > 40)
+				break;
 			RaceCard best = null;
 			var most = double.MinValue;
 			var bestTakers = new List<Horse>();
 			for (var tries = 0; tries < 16; tries++)
 			{
 				var race = Draft(rng, meet, track, week);
-				var takers = horses.Where(h => Suits(h, race)).ToList();
-				var fresh = takers.Sum(h => served.Contains(h.Id) ? 0.25 : h.Stable == SeasonState.Mine ? 3.0 : 1);
+				// There is always something for the horses that have not won yet, and more once the two-year-olds are ready.
+				if (races.Count(r => r.Maiden) < (week >= 9 ? 2 : 1) && !race.Maiden)
+					continue;
+				var takers = horses.Where(h => Suits(h.Horse, race)).ToList();
+				var fresh = takers.Sum(h => (served.Contains(h.Horse.Id) ? 0.25 : h.Horse.Stable == SeasonState.Mine ? 3.0 : 1) * h.Due);
 				// A race with about a dozen horses to choose from fills; more than that is no better.
 				var score = Math.Min(fresh, 16) + rng.Range(0, 3.5) - races.Count(r => r.Type == race.Type && Math.Abs(r.Furlongs - race.Furlongs) < 1) * 2.5;
 				if (score <= most)
 					continue;
-				(best, most, bestTakers) = (race, score, takers);
+				(best, most, bestTakers) = (race, score, [.. takers.Where(h => h.Due > 0.4).Select(h => h.Horse)]);
 			}
-			foreach (var horse in bestTakers.OrderBy(h => Math.Abs(Figures.Rating(h.Now, best.Furlongs) - Figures.ClassPar(best) + 2)).Take(9))
+			foreach (var horse in best == null ? [] : bestTakers.OrderBy(h => Math.Abs(Figures.Rating(h.Now, best.Furlongs) - Figures.ClassPar(best) + 2)).Take(9))
 				served.Add(horse.Id);
+			if (best == null)
+				continue;
 			best.Id = state.NextRace++;
 			races.Add(best);
 		}
 		Number(races);
 		state.Book.AddRange(races);
+	}
+
+	/// <summary>
+	/// The secretary writes for the horses on the grounds, and yours are among them: a horse of yours that would find
+	/// nothing fair in this week or the one before gets a race, up to three a week.
+	/// </summary>
+	private static List<RaceCard> ForThePlayer(SeasonState state, MeetDef meet, TrackDef track, int week, List<RaceCard> written, Rng rng)
+	{
+		var races = new List<RaceCard>();
+		if (week < 1)
+			return races;
+		bool Fair(Horse horse, RaceCard race) => Suits(horse, race) && Margin(horse, race) > -5;
+		foreach (var horse in state.MyHorses.OrderBy(h => h.LastRace?.Week ?? -99).ToList())
+		{
+			if (races.Count == 3)
+				break;
+			if (horse.Age == 2 && week < BabyRaces || horse.Off && horse.Setback.Weeks > week - state.Week)
+				continue;
+			if (written.Concat(races).Concat(state.Book.Where(r => r.Week == week - 1)).Any(r => Fair(horse, r)))
+				continue;
+			RaceCard best = null;
+			var most = -4.0;
+			for (var tries = 0; tries < 60; tries++)
+			{
+				var race = Draft(rng, meet, track, week);
+				if (!Suits(horse, race))
+					continue;
+				var others = state.Horses.Count(h => h.Stable != SeasonState.Mine && Suits(h, race));
+				var score = -Math.Abs(Margin(horse, race) + 1) + Math.Min(others, 10) * 0.4 + rng.Range(0, 1.5);
+				if (score > most)
+					(best, most) = (race, score);
+			}
+			if (best == null)
+				continue;
+			best.Id = state.NextRace++;
+			races.Add(best);
+		}
+		return races;
+	}
+
+	/// <summary>How a horse measures up to what usually wins a race like this, in figure points.</summary>
+	private static double Margin(Horse horse, RaceCard race) => Figures.Rating(horse.Now, race.Furlongs) + Liking(horse, race.Surface) - Figures.ClassPar(race);
+
+	/// <summary>How likely a horse is to want a race in a coming week, from when it last had one.</summary>
+	private static double Due(SeasonState state, Horse horse, int week)
+	{
+		var last = Math.Max(horse.LastRace?.Week ?? -99, state.EnteredIn(horse.Id)?.Week ?? -99);
+		if (horse.Off && horse.Setback.Weeks > week - state.Week)
+			return 0.1;
+		return (week - last) switch { <= 1 => 0.05, 2 => 0.45, 3 => 0.9, _ => 1.1 };
 	}
 
 	/// <summary>The stakes go last on the card, the biggest at the end.</summary>
@@ -87,10 +149,12 @@ public static class BookWriter
 		else if (type == RaceType.OptionalClaiming)
 			race.Tag = meet.Tags[^1];
 		race.Ages = race.Maiden
-			? week >= 9 && rng.Chance(0.42) ? "2yo" : week <= 16 && rng.Chance(0.4) ? "3yo" : "3up"
+			? week >= BabyRaces && rng.Chance(week >= 9 ? 0.45 : 0.3) ? "2yo" : week <= 16 && rng.Chance(0.4) ? "3yo" : "3up"
 			: rng.Chance(week <= 12 ? 0.28 : 0.12) ? "3yo" : rng.Chance(0.18) ? "4up" : "3up";
-		if (race.Ages == "2yo" && race.Furlongs > 8.5)
-			race.Furlongs = course.Distances.Where(f => f <= 8.5).Last();
+		// Babies start short and go a little further as the year goes on.
+		var longest = week < 12 ? 6 : week < 18 ? 7 : 8.5;
+		if (race.Ages == "2yo" && race.Furlongs > longest)
+			race.Furlongs = course.Distances.Where(f => f <= longest).DefaultIfEmpty(course.Distances[0]).Last();
 		race.Fillies = rng.Chance(0.24);
 		var purse = meet.Purses[type.ToString()];
 		if (type is RaceType.Claiming or RaceType.MaidenClaiming)
@@ -104,8 +168,7 @@ public static class BookWriter
 	{
 		if (Conditions.Bar(horse, race, Conditions.NeedsTag(horse, race)) != null && !horse.Off && !horse.Watch)
 			return false;
-		var margin = Figures.Rating(horse.Now, race.Furlongs) + Liking(horse, race.Surface) - Figures.ClassPar(race);
-		return margin is > -8 and < 6;
+		return Margin(horse, race) is > -8 and < 6;
 	}
 
 	/// <summary>A surface's worth in figure points.</summary>
@@ -129,8 +192,7 @@ public static class BookWriter
 			race.Fillies &= horse.Sex == Sex.Female;
 			if (Conditions.Bar(horse, race) is not null && !horse.Off && !horse.Watch)
 				continue;
-			var margin = Figures.Rating(horse.Now, race.Furlongs) + Liking(horse, race.Surface) - Figures.ClassPar(race);
-			var score = -Math.Abs(margin) + race.Purse / 20000.0 - (race.ForSale ? 1.5 : 0);
+			var score = -Math.Abs(Margin(horse, race)) + race.Purse / 20000.0 - (race.ForSale ? 1.5 : 0);
 			if (score > most)
 				(best, most) = (race, score);
 		}

@@ -89,14 +89,15 @@ public sealed partial class SeasonEngine
 		var rng = Stream("world");
 		foreach (var plan in barn.Horses)
 			AddMine(rng, plan);
-		var harder = (S.Class - 1) * 1.6;
+		var harder = (S.Class - 1) * 1.6 - 1.2;
 		foreach (var stable in S.Stables.Skip(1))
 		{
 			var def = Rivals.Def(S, Content, stable.Id);
 			for (var i = 0; i < def.Horses; i++)
 			{
-				var star = i < def.Stars;
-				var level = star ? rng.Range(80, 87) + harder : Math.Clamp(rng.Normal(def.Level + harder, def.Spread), 40, 79 + harder);
+				var star = i < def.Stars + (S.Class >= 4 && def.Stars > 0 ? 1 : S.Class == 1 && def.Stars > 1 ? -1 : 0);
+				// The better barns bring more good horses to town as you move up a class.
+				var level = star ? rng.Range(78, 86) + harder : Math.Clamp(rng.Normal(def.Level + harder, def.Spread), 40, 79 + harder);
 				AddRival(rng, stable.Id, level, star);
 			}
 		}
@@ -106,7 +107,7 @@ public sealed partial class SeasonEngine
 	{
 		var young = def?.Likes.GetValueOrDefault("young", 1) ?? 1;
 		var old = def?.Likes.GetValueOrDefault("old", 1) ?? 1;
-		return rng.Pick<(int Age, double Weight)>([(2, 14 * young), (3, 34 * Math.Sqrt(young)), (4, 25), (5, 15 * old), (6, 8 * old), (7, 4 * old)], a => a.Weight).Age;
+		return rng.Pick<(int Age, double Weight)>([(2, 21 * young), (3, 34 * Math.Sqrt(young)), (4, 25), (5, 15 * old), (6, 8 * old), (7, 4 * old)], a => a.Weight).Age;
 	}
 
 	private Horse AddRival(Rng rng, int stable, double level, bool star, int age = 0, Sex? sex = null)
@@ -136,7 +137,7 @@ public sealed partial class SeasonEngine
 		var horse = _maker.Make(rng, new HorseOrder
 		{
 			Age = plan.Age, Level = plan.Level, Tilt = plan.Tilt, TiltSpread = 2.5, Surface = plan.Surface, Growth = plan.Growth, Temperament = plan.Temperament,
-			Star = plan.Kind == "star", Front = plan.Kind == "front",
+			Star = plan.Kind == "star", Front = plan.Kind == "front", Promise = 1.5,
 		});
 		horse.Id = S.NextHorse++;
 		horse.Stable = SeasonState.Mine;
@@ -232,7 +233,7 @@ public sealed partial class SeasonEngine
 	{
 		foreach (var stable in S.Stables)
 		{
-			stable.Points = stable.Starts = stable.Wins = stable.Seconds = stable.Thirds = stable.Earnings = stable.StakesWins = 0;
+			stable.Points = stable.Reputation = stable.Starts = stable.Wins = stable.Seconds = stable.Thirds = stable.Earnings = stable.StakesWins = 0;
 		}
 		var rng = Stream("opening");
 		foreach (var horse in S.Horses)
@@ -275,7 +276,10 @@ public sealed partial class SeasonEngine
 		for (var week = S.Week; week <= S.Week + BookWriter.Ahead; week++)
 			BookWriter.Write(S, Content, week);
 		TrainRivals(rng, everyone: false);
-		Rivals.Enter(S, Content, S.Week, Stream($"entries:{S.Week}"));
+		var entries = Stream($"entries:{S.Week}");
+		Rivals.Enter(S, Content, S.Week, entries);
+		foreach (var race in S.ThisWeek.ToList())
+			FillField(race, entries);
 		FillMarket(rng);
 
 		S.RainChance = Num.Clamp01(Content.Track(meet.Track).Rain * rng.Range(0.2, 1.9));
@@ -287,6 +291,7 @@ public sealed partial class SeasonEngine
 		S.Log.Clear();
 		S.Offer.Clear();
 		S.Sets = SetsAWeek + (int)Perk("sets");
+		S.Freelance = 0;
 		DrawCards(HandSize);
 		RollEvent();
 	}
@@ -322,7 +327,7 @@ public sealed partial class SeasonEngine
 	{
 		foreach (var horse in S.Horses)
 			if (everyone || horse.Stable != SeasonState.Mine)
-				Rivals.Train(horse, Rivals.Def(S, Content, horse.Stable), S.EnteredIn(horse.Id) != null, rng, Content);
+				Rivals.Train(horse, Rivals.Def(S, Content, horse.Stable), S.Week, S.EnteredIn(horse.Id) != null, rng, Content);
 	}
 
 	private void PayTheWeek()

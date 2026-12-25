@@ -64,19 +64,27 @@ public static class Figures
 	/// <summary>The figure it usually takes to win a race of this kind.</summary>
 	public static double ClassPar(RaceCard race) => race.Type switch
 	{
-		RaceType.MaidenClaiming => 41 + ForPrice(race.Tag) - 48,
-		RaceType.MaidenSpecial => race.Ages == "2yo" ? 55 : 60,
+		RaceType.MaidenClaiming => ForPrice(race.Tag) - 3,
+		RaceType.MaidenSpecial => race.Ages == "2yo" ? 60 : 65,
 		RaceType.Claiming => ForPrice(race.Tag),
-		RaceType.Allowance1 => 64,
-		RaceType.Allowance2 => 68,
+		RaceType.Allowance1 => 63,
+		RaceType.Allowance2 => 67,
 		RaceType.OptionalClaiming => 69,
-		_ => (race.Ages == "2yo" ? -9 : race.Ages == "3yo" ? -3 : 0) + (race.Fillies ? -2 : 0) + race.Grade switch { 1 => 88, 2 => 83, 3 => 79, _ => 74 },
+		_ => (race.Ages == "2yo" ? -10 : race.Ages == "3yo" ? -5 : 0) + (race.Fillies ? -1.5 : 0) + race.Grade switch { 1 => 84, 2 => 82, 3 => 80, _ => 78 },
 	};
 
-	/// <summary>The figure a horse of this price usually runs, and the other way round.</summary>
-	public static double ForPrice(double price) => 48 + Math.Log(price / 8000) / Math.Log(1.115);
+	/// <summary>The figure that wins a claiming race for this tag.</summary>
+	public static double ForPrice(double price) => price <= Knee ? 50.5 + Math.Log(price / 8000) / Math.Log(1.15) : 65.5 + Math.Log(price / Knee) / Math.Log(1.10);
 
-	public static double PriceOf(double figure) => 8000 * Math.Pow(1.115, figure - 48);
+	/// <summary>What a horse is worth that usually runs this figure: some points less than it takes to win for that tag.</summary>
+	public static double PriceOf(double figure)
+	{
+		var wins = figure + 3.5;
+		return wins <= 65.5 ? 8000 * Math.Pow(1.15, wins - 50.5) : Knee * Math.Pow(1.10, wins - 65.5);
+	}
+
+	/// <summary>Prices climb 15% a point up to allowance class and 10% above it.</summary>
+	private static readonly double Knee = 8000 * Math.Pow(1.15, 15);
 
 	/// <summary>A horse's best trip in furlongs by what is known or true of its Speed and Stamina.</summary>
 	public static double BestTrip(IReadOnlyList<double> now)

@@ -20,18 +20,24 @@ public static class Rivals
 		stable == SeasonState.Mine ? null : content.Trainers.Find(t => t.Id == state.Stables[stable].Def);
 
 	/// <summary>One week of training for a rival's horse, on its way to a race or away from one.</summary>
-	public static void Train(Horse horse, TrainerDef def, bool racing, Rng rng, GameContent content)
+	public static void Train(Horse horse, TrainerDef def, int week, bool racing, Rng rng, GameContent content)
 	{
-		var since = horse.LastRace == null ? 99 : 0;
 		if (horse.Off || horse.Watch || horse.Freshness < 48)
 			horse.Routine = Routine.Rest;
-		else if (racing || horse.Freshness < 62)
+		else if (racing || horse.Freshness < 62 || horse.Fitness > 87 || horse.LastRace?.Week == week - 1)
 			horse.Routine = Routine.Easy;
 		else
 			horse.Routine = Routine.Gallops;
 		if (!horse.Off && !horse.Watch)
 		{
-			// The week's card, much as the player might play it.
+			// The week's card, much as the player might play it. Nobody gets round to every horse every week.
+			if (rng.Chance(def == null ? 0.5 : def.Small ? 0.38 : 0.55))
+				Card();
+		}
+		Condition.Apply(horse, Condition.For(horse, Condition.Of(horse.Routine), content));
+
+		void Card()
+		{
 			var change = racing ? new Condition.Change(1, -3, 13)
 				: horse.Freshness > 64 ? horse.Fitness < 72 ? new Condition.Change(9, -6, 6) : new Condition.Change(4, -10, 20)
 				: new Condition.Change(1, 8, 2);
@@ -45,8 +51,6 @@ public static class Rivals
 					horse.Setback = Condition.Problem(rng);
 			}
 		}
-		Condition.Apply(horse, Condition.For(horse, Condition.Of(horse.Routine), content));
-		_ = since;
 	}
 
 	/// <summary>Is the horse due a run this week?</summary>
@@ -54,12 +58,16 @@ public static class Rivals
 	{
 		if (horse.Off || horse.Watch || horse.Freshness < 58 || horse.Fitness < 52)
 			return false;
-		if (horse.Age == 2 && week < 9)
+		if (horse.Age == 2 && week < BookWriter.BabyRaces)
 			return false;
 		if (horse.LastRace is not { } last)
 			return rng.Chance(0.45);
 		var weeks = week - last.Week;
-		var due = (def?.Rhythm ?? 3) + (horse.Age >= 6 ? -0.3 : 0);
+		// Nobody with a real Cup horse runs it in the two weeks before.
+		if (week is SeasonState.LastWeek - 2 or SeasonState.LastWeek - 1 && Figures.Rating(horse.Now, Figures.BestTrip(horse.Now)) > (horse.Age == 2 ? 62 : 73))
+			return false;
+		// Good horses are not run every other week: their races are picked, and prepared for.
+		var due = (def?.Rhythm ?? 3) + (horse.Age >= 6 ? -0.3 : 0) + Num.Share(Figures.Rating(horse.Now, 8), 68, 80) * 1.8;
 		return weeks >= 2 && rng.Chance(Num.Share(weeks, due - 1.6, due + 0.9));
 	}
 
@@ -72,9 +80,12 @@ public static class Rivals
 		// The trainer's opinion of the horse is a fixed, slightly wrong number.
 		var opinion = Rng.Stream(seed, $"opinion:{horse.Id}").Normal(0, Misjudged);
 		var margin = Figures.Rating(horse.Now, race.Furlongs) + BookWriter.Liking(horse, race.Surface) + opinion - Figures.ClassPar(race);
-		if (margin < (race.Type == RaceType.Stakes ? -9 : -11))
+		if (margin < (race.Type == RaceType.Stakes ? -13 : -11))
 			return 0;
 		var chance = Form.WinChance(margin + 4, 8);
+		// The best horses do not chase small stakes: they are kept for the big ones.
+		if (race.Type == RaceType.Stakes && race.Grade == 0 && margin > 4)
+			chance *= 0.4;
 		var worth = chance * race.Purse * 0.75 + 600 - race.Fee * 0.7;
 		if (worth <= 0)
 			return 0;
@@ -98,9 +109,11 @@ public static class Rivals
 		var races = state.Book.Where(r => r.Week == week).ToList();
 		var soon = state.Book.Where(r => r.Week > week && r.Week <= week + 2).ToList();
 		var wishes = new List<(Horse Horse, RaceCard Race, double Want)>();
+		foreach (var race in races.Where(r => r.Cup).OrderByDescending(r => r.Purse))
+			FillCup(state, content, race);
 		foreach (var horse in state.Horses)
 		{
-			if (horse.Stable == SeasonState.Mine && !everyone || state.Market.Exists(m => m.Horse == horse.Id))
+			if (horse.Stable == SeasonState.Mine && !everyone || state.Market.Exists(m => m.Horse == horse.Id) || state.EnteredIn(horse.Id) != null)
 				continue;
 			var def = Def(state, content, horse.Stable);
 			if (!Ready(horse, def, week, rng))
@@ -128,6 +141,43 @@ public static class Rivals
 			if (second != null)
 				wishes.Add((horse, second, next * 0.5));
 		}
+		Settle(state, content, wishes);
+		Hustle(state, content, week, races, rng, everyone);
+	}
+
+	/// <summary>Cup Day: the best horses there are, each in the race that suits it most. One place is left for you.</summary>
+	private static void FillCup(SeasonState state, GameContent content, RaceCard race)
+	{
+		double Fit(Horse horse, RaceCard r) => Figures.Rating(horse.Now, r.Furlongs) + BookWriter.Liking(horse, r.Surface) - Figures.ClassPar(r);
+		var others = state.Book.Where(r => r.Week == race.Week && r.Cup && r != race).ToList();
+		var field = state.Horses.Where(h => h.Stable != SeasonState.Mine && Conditions.Bar(h, race) == null && h.Freshness >= 60 && h.Fitness >= 55 && state.EnteredIn(h.Id) == null
+				&& !state.Market.Exists(m => m.Horse == h.Id) && Fit(h, race) > -15
+				&& !others.Any(r => Conditions.Bar(h, r) == null && Fit(h, r) > Fit(h, race) + 1))
+			.OrderByDescending(h => 0.6 * Public(h, race) + 0.4 * Figures.Rating(h.Now, race.Furlongs)).Take(9);
+		foreach (var horse in field.ToList())
+			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), Tactics = Riding(horse, Def(state, content, horse.Stable)) });
+	}
+
+	/// <summary>
+	/// A short race sends the racing secretary round the barns: horses that were not due yet, but are fit to run, are
+	/// talked into it.
+	/// </summary>
+	private static void Hustle(SeasonState state, GameContent content, int week, List<RaceCard> races, Rng rng, bool everyone)
+	{
+		foreach (var race in races.Where(r => r.Entries.Count < 7).OrderByDescending(r => r.Entries.Count))
+		{
+			var willing = state.Horses.Where(h => (everyone || h.Stable != SeasonState.Mine) && !h.Off && !h.Watch && h.Freshness >= 64 && h.Fitness >= 55 && (h.Age > 2 || week >= BookWriter.BabyRaces)
+					&& week - (h.LastRace?.Week ?? -99) >= 2 && state.EnteredIn(h.Id) == null && !state.Market.Exists(m => m.Horse == h.Id))
+				.Select(h => (Horse: h, Def: Def(state, content, h.Stable)))
+				.Select(h => (h.Horse, h.Def, Want: Want(h.Horse, race, h.Def, state.Seed)))
+				.Where(h => h.Want > 0 && rng.Chance(0.7)).OrderByDescending(h => h.Want).Take(7 - race.Entries.Count).ToList();
+			foreach (var (horse, def, _) in willing)
+				race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), ForTag = Conditions.NeedsTag(horse, race), Tactics = Riding(horse, def) });
+		}
+	}
+
+	private static void Settle(SeasonState state, GameContent content, List<(Horse Horse, RaceCard Race, double Want)> wishes)
+	{
 		// Races fill in order of how good the horses are: the best records get into stakes, the keenest into the rest.
 		var used = new HashSet<int>();
 		foreach (var (horse, race, _) in wishes.OrderByDescending(w => w.Race.Type == RaceType.Stakes ? 1e6 + w.Horse.Career().Earnings + 20000 * w.Horse.LastRace?.Figure ?? 0 : w.Want))

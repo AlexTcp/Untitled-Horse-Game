@@ -61,7 +61,6 @@ public sealed partial class SeasonEngine
 		S.Wet = RollWeather(rng, S.RainChance);
 		foreach (var race in S.ThisWeek.ToList())
 		{
-			FillField(race, rng);
 			DrawPosts(race);
 			Rivals.NameRiders(S, Content, race, rng);
 			Rivals.Claims(S, Content, race, rng);
@@ -80,7 +79,7 @@ public sealed partial class SeasonEngine
 	private void FillField(RaceCard race, Rng rng)
 	{
 		var small = S.Stables.Where(s => s.Small).ToList();
-		for (var tries = 0; race.Entries.Count < RaceCard.FewestRunners + 1 && tries < 30; tries++)
+		for (var tries = 0; race.Entries.Count < RaceCard.FewestRunners && tries < 30; tries++)
 		{
 			var age = race.Ages switch { "2yo" => 2, "3yo" => 3, "4up" => rng.Int(4, 7), _ => rng.Int(3, 7) };
 			var horse = AddRival(rng, rng.Pick(small).Id, Math.Clamp(Figures.ClassPar(race) + rng.Normal(-3, 3), 38, 86), star: false, age, race.Fillies ? Sex.Female : null);
@@ -201,7 +200,7 @@ public sealed partial class SeasonEngine
 		if (position == 1 && race.Type == RaceType.Stakes)
 			stable.StakesWins++;
 		if (field >= FullField)
-			stable.Points += Points(race, position);
+			Credit(stable, Points(race, position));
 		if (horse.Stable != SeasonState.Mine || race.Week < 1)
 			return earned;
 		Pay("Purses", earned);
@@ -209,6 +208,12 @@ public sealed partial class SeasonEngine
 		var riding = position switch { 1 => earned / 10, 2 or 3 => earned / 20, _ => 0 };
 		Pay("Jockeys", -Math.Max(110, riding));
 		return earned;
+	}
+
+	private static void Credit(Stable stable, int points)
+	{
+		stable.Points = Math.Max(0, stable.Points + points);
+		stable.Reputation = Math.Max(0, stable.Reputation + points);
 	}
 
 	/// <summary>Races smaller than this do not count for reputation.</summary>
@@ -222,10 +227,10 @@ public sealed partial class SeasonEngine
 			RaceType.MaidenClaiming => 3,
 			RaceType.Claiming => race.Tag >= 40000 ? 5 : race.Tag >= 20000 ? 4 : 3,
 			RaceType.MaidenSpecial => 6,
-			RaceType.Allowance1 => 7,
-			RaceType.Allowance2 => 9,
-			RaceType.OptionalClaiming => 9,
-			_ => race.Cup ? 60 : race.Grade switch { 1 => 45, 2 => 30, 3 => 22, _ => 15 },
+			RaceType.Allowance1 => 6,
+			RaceType.Allowance2 => 8,
+			RaceType.OptionalClaiming => 8,
+			_ => race.Cup ? 25 : race.Grade switch { 1 => 18, 2 => 15, 3 => 12, _ => 10 },
 		};
 		return position switch { 1 => win, 2 => (int)Math.Round(win * 0.4), 3 => (int)Math.Round(win * 0.2), 4 => race.Type == RaceType.Stakes ? 1 : 0, _ => 0 };
 	}
@@ -330,6 +335,24 @@ public sealed partial class SeasonEngine
 			Say("rival", $"{winner.Name} took the {race.Name} for {S.Stables[winner.Stable].Trainer} by {Units.Margin(margin)}.", winner.Id);
 	}
 
+	/// <summary>What the track gives its leading trainer.</summary>
+	public const int TitlePurse = 25000;
+
+	/// <summary>The training title of a meet goes to the stable with the most points at it.</summary>
+	private void CloseMeet()
+	{
+		var meet = Content.Meet(S.Week);
+		var first = S.Standings()[0];
+		S.Meets.Add(new MeetResult { Meet = meet.Name, Week = S.Week, Winner = first.Id, Trainer = first.Trainer, Points = first.Points, MyPoints = S.Me.Points, MyRank = Rank });
+		if (first.Id == SeasonState.Mine)
+		{
+			Pay("Training title", TitlePurse);
+			Say("win", $"Leading trainer of the {meet.Name}! Your name goes on the board by the paddock.");
+		}
+		else
+			Say("rival", $"{first.Trainer} is leading trainer of the {meet.Name} with {first.Points} points. You finished {Ordinal(Rank)} with {S.Me.Points}.");
+	}
+
 	/// <summary>Runs whatever has not been run and closes the day.</summary>
 	public string EndRaceDay()
 	{
@@ -357,6 +380,8 @@ public sealed partial class SeasonEngine
 					Say("vet", $"{horse.Name} has caught the cough: a week off.", horse.Id);
 				}
 		}
+		if (S.Week == Content.Meet(S.Week).LastWeek)
+			CloseMeet();
 		S.Phase = Phase.Evening;
 		OfferCards();
 		return null;

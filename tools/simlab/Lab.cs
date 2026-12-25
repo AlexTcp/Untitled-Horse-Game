@@ -25,6 +25,9 @@ public static class Lab
 		["orders"] = ("What the trainer's instructions are worth, by horse and by pace", RaceExperiments.Orders),
 		["season"] = ("One bot season, week by week [--plan careful] [--seed n] [--barn id] [--news n]", SeasonLab.Diary),
 		["plans"] = ("Many bot seasons for every plan [--seeds n] [--plan a,b] [--class n]", SeasonLab.Plans),
+		["chances"] = ("How many races the player's horses can find [--plan name] [--seeds n]", SeasonLab.Chances),
+		["cost"] = ("Where a season's time goes [--seeds n]", SeasonLab.Cost),
+		["world"] = ("The racing world in numbers: fields, class levels, favourites, claims [--seeds n] [--plan name]", WorldLab.World),
 		["traffic"] = ("Look for overlaps, jumps and impossible speeds in many races [--races n]", RaceBasics.Traffic),
 	};
 
@@ -36,6 +39,8 @@ public static class Lab
 				Console.WriteLine($"{name,-12} {what}");
 			return args.Length == 0 || args[0] is "help" or "--help" ? 0 : 2;
 		}
+		// Long runs step aside for whatever else the machine is doing.
+		Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 		var clock = Stopwatch.StartNew();
 		var options = new Options(args.Skip(1).ToArray());
 		// --set Name=value,Name=value tries other riding numbers without a rebuild.

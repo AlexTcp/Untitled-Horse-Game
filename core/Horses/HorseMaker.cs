@@ -18,6 +18,9 @@ public sealed class HorseOrder
 	public Temperament? Temperament;
 	public bool Star, Front;
 
+	/// <summary>More than 1 for a horse somebody believes in: more room to get better than most have.</summary>
+	public double Promise = 1;
+
 	/// <summary>Weeks into the season: a two-year-old in the fall is further along than one in the spring.</summary>
 	public int Week = 1;
 }
@@ -53,11 +56,14 @@ public sealed class HorseMaker(GameContent content)
 			quality * 0.45 + 33 + rng.Normal(0, 8),
 		];
 		// Room beyond the present level: young horses have more of it, and some never use it.
+		// Most have a little, a few have a great deal, and nobody can tell which by looking.
 		var short_ = ShortOf(horse.Age, horse.Growth, order.Week);
+		var luck = rng.Next();
+		var hidden = Math.Min(18, order.Promise * 3.2 * (order.Age <= 3 ? 5.0 : order.Age == 4 ? 2.8 : 1.3) * luck * luck * luck);
 		for (var i = 0; i < 5; i++)
 		{
 			var now = Math.Clamp(top[i], 20, 97);
-			var spare = Math.Max(0, rng.Normal(order.Age <= 3 ? 4 : 2, order.Age <= 3 ? 4 : 2));
+			var spare = 0.5 + hidden * rng.Range(0.6, 1.4);
 			horse.Ceiling[i] = Math.Clamp(now + spare, 22, 99);
 			horse.Now[i] = Math.Clamp(now - short_ * rng.Range(0.75, 1.25), 15, 97);
 		}

@@ -51,12 +51,18 @@ public sealed class SeasonState
 	public List<RaceCard> Book { get; set; } = [];
 	public List<PastRace> Results { get; set; } = [];
 
+	/// <summary>Meets that are over, and who won their training titles.</summary>
+	public List<MeetResult> Meets { get; set; } = [];
+
 	// The training deck.
 	public List<Card> Draw { get; set; } = [];
 	public List<Card> Hand { get; set; } = [];
 	public List<Card> Discard { get; set; } = [];
 	public int NextCard { get; set; } = 1;
 	public int Sets { get; set; }
+
+	/// <summary>Freelance riders hired this week, each for one more set.</summary>
+	public int Freelance { get; set; }
 
 	/// <summary>Cards taken this week, in order, as the week's training log.</summary>
 	public List<Played> Log { get; set; } = [];
@@ -74,6 +80,7 @@ public sealed class SeasonState
 	/// <summary>Refinements and card removals left at this break.</summary>
 	public int Refinements { get; set; }
 	public int Removals { get; set; }
+	public int PaidRefinements { get; set; }
 
 	// This week's help.
 	public double ClaimDiscount { get; set; }
@@ -128,14 +135,32 @@ public sealed class Stable
 	public Silks Silks { get; set; } = new();
 	public bool Small { get; set; }
 
-	// This season.
+	/// <summary>Reputation points won at the present meet. They decide the training title and the next track's stalls.</summary>
 	public int Points { get; set; }
+
+	/// <summary>Points of the whole season: what your name is worth.</summary>
+	public int Reputation { get; set; }
+
+	// This season.
 	public int Starts { get; set; }
 	public int Wins { get; set; }
 	public int Seconds { get; set; }
 	public int Thirds { get; set; }
 	public int Earnings { get; set; }
 	public int StakesWins { get; set; }
+}
+
+/// <summary>How a meet ended.</summary>
+public sealed class MeetResult
+{
+	public string Meet { get; set; } = "";
+	public int Week { get; set; }
+	public int Winner { get; set; }
+	public string Trainer { get; set; } = "";
+	public int Points { get; set; }
+	public int MyPoints { get; set; }
+	public int MyRank { get; set; }
+	public bool Mine => Winner == SeasonState.Mine;
 }
 
 /// <summary>One copy of a card in the deck.</summary>
@@ -171,6 +196,9 @@ public sealed class ForSale
 
 	/// <summary>Who is selling and why, in a line.</summary>
 	public string Story { get; set; } = "";
+
+	/// <summary>Your vet has been over it.</summary>
+	public bool Checked { get; set; }
 }
 
 public sealed class PendingEvent

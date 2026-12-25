@@ -4,6 +4,7 @@ using System.Linq;
 using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
+using HorseGame.Core.Training;
 
 namespace HorseGame.Core.Season;
 
@@ -112,7 +113,7 @@ public sealed partial class SeasonEngine
 	private double Appeal(Horse horse, RaceCard race, int jockey)
 	{
 		var chance = Math.Clamp(Rivals.Public(horse, race) - Figures.ClassPar(race) + 4, -8, 10);
-		return 57 + Math.Min(18, S.Me.Points * 0.11) + chance * 0.9 + 4 * Math.Min(3, horse.Riders.GetValueOrDefault(jockey)) + Perk("riders") + S.RiderGoodwill
+		return 57 + Math.Min(18, S.Me.Reputation * 0.11) + chance * 0.9 + 4 * Math.Min(3, horse.Riders.GetValueOrDefault(jockey)) + Perk("riders") + S.RiderGoodwill
 			+ (race.Type == RaceType.Stakes ? 4 : 0);
 	}
 
@@ -265,25 +266,32 @@ public sealed partial class SeasonEngine
 			AddToMarket(rng, looked: Perk("marketLook"));
 	}
 
-	/// <summary>Puts a horse up for sale: often one that already runs here, sometimes a stranger.</summary>
+	/// <summary>
+	/// Puts a horse up for sale: usually one that already races here, sometimes a youngster nobody has seen run. Agents
+	/// know what you can spend, and call about horses near it.
+	/// </summary>
 	private void AddToMarket(Rng rng, double looked)
 	{
 		Horse horse = null;
-		if (rng.Chance(0.5))
+		var budget = Math.Max(20000, S.Money);
+		if (rng.Chance(0.68))
 		{
-			var candidates = S.Horses.Where(h => h.Stable != SeasonState.Mine && S.Stables[h.Stable].Small && !h.Off && S.EnteredIn(h.Id) == null && !S.Market.Exists(m => m.Horse == h.Id)).ToList();
+			var candidates = S.Horses.Where(h => h.Stable != SeasonState.Mine && !h.Off && h.Lines.Count > 0 && S.EnteredIn(h.Id) == null && !S.Market.Exists(m => m.Horse == h.Id)
+				&& Figures.Value(h) is var v && v > budget * 0.25 && v < budget * 1.15).ToList();
 			if (candidates.Count > 0)
-				horse = rng.Pick(candidates);
+				horse = rng.Pick(candidates, h => S.Stables[h.Stable].Small ? 2 : 1);
 		}
 		if (horse == null)
 		{
 			var small = S.Stables.Where(s => s.Small).ToList();
-			var age = rng.Pick<(int Age, double W)>([(2, 3), (3, 3), (4, 2), (5, 1)], a => a.W).Age;
-			horse = AddRival(rng, rng.Pick(small).Id, Math.Clamp(rng.Normal(60, 7), 46, 78), star: false, age);
-			horse.Seen.Add(S.Book.Count > 0 ? S.Book[0].Track : "");
+			var age = S.Week < 14 && rng.Chance(0.4) ? 3 : 2;
+			horse = AddRival(rng, rng.Pick(small).Id, Math.Clamp(rng.Normal(63 + Math.Min(6, S.Money / 40000.0), 6), 50, 82), star: false, age);
+			horse.Before = new CareerTotals();
 		}
 		var value = Figures.Value(horse);
-		string[] stories = ["The partners have fallen out.", "Owner is buying a boat.", "Reducing the string before the next meet.", "Bred to sell, and here we are.", "Trainer says there is a better trip for this one somewhere else.", "Dispersal: everything goes.", "Has outgrown the farm."];
+		string[] stories = horse.Lines.Count == 0
+			? ["Never been to the races. Moves well.", "By a good sire, out of a mare nobody remembers.", "The farm needs a new roof.", "A yearling buyer changed his mind."]
+			: ["The partners have fallen out.", "Owner is buying a boat.", "Reducing the string before the next meet.", "Trainer says there is a better trip for this one somewhere else.", "Dispersal: everything goes.", "Has run through its conditions here.", "They need the stall for a two-year-old."];
 		S.Market.Add(new ForSale { Horse = horse.Id, Price = Figures.RoundPrice(value * rng.Range(0.88, 1.25)), Story = $"{S.Stables[horse.Stable].Name}. {rng.Pick(stories)}" });
 		if (looked > 0)
 			for (var i = 0; i < 5; i++)
@@ -291,6 +299,35 @@ public sealed partial class SeasonEngine
 				horse.Known.Now[i].Read(rng.Normal(horse.Now[i], looked), looked);
 				horse.Known.Ceiling[i].Read(rng.Normal(horse.Ceiling[i], looked * 1.6), looked * 1.6);
 			}
+	}
+
+	public const int VetCheck = 1500;
+
+	/// <summary>Has a horse for sale looked over and jogged up: money for a much better idea of what it is.</summary>
+	public string Inspect(int horseId)
+	{
+		var sale = S.Market.Find(m => m.Horse == horseId);
+		if (sale == null)
+			return "No longer for sale";
+		if (S.Phase is not (Phase.Planning or Phase.Break))
+			return "Not while racing is on";
+		if (sale.Checked)
+			return "Already looked over";
+		if (S.Money < VetCheck)
+			return "Not enough money";
+		Pay("Horses bought", -VetCheck);
+		sale.Checked = true;
+		var horse = S.Horse(horseId);
+		var rng = Stream($"inspect:{S.Week}:{horseId}");
+		for (var i = 0; i < 5; i++)
+		{
+			horse.Known.Now[i].Read(rng.Normal(horse.Now[i], 5), 5);
+			horse.Known.Ceiling[i].Read(rng.Normal(horse.Ceiling[i], 7), 7);
+			Effects.Order(horse.Known, i);
+		}
+		foreach (var note in Effects.Study(horse, 0.7, "", Content))
+			Remark(horse, "Agent", note);
+		return null;
 	}
 
 	public string WhyNotBuy(ForSale sale)

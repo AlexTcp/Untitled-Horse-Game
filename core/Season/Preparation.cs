@@ -28,7 +28,7 @@ public static class Preparation
 		var fitness = condition ? horse.Fitness / 100 : GoodFitness;
 		var fresh = condition ? horse.Freshness / 100 : GoodFreshness;
 		var edge = condition ? horse.Edge / 100 : GoodEdge;
-		p.Cruise *= 1 - 0.030 * (1 - fitness) * (1 - fitness);
+		p.Cruise *= 1 - 0.045 * (1 - fitness) * (1 - fitness);
 		p.Reserve *= (1 - 0.30 * (1 - fresh) * (1 - fresh)) * (0.97 + 0.06 * edge);
 		p.Top *= 0.996 + 0.008 * edge;
 		p.Quickness *= 0.96 + 0.08 * edge;

@@ -99,6 +99,23 @@ public sealed partial class SeasonEngine
 		return null;
 	}
 
+	/// <summary>What a freelance rider asks for one more set this week. The second and third are dearer.</summary>
+	public int SetCost => 1000 * (S.Freelance + 1) * (S.Freelance + 1);
+
+	public string HireRider()
+	{
+		if (S.Phase != Phase.Planning)
+			return "The week is already under way";
+		if (S.Freelance >= 3)
+			return "Nobody else is free this week";
+		if (SetCost > S.Money)
+			return "Not enough money";
+		Pay("Training", -SetCost);
+		S.Freelance++;
+		S.Sets++;
+		return null;
+	}
+
 	private Played LastRepeatable() => S.Log.LastOrDefault(p => p.Horses.Count == 1 && Content.Card(p.Card) is { Target: CardTarget.Horse, Family: not CardFamily.Office });
 
 	/// <summary>

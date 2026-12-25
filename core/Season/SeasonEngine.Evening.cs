@@ -118,8 +118,8 @@ public sealed partial class SeasonEngine
 	public StallAnswer Application(int week, int points)
 	{
 		var harder = 1 + (S.Class - 1) * 0.18;
-		int[] steps = week <= 8 ? [12, 32, 60, 100] : [36, 78, 130, 200];
-		int[] stalls = [4, 6, 8, 10];
+		int[] steps = week <= 8 ? [8, 16, 30, 48] : [12, 24, 42, 64];
+		int[] stalls = week <= 8 ? [5, 6, 8, 10] : [5, 8, 10, 12];
 		var least = (int)(steps[0] * harder);
 		var given = 0;
 		for (var i = 0; i < steps.Length; i++)
@@ -128,10 +128,10 @@ public sealed partial class SeasonEngine
 		var text = given switch
 		{
 			0 => "The racing secretary regrets that all stalls have been allotted.",
-			4 => "Four stalls at the far end. It is a start.",
+			5 => "Five stalls at the far end. It is a start.",
 			6 => "Six stalls, with a view of the hay barn.",
 			8 => "Eight stalls on the main path. People will notice.",
-			_ => "Ten stalls by the gap, where the best barns are.",
+			_ => $"{(given == 10 ? "Ten" : "Twelve")} stalls by the gap, where the best barns are.",
 		};
 		return new StallAnswer(given, points, least, text);
 	}
@@ -148,6 +148,7 @@ public sealed partial class SeasonEngine
 		S.Phase = Phase.Break;
 		S.Refinements = 2;
 		S.Removals = 2;
+		S.PaidRefinements = 0;
 		var rng = Stream($"break:{S.Week}");
 		S.Applicants.Clear();
 		var free = Content.Staff.Where(d => S.Staff.All(m => m.Def != d.Id)).ToList();
@@ -192,15 +193,24 @@ public sealed partial class SeasonEngine
 		return null;
 	}
 
+	/// <summary>The first refinements of a break are free. After that a clinic with an old master costs money.</summary>
+	public int RefineCost => S.Refinements > 0 ? 0 : 10000 * (S.PaidRefinements + 1);
+
 	public string Refine(int cardId)
 	{
 		var card = Deck.FirstOrDefault(c => c.Id == cardId);
-		if (S.Phase != Phase.Break || S.Refinements <= 0)
-			return "No refinements left";
+		if (S.Phase != Phase.Break)
+			return "Only between meets";
 		if (card == null || card.Refined || Content.Card(card.Def).Refined == null)
 			return "This card cannot be refined";
+		if (RefineCost > S.Money)
+			return "Not enough money";
+		Pay("Training", -RefineCost);
 		card.Refined = true;
-		S.Refinements--;
+		if (S.Refinements > 0)
+			S.Refinements--;
+		else
+			S.PaidRefinements++;
 		return null;
 	}
 
@@ -227,6 +237,8 @@ public sealed partial class SeasonEngine
 		if (horses > S.Stalls)
 			return $"You have {horses} horses and {S.Stalls} stalls: sell {horses - S.Stalls} first";
 		S.Applicants.Clear();
+		foreach (var stable in S.Stables)
+			stable.Points = 0;
 		BeginWeek();
 		CheckMoney();
 		return null;
@@ -306,7 +318,7 @@ public sealed partial class SeasonEngine
 					horse.Settled = Num.Clamp01(horse.Settled + effect.Amount);
 				break;
 			case "reputation":
-				S.Me.Points += (int)effect.Amount;
+				Credit(S.Me, (int)effect.Amount);
 				break;
 			case "cash":
 				Pay("Around the barn", (int)effect.Amount);
@@ -358,7 +370,7 @@ public sealed partial class SeasonEngine
 	{
 		if (ending == Ending.Plain)
 		{
-			var first = S.Standings()[0].Id == SeasonState.Mine;
+			var first = S.Meets[^1].Mine;
 			var cup = S.Results.Any(r => r.Cup && r.Stables[0] == SeasonState.Mine);
 			ending = first && cup ? Ending.GrandSeason : cup ? Ending.CupWinner : first ? Ending.LeadingTrainer : Ending.Plain;
 		}

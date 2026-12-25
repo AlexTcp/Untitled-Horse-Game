@@ -90,7 +90,7 @@ public static class TestRunner
 		var slow = new List<(string Name, double Seconds)>();
 		var clock = Stopwatch.StartNew();
 		// Leave some of the machine to others.
-		var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount * 3 / 4) };
+		var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
 		Parallel.ForEach(tests, options, test =>
 		{
 			var one = Stopwatch.StartNew();

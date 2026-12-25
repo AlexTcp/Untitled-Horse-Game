@@ -13,16 +13,16 @@ public static class Condition
 	public const double FitToRun = 35;
 
 	/// <summary>Edge that is still there a week later.</summary>
-	public const double EdgeKept = 0.68;
+	public const double EdgeKept = 0.78;
 
 	public readonly record struct Change(double Fitness, double Freshness, double Edge);
 
 	/// <summary>What a week of a routine does, before the horse's own nature is counted in.</summary>
 	public static Change Of(Routine routine) => routine switch
 	{
-		Routine.Rest => new(-4, 30, -14),
-		Routine.Easy => new(-1, 18, -6),
-		_ => new(4.5, 7, 0),
+		Routine.Rest => new(-7, 25, -9),
+		Routine.Easy => new(-3, 14, -3),
+		_ => new(5, 4, 3),
 	};
 
 	/// <summary>The change this horse would really see: recovery and conditioning differ by horse, and both slow down near the top.</summary>
@@ -30,7 +30,7 @@ public static class Condition
 	{
 		var fitness = change.Fitness;
 		if (fitness > 0)
-			fitness *= content.QuirkSum(horse, "fitnessGain", 1) * Num.Remap(horse.Fitness, 60, 100, 1, 0.35) * Num.Remap(horse.Freshness, 20, 60, 0.4, 1);
+			fitness *= content.QuirkSum(horse, "fitnessGain", 1) * Num.Remap(horse.Fitness, 60, 100, 1, 0.2) * Num.Remap(horse.Freshness, 20, 60, 0.4, 1);
 		var freshness = change.Freshness;
 		if (freshness > 0)
 			freshness *= content.QuirkSum(horse, "recovery", 1) * (horse.Age <= 2 ? 1.08 : horse.Age >= 7 ? 0.90 : 1);
