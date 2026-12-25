@@ -134,7 +134,10 @@ NATURAL = {"G4": 0.02, "C5": 0.0, "E5": -0.12, "G5": 0.03}
 
 
 def first_call(r, eighth, start=0.014):
-    """The call as notes for a cornet in B flat, with the small unevenness of a man who has played it ten thousand times."""
+    """The call as notes for a field trumpet in G, with the small unevenness of a man who has played it ten thousand times.
+
+    In that key, the old one for such horns, it opens on the very notes of the game's own tune (tune.py) and never jars with it.
+    """
     notes, at, bar_beat = [], start, 2.0
     for i, (name, long) in enumerate(FIRST_CALL):
         if name is None:
@@ -144,7 +147,7 @@ def first_call(r, eighth, start=0.014):
         on_beat = abs(bar_beat % 3) < 0.01
         strength = 0.70 + (0.12 if on_beat else 0) - (0.06 if fast else 0) + (0.05 if name == "G5" else 0) + r.normal(0, 0.015)
         held = eighth * long * (0.80 if fast else 0.78 if long == 1 else 1)
-        notes.append(Note(at + r.normal(0, 0.005), midi(name) - 2 + NATURAL[name] + r.normal(0, 0.02), held, strength))
+        notes.append(Note(at + r.normal(0, 0.005), midi(name) - 5 + NATURAL[name] + r.normal(0, 0.02), held, strength))
         at, bar_beat = at + eighth * long, bar_beat + long
     return notes
 

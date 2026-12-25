@@ -159,6 +159,23 @@ def hooves_wet(r):
     return field(r, "wet", WET)
 
 
+@sound("canter", trim=-1, variants=3)
+def canter(r, i):
+    """One horse sent off to the training track. A canter has three beats: a hind foot, two feet almost together, a front foot."""
+    x = np.zeros(samples(1.98))
+    stride = (0.470, 0.488, 0.455)[i]
+    for s in range(4):
+        metres = 7 + 6.5 * s                            # it goes away from us
+        gain = (7 / metres) ** 0.85
+        for beat, weight, front in ((0.0, 0.80, False), (0.300, 0.62, False), (0.335, 0.76, True), (0.590, 1.0, True)):
+            if s == 3 and beat > 0.5:
+                continue
+            foot = distance(footfall(r, "dirt", front), metres * 2)
+            put(x, foot, 0.002 + (s + beat) * stride + (s + beat > 0) * r.normal(0, 0.006), gain * weight * np.exp(r.normal(0, 0.08)))
+        put(x, snorting(r), (s + 0.62) * stride, 0.075 * gain)
+    return x
+
+
 @sound("hoof_dirt", variants=4)
 def hoof_dirt(r, i):
     return footfall(r, "dirt")

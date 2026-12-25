@@ -122,7 +122,7 @@ class Piece:
     bpm: float
     sections: list                                   # (name, bars, chords)
     parts: dict = field(default_factory=dict)        # part name to list of events
-    melody: list = field(default_factory=list)       # which part carries the tune in each section, for the checks
+    melody: list = field(default_factory=list)       # the parts that carry the tune, for the checks
     ends: list = field(default_factory=list)         # beats at which a phrase ends, for the checks and for the breathing
 
     @property
@@ -187,7 +187,6 @@ ROLL = "b 1 2 3 2 1"
 FALL = "b 3 2 1 2 3"
 OPEN = "b . 2 3 2 ."
 STEP = "b . 1 . 2 3"
-PINCH = "b+3 . 1 2 3 2"
 TURN = "b 1 2 3 3 2"        # for a bar that hangs on D7sus: the third finger falls from G to F sharp on the last beat
 LEAN = "b . 2 3 2+3 ."      # for G over D and its D7
 A1_HAND = [ROLL, OPEN, ROLL, FALL, STEP, OPEN, ROLL, TURN]
@@ -563,6 +562,8 @@ def review():
         p = make()
         print(f"\n{p.name}: {p.bars} bars, {p.bpm} to the minute, {p.seconds:.1f} s")
         print_score(p, tune_of(p))
+        grid, at = timing(p), np.cumsum([0] + [bars * BEATS for _, bars, _ in p.sections[:-1]])
+        print("  sections at", ", ".join(f"{grid[beat]:.2f}" for beat in at), "s (Sound.cs starts a piece at one of these)")
         wrong = faults(p)
         print(f"{p.name}: " + ("every rule kept" if not wrong else f"{len(wrong)} broken"))
         for w in wrong:
