@@ -26,6 +26,9 @@ public sealed partial class RaceSim
 	/// <summary>Closest a horse's centre line gets to the rail.</summary>
 	public const double RailGap = 0.75;
 
+	/// <summary>How far out the deeper going along the rail reaches: nothing is left of it three paths off.</summary>
+	private const double RailDeep = 3.2;
+
 	/// <summary>Centre to centre of two stalls in the gate.</summary>
 	public const double StallWidth = 1.1;
 
@@ -65,6 +68,7 @@ public sealed partial class RaceSim
 		public double NextJudgement;
 		public double Want;
 		public double LaneTarget;
+		public bool Tucking;       // easing back to drop in behind
 		public double PullBase;
 		public double PaceTax;     // extra cost of being hustled along faster than it likes
 		public double Even;
@@ -74,11 +78,12 @@ public sealed partial class RaceSim
 		// Surroundings, refreshed as it moves.
 		public Runner Behind;      // the horse it is stuck behind, if any
 		public double CoverGap = 99;
+		public double Hemmed;      // 0 to 1: a horse lapped on its outside
 		public double BlockedFor;
 		public RunnerFlags Flags;
 
 		// For the chart.
-		public double Extra, Held, Fought, PeakSpeed, GateLoss;
+		public double Extra, Held, Fought, PeakSpeed, GateLoss, Bogged;
 		public double ReserveAtHalf = 1, ReserveAtTurn = 1;
 		public bool SaidBlocked, SaidTiring, SaidAsked, SaidPulling, SlowAway;
 		public double WideTurnMetres, TurnMetres;
@@ -198,7 +203,7 @@ public sealed partial class RaceSim
 				continue;
 			if (r.Home)
 				PullUp(r);
-			else if ((_tick + r.Index) % 3 == 0)
+			else if ((_tick + r.Index) % 3 == 0 || r.Want == 0) // the first decision comes as the gate opens, whatever the post
 				Ride(r);
 		}
 		// Leaders move first, so a horse behind reacts to where the one in front now is.
@@ -306,11 +311,24 @@ public sealed partial class RaceSim
 			r.TurnMetres += r.Rate * Step;
 			r.WideTurnMetres += r.Rate * Step * (r.D - RailGap);
 		}
+		// The ground is deeper down on the inside, where everyone runs and the water drains to.
+		if (r.D < RailDeep)
+		{
+			var deep = Setup.RailDepth * (1 - (r.D - RailGap) / (RailDeep - RailGap));
+			cost *= 1 + deep;
+			r.Bogged += deep / 3 * r.V * Step; // speed goes with the cube root of effort
+		}
+		// Inside another horse there is no way out and no rest. The one on the outside has the say.
+		if (r.Hemmed > 0 && r.S > 45)
+			cost *= 1 + _tuning.Hemmed * r.Hemmed * (1 - 0.6 * r.P.Bold);
+		// A natural front-runner loose on the lead drops its head and enjoys itself.
+		if (r.Place == 0 && r.S > 45 && SecondBehind(r) > 3)
+			cost *= 1 - _tuning.Loose * Math.Max(0, 1 - 2 * r.P.Early);
 		var covered = r.CoverGap < 6.5;
 		if (covered)
 		{
 			var close = 1 - r.CoverGap / 6.5;
-			cost *= 1 - _tuning.Cover * close;
+			cost *= 1 - (_dirt ? _tuning.CoverDirt : _tuning.Cover) * close;
 			if (_dirt)
 				cost *= 1 + 0.030 * r.P.Kickback * close;
 			r.Flags |= RunnerFlags.Covered;
@@ -498,6 +516,7 @@ public sealed partial class RaceSim
 				Behind = behind,
 				Calls = r.Calls,
 				ExtraGround = r.Extra,
+				DeepGoing = r.Bogged,
 				HeldUp = r.Held,
 				GateLoss = r.GateLoss,
 				Fought = r.Fought,
@@ -534,6 +553,9 @@ public sealed class RunnerResult
 
 	/// <summary>Metres run beyond the race distance, by going wide or weaving.</summary>
 	public double ExtraGround;
+
+	/// <summary>About how many metres the deeper ground near the rail cost.</summary>
+	public double DeepGoing;
 
 	/// <summary>Metres lost while held up in traffic after being asked to run.</summary>
 	public double HeldUp;

@@ -39,6 +39,9 @@ public sealed partial class SeasonEngine
 
 	public Going GoingFor(RaceCard race) => Ground.Of(race.Surface, S.Wet);
 
+	/// <summary>Depth of the rail path for a race this week. Synthetic tracks ride the same all over.</summary>
+	public double RailFor(RaceCard race) => race.Surface == Surface.Synthetic ? 0.016 : race.Week == S.Week ? S.Rail : RaceTuning.FairRail;
+
 	/// <summary>Closes entries and starts the racing day. Planning is over for this week.</summary>
 	public string GoRacing()
 	{
@@ -121,7 +124,7 @@ public sealed partial class SeasonEngine
 	private (RaceSetup Setup, List<double> Days) SetUp(RaceCard race, Going going)
 	{
 		var course = Content.Track(race.Track).Courses.First(c => c.Surface == race.Surface).Build();
-		var setup = new RaceSetup { Path = new RacePath(course, race.Furlongs), Going = going, Seed = Rng.Derive(S.Seed, $"race:{race.Id}") };
+		var setup = new RaceSetup { Path = new RacePath(course, race.Furlongs), Going = going, Seed = Rng.Derive(S.Seed, $"race:{race.Id}"), RailDepth = RailFor(race) };
 		var days = new List<double>();
 		foreach (var entry in race.Entries.OrderBy(e => e.Post))
 		{

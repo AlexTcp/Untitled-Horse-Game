@@ -25,6 +25,11 @@ public sealed partial class RaceSim
 		r.Compliance = Num.Clamp01(0.38 + 0.30 * r.Rider.Hands + 0.28 * p.Sense + 0.12 * r.Entrant.Partnership - 0.18 * p.Keen);
 		r.Plan = Num.Lerp(p.Early, asked, r.Compliance);
 
+		// Drawn wide with the first turn close, a rider goes at once or takes back at once. Staying out there loses either way.
+		var wide = Num.Share(r.D, 4.5, 11) * (1 - Num.Share(FirstTurn(), 100, 420));
+		if (tactics.Position == PositionCall.JockeysCall)
+			r.Plan = Num.Clamp01(r.Plan + (r.Plan < 0.22 ? -0.15 : _tuning.WideTakeBack) * wide);
+
 		// Wanting the lead: natural front-runners do, and so does anyone sent for it.
 		var willing = 1 - Num.Share(r.Plan, 0.05, 0.32);
 		r.Commit = Num.Clamp01(willing * (tactics.Position == PositionCall.Lead ? 1.0 : 0.75) + 0.35 * p.NeedsLead);
@@ -34,10 +39,10 @@ public sealed partial class RaceSim
 
 		r.MoveAt = tactics.Move switch
 		{
-			MoveCall.Early => 820,
-			MoveCall.OnTheTurn => 560,
-			MoveCall.Wait => 320,
-			_ => 400 + 150 * r.Plan,
+			MoveCall.Early => 800,
+			MoveCall.OnTheTurn => 540,
+			MoveCall.Wait => 280,
+			_ => 380 + 70 * r.Plan,
 		};
 		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, 35 * (1.3 - r.Rider.Tactics));
 
@@ -49,12 +54,21 @@ public sealed partial class RaceSim
 		};
 
 		// Asking a horse to run against its nature costs something either way.
-		var restrained = Math.Max(0, r.Plan - p.Early);
+		var restrained = Math.Max(0, Num.Lerp(p.Early, asked, r.Compliance) - p.Early);
 		var hustled = Math.Max(0, p.Early - r.Plan);
 		r.PullBase = Num.Clamp01((p.Keen + 0.55 * restrained) * (1.15 - 0.45 * r.Rider.Hands) * (1.2 - 0.45 * p.Sense));
 		r.Waste = 0;
 		r.PaceTax = 0.014 * hustled * (1.2 - 0.5 * r.Rider.Hands);
 		NewJudgement(r);
+	}
+
+	/// <summary>Metres from the start to the first turn.</summary>
+	private double FirstTurn()
+	{
+		foreach (var segment in Path.Segments)
+			if (segment.Bend > 0)
+				return segment.Start;
+		return _distance;
 	}
 
 	/// <summary>Nobody has a perfect clock in their head. Better riders are closer.</summary>
@@ -89,6 +103,8 @@ public sealed partial class RaceSim
 		else
 			want = TrackPace(r, leader, left);
 
+		if (!asking)
+			TuckIn(r, leader, ref want);
 		Settle(r, ref want, asking, leader == r);
 		r.Want = want;
 		ChooseLane(r, left);
@@ -134,7 +150,7 @@ public sealed partial class RaceSim
 		if (r.Commit < 0.35)
 			return r.Even * (1 + (SpeedOutside(r) ? -0.040 : breather)); // never meant to be in front: let someone else do the work
 		var answer = _tuning.LeadPressed + _tuning.LeadPressedCommit * r.Commit;
-		return r.Even * (1 + Num.Lerp(breather, answer, pressure));
+		return r.Even * (1 + breather + (answer - breather) * pressure);
 	}
 
 	/// <summary>Behind: keep the place the plan asks for, without spending more than it is worth.</summary>
@@ -145,14 +161,62 @@ public sealed partial class RaceSim
 		if (r.Commit > 0.5 && gap < 9 && left > _distance * 0.42)
 		{
 			// Two horses want the same lead. Good riders stop fighting for it sooner.
-			r.Commit -= 0.0055 * (0.25 + r.Rider.Tactics);
+			r.Commit -= _tuning.GiveUp * (0.25 + r.Rider.Tactics);
 			var most = r.Even * (1 + _tuning.Contest + _tuning.ContestCommit * r.Commit);
 			return Math.Min(most, leadSpeed + 0.55);
 		}
 		var error = gap - r.GapWanted;
+		if (error > 0)
+			r.GapWanted += error * _tuning.Accept; // no sense in chasing a place that is lost: settle where it is
+		if (leadSpeed < r.Even * 0.99)
+			r.GapWanted = Math.Max(-2.5, r.GapWanted - _tuning.Creep * r.Rider.Tactics); // they are walking up front: a good rider creeps closer, and past
 		var follow = leadSpeed + 0.11 * error;
 		var dearest = _tuning.ChaseMost + _tuning.ChaseMostPoorRider * (1 - r.Rider.Tactics);
 		return Math.Clamp(follow, r.Even * (1 - _tuning.RestrainMost), r.Even * (1 + dearest));
+	}
+
+	/// <summary>
+	/// Caught wide with a turn coming and horses inside, a rider takes back a length or two and drops in behind them,
+	/// when that saves more ground than the place is worth.
+	/// </summary>
+	private void TuckIn(Runner r, Runner leader, ref double want)
+	{
+		r.Tucking = false;
+		if (r.S < 0 || r.D < RailGap + 1.4 || r.Commit > 0.5 && r.S < Rush || r.Entrant.HoldPath != null)
+			return;
+		var turning = TurnAhead(r.S, _tuning.TuckAhead);
+		if (turning < 0.1)
+			return;
+		var care = r.GroundCare + _tuning.TuckCare;
+		var spare = r.GapWanted - (leader.S - r.S); // room to drop back without losing the planned place
+		double back = 0, best = 0.6, drop = 0;
+		Runner inTheWay = null, last = null;
+		for (var lane = r.D - Berth; lane > RailGap - Berth * 0.5; lane -= Berth)
+		{
+			// How far back is the way across to this path clear?
+			for (var clear = false; !clear;)
+			{
+				clear = true;
+				foreach (var other in _runners)
+				{
+					if (other == r || other.D >= r.D || other.D <= lane - Berth || other.S - r.S + back is >= Body + HeelRoom or <= -Body - 0.4)
+						continue;
+					back = r.S - other.S + Body + HeelRoom + 0.02;
+					inTheWay = other;
+					clear = false;
+				}
+			}
+			if (back > 14)
+				break;
+			var saved = turning * (r.D - lane) * care - DeepGoing(lane) + DeepGoing(r.D) - 0.10 * back - 0.16 * Math.Max(0, back - Math.Max(0, spare));
+			if (saved <= best)
+				continue;
+			(best, drop, last) = (saved, back, inTheWay);
+		}
+		if (drop <= 0.05 || last == null)
+			return;
+		r.Tucking = true;
+		want = Math.Min(want, Math.Max(last.V - Math.Clamp(0.2 + 0.12 * drop, 0.3, _tuning.TuckEase), r.Even * (1 - _tuning.TuckMost)));
 	}
 
 	/// <summary>The run for home: build from the move, then everything that will last to the wire.</summary>
@@ -164,8 +228,7 @@ public sealed partial class RaceSim
 			Say(RaceEventKind.Asked, r.Index);
 		}
 		var building = Num.Share(r.MoveAt - left, 0, 110);
-		var early = left > 360 ? 0.022 : 0.012;
-		var want = r.Even * (1 + early * building + 0.006 * r.Rider.Drive);
+		var want = r.Even * (1 + _tuning.MoveOver * building + 0.006 * r.Rider.Drive);
 
 		// Company: some horses find more when challenged, some give way, some stop trying once in front.
 		var (ahead, beside) = Company(r);
@@ -193,7 +256,7 @@ public sealed partial class RaceSim
 		var held = Num.Share(natural - want, 0, r.Even * 0.05);
 		// It gets easier as the race goes on, with cover, or once in front.
 		var fading = 1 - Num.Share(r.S, _distance * 0.30, _distance * 0.62);
-		var pull = r.PullBase * held * fading * (r.CoverGap < 5 ? 0.6 : 1) * (leading ? 0.45 : 1);
+		var pull = r.PullBase * held * fading * (r.CoverGap < 5 ? 0.6 : 1) * (leading ? 0.45 : 1) * (r.Tucking ? 0.35 : 1);
 		if (want < natural)
 			want += (natural - want) * 0.38 * pull;
 		r.Waste = 0.034 * pull + r.PaceTax;
@@ -217,20 +280,22 @@ public sealed partial class RaceSim
 	}
 
 	/// <summary>
-	/// How hard the leader is being pushed, 0 to 1. A rival that wants the lead is felt from lengths away. A stalker
-	/// sitting still behind is no threat until it is at the girth.
+	/// How hard the leader is being pushed: 1 for one rival at the girth, more when several take turns. A rival that wants
+	/// the lead is felt from lengths away. A stalker sitting still behind is no threat until it is at the girth.
 	/// </summary>
 	private double Pressure(Runner r)
 	{
-		var most = 0.0;
+		double most = 0, all = 0;
 		foreach (var other in _runners)
 		{
 			if (other == r || other.Home || other.S > r.S)
 				continue;
 			var margin = r.S - other.S;
-			most = Math.Max(most, other.Commit > 0.45 ? 1 - Num.Share(margin, 1.0, 6.5) : 0.6 * (1 - Num.Share(margin, 0.4, 2.2)));
+			var push = other.Commit > 0.45 ? 1 - Num.Share(margin, 1.0, 6.5) : 0.6 * (1 - Num.Share(margin, 0.4, 2.2));
+			most = Math.Max(most, push);
+			all += push;
 		}
-		return most;
+		return Math.Min(2, most + _tuning.PressedByMore * (all - most));
 	}
 
 	/// <summary>Metres back to the next horse, whatever its path.</summary>

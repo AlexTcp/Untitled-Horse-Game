@@ -11,6 +11,12 @@ public sealed partial class RaceSim
 	/// <summary>What a horse can do when it has to: metres per second lost per second, and metres sideways per second.</summary>
 	private const double HardestCheck = 6.0, FastestShift = 1.7;
 
+	/// <summary>Horses keep straight for this many metres out of the gate.</summary>
+	private const double Straight = 25;
+
+	/// <summary>Clear of the horse in front by this much, one may slide in behind it.</summary>
+	private const double HeelRoom = 0.12;
+
 	/// <summary>Room to the side a horse needs before it will go into a gap, beyond its own width.</summary>
 	private static double Elbow(Runner r) => 0.16 - 0.11 * r.P.Bold;
 
@@ -24,11 +30,15 @@ public sealed partial class RaceSim
 		var near = 99.0;
 		r.Behind = null;
 		r.CoverGap = 99;
+		r.Hemmed = 0;
 		foreach (var other in _order)
 		{
 			if (other == r)
 				continue;
 			var gap = other.S - r.S - Body;
+			var outside = other.D - r.D;
+			if (outside is > 0 and < 2 && gap is < 0 and > -2 * Body)
+				r.Hemmed = Math.Max(r.Hemmed, 1 - Math.Abs(gap + Body) / Body);
 			if (gap < -Body * 0.5 || gap > LookAhead)
 				continue;
 			var aside = Math.Abs(other.D - r.D);
@@ -60,12 +70,13 @@ public sealed partial class RaceSim
 			r.LaneTarget = hold;
 			return;
 		}
-		if (r.S < 45)
+		if (r.S < Straight)
 		{
 			r.LaneTarget = r.D; // keep straight out of the gate
 			return;
 		}
-		var turning = TurnAhead(r.S, 430);
+		// Even on a straight nobody stays out in the middle of the track for nothing.
+		var turning = Math.Max(TurnAhead(r.S, 430), 0.22);
 		var best = r.LaneTarget;
 		var bestCost = LaneCost(r, best, left, turning) - 0.40;
 		for (var k = -4; k <= 4; k++)
@@ -81,9 +92,13 @@ public sealed partial class RaceSim
 		r.LaneTarget = best;
 	}
 
+	/// <summary>Metres the deep going along the rail would cost over the ground a rider looks ahead. Everyone has walked the track.</summary>
+	private double DeepGoing(double lane) =>
+		lane >= RailDeep ? 0 : Setup.RailDepth * 143 * (1 - (lane - RailGap) / (RailDeep - RailGap));
+
 	private double LaneCost(Runner r, double lane, double left, double turning)
 	{
-		var cost = turning * lane * r.GroundCare + Math.Abs(lane - r.D) * 0.13;
+		var cost = turning * lane * r.GroundCare + DeepGoing(lane) + Math.Abs(lane - r.D) * 0.13;
 		var asking = left <= r.MoveAt + 150 * r.Rider.Tactics;
 		// How long being stuck would last.
 		var wait = Math.Min(asking ? 7 : 4, left / 16);
@@ -112,7 +127,7 @@ public sealed partial class RaceSim
 			}
 
 			// Alongside: the way across is shut.
-			if (Math.Abs(ahead) < Body + 0.35)
+			if (ahead < Body + HeelRoom && ahead > -Body - 0.35)
 			{
 				var across = (other.D - r.D) * direction;
 				if (across > -0.2 && across < Math.Abs(lane - r.D) + Berth + Elbow(r))
@@ -151,7 +166,7 @@ public sealed partial class RaceSim
 	private void MoveAcross(Runner r)
 	{
 		var error = r.LaneTarget - r.D;
-		var most = r.V < 6 ? 0 : r.S < 200 ? 0.8 : 1.25;
+		var most = r.V < 6 ? 0 : r.S < 200 ? 1.0 : 1.25;
 		var wanted = Math.Clamp(error * 1.1, -most, most);
 		r.U = Num.Toward(r.U, wanted, 1.9 * Step);
 		if (Math.Abs(r.U) < 0.01 && Math.Abs(error) < 0.02)
@@ -164,7 +179,7 @@ public sealed partial class RaceSim
 		{
 			if (other == r)
 				continue;
-			if (Math.Abs(other.S - r.S) >= Body + 0.2)
+			if (other.S - r.S is >= Body + 0.04 or <= -Body - 0.2)
 				continue;
 			var across = other.D - r.D;
 			if (across * move <= 0)

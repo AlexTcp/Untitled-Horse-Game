@@ -116,7 +116,7 @@ public static class Preparation
 	/// <summary>The day's form: a bell curve, narrow for a consistent horse, with bad days worse than good days are good.</summary>
 	public static double Day(Rng rng, Horse horse)
 	{
-		var form = rng.Normal(0, Num.Lerp(0.016, 0.005, horse.Consistency));
+		var form = rng.Normal(0, Num.Lerp(0.019, 0.006, horse.Consistency));
 		return form > 0 ? form * 1.25 : form;
 	}
 

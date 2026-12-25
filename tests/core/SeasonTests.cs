@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using HorseGame.Core;
+using HorseGame.Core.Bots;
+using HorseGame.Core.Content;
+using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
+using HorseGame.Core.Training;
+
+namespace HorseGame.Tests;
+
+/// <summary>The rules of a season: who may run, what a claim does, what a card does, and that nobody can get stuck.</summary>
+public static class SeasonTests
+{
+	private static Horse Runner(int starts = 6, int wins = 2, int openWins = 0, int age = 4, Sex sex = Sex.Gelding) => new()
+	{
+		Id = 1, Name = "Test Pilot", Age = age, Sex = sex, Before = new CareerTotals { Starts = starts, Wins = wins, OpenWins = openWins }, Freshness = 90, Fitness = 80, Edge = 50,
+	};
+
+	[Test]
+	public static void ConditionsAreRead()
+	{
+		RaceCard Race(RaceType type, string ages = "3up", bool fillies = false, int tag = 0) => new() { Type = type, Ages = ages, Fillies = fillies, Tag = tag, Week = 5 };
+		string Bar(Horse h, RaceCard r, bool forTag = false) => Conditions.Bar(h, r, forTag);
+
+		var maiden = Runner(3, 0);
+		var winner = Runner(6, 2);
+		var once = Runner(8, 3, 1);
+		var twice = Runner(12, 5, 2);
+		Check.That(Bar(maiden, Race(RaceType.MaidenSpecial)) == null, "a maiden runs in a maiden race");
+		Check.That(Bar(winner, Race(RaceType.MaidenSpecial)) != null, "a winner does not");
+		Check.That(Bar(maiden, Race(RaceType.Claiming, tag: 16000)) != null, "a maiden waits for its maiden win");
+		Check.That(Bar(winner, Race(RaceType.Allowance1)) == null, "claiming wins do not use up allowance conditions");
+		Check.That(Bar(once, Race(RaceType.Allowance1)) != null, "an allowance winner is out of the first condition");
+		Check.That(Bar(once, Race(RaceType.Allowance2)) == null, "and into the second");
+		Check.That(Bar(twice, Race(RaceType.Allowance2)) != null, "two open wins are too many for the second");
+		Check.That(Bar(twice, Race(RaceType.OptionalClaiming, tag: 40000)) != null && Bar(twice, Race(RaceType.OptionalClaiming, tag: 40000), true) == null, "an optional claimer takes it for the tag only");
+		Check.That(Conditions.NeedsTag(twice, Race(RaceType.OptionalClaiming, tag: 40000)) && !Conditions.NeedsTag(once, Race(RaceType.OptionalClaiming, tag: 40000)), "and says so");
+		Check.That(Bar(maiden, Race(RaceType.Stakes)) == null, "a stakes race is open to anyone brave");
+		Check.That(Bar(winner, Race(RaceType.Claiming, "3yo", tag: 16000)) != null, "a four-year-old is not three");
+		Check.That(Bar(winner, Race(RaceType.Claiming, fillies: true, tag: 16000)) != null && Bar(Runner(sex: Sex.Female), Race(RaceType.Claiming, fillies: true, tag: 16000)) == null, "fillies' races are for fillies");
+		var claimed = Runner();
+		claimed.JailTag = 20000;
+		claimed.JailUntil = 8;
+		Check.That(Bar(claimed, Race(RaceType.Claiming, tag: 16000)) != null && Bar(claimed, Race(RaceType.Claiming, tag: 25000)) == null, "a claimed horse steps up for a month");
+		var off = Runner();
+		off.Setback = new Setback { Name = "a cough", Weeks = 1 };
+		Check.That(Bar(off, Race(RaceType.Stakes)) != null, "a horse that is off stays home");
+	}
+
+	[Test]
+	public static void EveryCardCanBePlayed()
+	{
+		var content = Shared.Content;
+		foreach (var refined in new[] { false, true })
+			foreach (var def in content.Cards)
+			{
+				var engine = Shared.FirstMorning(5, "nursery");
+				var s = engine.S;
+				if (s.Event != null)
+					engine.Choose(engine.EventNow.Choices.FindIndex(c => c.Cost == 0));
+				var first = s.MyHorses.First();
+				if (def.Needs == "off")
+					first.Watch = true;
+				if (def.Effects.Any(e => e.Kind == "repeat"))
+				{
+					s.Hand.Add(new Card { Id = 9000, Def = "steady_gallop" });
+					Check.Equal(null, engine.Play(9000, s.MyHorses.Last().Id), "a gallop first");
+				}
+				s.Sets = 5;
+				s.Hand.Add(new Card { Id = 9001, Def = def.Id, Refined = refined });
+				var hand = s.Hand.Count;
+				var horses = def.Target switch { CardTarget.Horse => new[] { first.Id }, CardTarget.Several => [first.Id], _ => [] };
+				Check.Equal(null, engine.Play(9001, horses), $"{def.Id} {(refined ? "refined " : "")}can be played");
+				Check.That(!s.Hand.Exists(c => c.Id == 9001), $"{def.Id} leaves the hand");
+				Check.Equal(!def.Once, s.Discard.Exists(c => c.Id == 9001), $"{def.Id} goes to the discard pile unless it is used up");
+				Check.That(s.MyHorses.All(h => h.Fitness is >= 0 and <= 100 && h.Freshness is >= 0 and <= 100 && h.Edge is >= 0 and <= 100), $"{def.Id} keeps condition in its scale");
+				_ = hand;
+			}
+	}
+
+	[Test]
+	public static void EveryEventCanBeAnswered()
+	{
+		var content = Shared.Content;
+		foreach (var def in content.Events)
+			for (var choice = 0; choice < def.Choices.Count; choice++)
+			{
+				var engine = Shared.FirstMorning(3);
+				engine.S.Event = new PendingEvent { Def = def.Id };
+				engine.S.Money = 500000;
+				var before = engine.S.Money;
+				Check.Equal(null, engine.Choose(choice), $"{def.Id}, choice {choice + 1}");
+				Check.That(engine.Choose(choice) != null, $"{def.Id} is answered once");
+				Check.That(engine.S.Money <= before + 60000, $"{def.Id} is not a gold mine");
+				Check.Equal(null, engine.GoRacing(), "and the week goes on");
+			}
+	}
+
+	[Test]
+	public static void ThePreviewTellsTheTruth()
+	{
+		var engine = Shared.NewSeason(8);
+		var s = engine.S;
+		if (s.Event != null)
+			engine.Choose(engine.EventNow.Choices.FindIndex(c => c.Cost == 0));
+		foreach (var id in new[] { "steady_gallop", "breeze_four", "hand_graze", "two_minute_lick" })
+		{
+			var horse = s.MyHorses.First();
+			s.Log.Clear();
+			s.Sets = 5;
+			var card = new Card { Id = 9100, Def = id };
+			s.Hand.Add(card);
+			var promised = engine.Look(horse, Routine.Easy, card);
+			engine.SetRoutine(horse.Id, Routine.Easy);
+			engine.Play(9100, horse.Id);
+			var after = engine.Look(horse, Routine.Easy);
+			Check.Near(promised.Fitness, after.Fitness, 1e-6, $"{id}: fitness as shown");
+			Check.Near(promised.Freshness, after.Freshness, 1e-6, $"{id}: freshness as shown");
+			Check.Near(promised.Edge, after.Edge, 1e-6, $"{id}: edge as shown");
+			horse.Setback = null;
+		}
+	}
+
+	[Test]
+	public static void RestIsAlwaysThere()
+	{
+		var engine = Shared.NewSeason(12);
+		var s = engine.S;
+		if (s.Event != null)
+			engine.Choose(engine.EventNow.Choices.FindIndex(c => c.Cost == 0));
+		s.Hand.Clear();
+		s.Sets = 0;
+		foreach (var horse in s.MyHorses)
+		{
+			horse.Freshness = 30;
+			Check.Equal(null, engine.SetRoutine(horse.Id, Routine.Rest), "rest needs no card and no set");
+		}
+		engine.GoRacing();
+		Check.That(s.MyHorses.All(h => h.Freshness >= 48), "and a week of it helps a tired horse a lot");
+	}
+
+	[Test]
+	public static void TiredHorsesGetHurtAndFreshOnesHardlyEver()
+	{
+		double Risk(double freshness) => Condition.Risk(new Horse { Freshness = freshness, Fitness = 75, Age = 4 }, 1, Shared.Content);
+		Check.That(Risk(85) < 0.008, $"a fresh horse works safely: {Risk(85):0.0%}");
+		Check.That(Risk(20) > 0.08, $"working a tired one is asking for trouble: {Risk(20):0.0%}");
+		Check.That(Risk(20) < 0.25, "but it is never a certainty");
+	}
+
+	[Test]
+	public static void AClaimChangesTheStable()
+	{
+		// Find a claiming race in some first weeks and take a horse out of it.
+		for (ulong seed = 1; seed < 40; seed++)
+		{
+			var engine = Shared.NewSeason(seed, "claiming");
+			var s = engine.S;
+			if (s.Event != null)
+				engine.Choose(engine.EventNow.Choices.FindIndex(c => c.Cost == 0));
+			var race = s.ThisWeek.FirstOrDefault(r => r.ForSale && r.Tag <= 40000);
+			if (race == null)
+				continue;
+			var horse = s.Horse(race.Entries[0].Horse);
+			var money = s.Money;
+			Check.Equal(null, engine.PlaceClaim(race.Id, horse.Id), "a claim goes in");
+			Check.Equal(money - race.Tag, s.Money, "the money is held");
+			Check.That(engine.PlaceClaim(race.Id, race.Entries[1].Horse) != null, "one claim in a race");
+			engine.GoRacing();
+			race.Claims.RemoveAll(c => c.Stable != SeasonState.Mine);
+			var from = horse.Stable;
+			var purse = s.Stables[from].Earnings;
+			var outcome = engine.Run(race.Id, record: false);
+			if (horse.Off)
+			{
+				Check.Equal(from, horse.Stable, "a hurt horse is not sold");
+				continue;
+			}
+			Check.Equal(SeasonState.Mine, horse.Stable, "it goes home with you");
+			Check.Equal(purse + outcome.Lines.Where(l => l.StableWas == from).Sum(l => l.Earned), s.Stables[from].Earnings, "the old owner keeps the purse");
+			Check.That(horse.JailTag > race.Tag && horse.JailUntil > s.Week, "and it must step up for a month");
+			return;
+		}
+		Check.That(false, "no claiming race in forty first weeks");
+	}
+
+	[Test]
+	public static void StakesPayAndPointsFollowTheClass()
+	{
+		int Points(RaceType type, int grade = 0, bool cup = false, int tag = 16000) => SeasonEngine.Points(new RaceCard { Type = type, Grade = grade, Cup = cup, Tag = tag }, 1);
+		Check.That(Points(RaceType.Claiming) < Points(RaceType.Allowance1) && Points(RaceType.Allowance1) < Points(RaceType.Allowance2) && Points(RaceType.Allowance2) < Points(RaceType.Stakes), "higher class, more points");
+		Check.That(Points(RaceType.Stakes) < Points(RaceType.Stakes, 3) && Points(RaceType.Stakes, 3) < Points(RaceType.Stakes, 1) && Points(RaceType.Stakes, 1) < Points(RaceType.Stakes, 1, true), "and the Cup most of all");
+	}
+
+	[Test]
+	public static void ASaveGoesOnExactlyWhereItWas()
+	{
+		var content = Shared.Content;
+		foreach (var stop in new[] { 7, 25, 40 })
+		{
+			var plan = Shared.Plan("careful");
+			var engine = Shared.NewSeason(21);
+			var bot = new SeasonBot(engine, plan, 21);
+			for (var i = 0; i < stop && engine.S.Phase != Phase.Over; i++)
+				bot.Step();
+			var text = Saves.Write(engine.S);
+			var again = SeasonEngine.Resume(content, Saves.Read(text));
+			Check.Equal(text, Saves.Write(again.S), "a save read and written is the same save");
+			// The same play from both gives the same season.
+			var one = new SeasonBot(engine, plan, 500);
+			var two = new SeasonBot(again, plan, 500);
+			for (var i = 0; i < 9 && engine.S.Phase != Phase.Over; i++)
+			{
+				one.Step();
+				two.Step();
+			}
+			Check.Equal(Saves.Write(engine.S), Saves.Write(again.S), $"loaded after {stop} steps, the season goes on the same");
+		}
+	}
+
+	[Test]
+	public static void BadSavesAreRefused()
+	{
+		Check.Equal(null, Saves.Read("not a save"), "nonsense");
+		Check.Equal(null, Saves.Read("{}"), "an empty document");
+		Check.Equal(null, Saves.Read("{\"Version\": 99, \"Week\": 3}"), "a save from the future");
+	}
+}

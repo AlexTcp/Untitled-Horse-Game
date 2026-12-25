@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
 using HorseGame.Core.Training;
 
 namespace HorseGame.Core.Season;
@@ -347,6 +348,9 @@ public sealed partial class SeasonEngine
 					if (horse.Setback != null && --horse.Setback.Weeks <= 0)
 						horse.Setback = null;
 				}
+				break;
+			case "rail":
+				S.Rail = effect.What == "deep" ? RaceTuning.DeepRail : RaceTuning.QuickRail;
 				break;
 			case "coughRisk":
 				S.CoughRisk = effect.Amount;

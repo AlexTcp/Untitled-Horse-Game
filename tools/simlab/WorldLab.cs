@@ -21,6 +21,7 @@ public static class WorldLab
 		public readonly List<(double Value, int Tag, bool Claimed)> Tags = [];
 		public readonly List<double> Margins = [];
 		public readonly List<double> Improve = [];
+		public readonly List<(int Post, int Field, int Finish, bool TwoTurns, int First, int Fronts, double Early, bool Turf)> Trips = [];
 		public int Setbacks, Starts, Horses, Shippers;
 		public List<(string Name, int Horses, int Starts, int Wins, int Stakes, int Points)> Stables = [];
 	}
@@ -44,6 +45,14 @@ public static class WorldLab
 		}
 		foreach (var (name, list) in new[] { ("public form", tallies.SelectMany(t => t.Public).ToList()), ("true ability", tallies.SelectMany(t => t.True).ToList()) })
 			Console.WriteLine($"Favourite by {name}: wins {list.Where(x => x.Rank == 1).Average(x => x.Finish == 1 ? 1.0 : 0):0%}, in the money {list.Where(x => x.Rank == 1).Average(x => x.Finish <= 3 ? 1.0 : 0):0%}; second choice {list.Where(x => x.Rank == 2).Average(x => x.Finish == 1 ? 1.0 : 0):0%}, third {list.Where(x => x.Rank == 3).Average(x => x.Finish == 1 ? 1.0 : 0):0%}, last {list.Where(x => x.Rank == x.Field).Average(x => x.Finish == 1 ? 1.0 : 0):0%}");
+		var trips = tallies.SelectMany(t => t.Trips).ToList();
+		foreach (var two in new[] { false, true })
+		{
+			var some = trips.Where(t => t.TwoTurns == two && t.Field >= 7).ToList();
+			Console.WriteLine($"{(two ? "Two turns" : "One turn "),-10} wins against a fair share by post: " + string.Join(" ", Enumerable.Range(1, 11).Select(p => some.Where(t => t.Post == p).ToList()).Where(l => l.Count > 20).Select(l => $"{l.Count(t => t.Finish == 1) / l.Sum(t => 1.0 / t.Field),5:0.00}"))
+				+ $"   first at the first call wins {Part(some.Where(t => t.First == 1), t => t.Finish == 1)} ({Part(some.Where(t => t.First == 1 && t.Fronts <= 1), t => t.Finish == 1)} alone, {Part(some.Where(t => t.First == 1 && t.Fronts >= 3), t => t.Finish == 1)} against two or more), is out of the money {Part(some.Where(t => t.First == 1), t => t.Finish > 3)}");
+			Console.WriteLine($"{"",-10} wins against a fair share by style: " + string.Join("  ", new[] { ("front", 0.0, 0.2), ("stalk", 0.2, 0.45), ("mid", 0.45, 0.75), ("close", 0.75, 1.01) }.Select(b => (b.Item1, some.Where(t => t.Early >= b.Item2 && t.Early < b.Item3).ToList())).Select(b => $"{b.Item1} {b.Item2.Count(t => t.Finish == 1) / b.Item2.Sum(t => 1.0 / t.Field):0.00}")));
+		}
 		var tags = tallies.SelectMany(t => t.Tags).ToList();
 		Console.WriteLine($"Claiming: {tags.Average(t => t.Claimed ? 1.0 : 0):0.0%} of runners claimed; value over tag averages {tags.Average(t => t.Value / t.Tag):0.00} (middle half {At(tags.Select(t => t.Value / t.Tag), .25):0.00} to {At(tags.Select(t => t.Value / t.Tag), .75):0.00})");
 		Console.WriteLine($"Setbacks {tallies.Average(t => t.Setbacks):0.0} a season over {tallies.Average(t => t.Starts):0} starts by {tallies.Average(t => t.Horses):0} horses; shipped in {tallies.Average(t => t.Shippers):0.0}. Winning margin middle {At(tallies.SelectMany(t => t.Margins), .5):0.0}, one in ten over {At(tallies.SelectMany(t => t.Margins), .9):0.0} lengths. Last horse back: see races.");
@@ -52,6 +61,12 @@ public static class WorldLab
 			Console.WriteLine($"{g.Key,-26}{g.Average(s => s.Horses),7:0.0}{g.Average(s => s.Starts),7:0}{g.Average(s => s.Wins),6:0.0}{g.Average(s => s.Stakes),7:0.0}{g.Average(s => s.Points),8:0}");
 		var tops = tallies.Select(t => t.Stables.Where(s => s.Name != "YOU").Max(s => s.Points)).OrderBy(x => x).ToList();
 		Console.WriteLine($"Best rival's points: {string.Join(" ", tops)}");
+	}
+
+	private static string Part<T>(IEnumerable<T> all, Func<T, bool> which)
+	{
+		var list = all.ToList();
+		return list.Count == 0 ? "-" : $"{list.Count(which) / (double)list.Count:0%}";
 	}
 
 	private static double At(IEnumerable<double> values, double share)
@@ -89,6 +104,9 @@ public static class WorldLab
 							into.Add((i + 1, list.Count, outcome.Result.Runners.First(r => r.Entrant.HorseId == list[i]).Position));
 					var kind = race.Type == RaceType.Stakes ? $"Stakes {race.Ages}{(race.Fillies ? " F" : "")} G{race.Grade}" : race.Type == RaceType.Claiming ? $"Claiming {race.Tag / 1000.0:00.0}k" : race.Type == RaceType.MaidenSpecial ? $"MaidenSpecial {race.Ages}" : race.Type.ToString();
 					t.Races.Add((kind, field.Count, outcome.Lines[0].Figure, Figures.ClassPar(race), field.Average(h => Figures.Rating(h.Now, race.Furlongs)), race.Surface == Surface.Turf, race.Furlongs));
+					var fronts = field.Count(h => h.Early < 0.2);
+					foreach (var r in outcome.Result.Runners)
+						t.Trips.Add((r.Index + 1, field.Count, r.Position, race.Furlongs >= 8, r.Calls[0].Position, fronts, s.Horse(r.Entrant.HorseId).Early, race.Surface == Surface.Turf));
 					t.Margins.Add(outcome.Result.Runners.Count > 1 ? outcome.Result.Runners[1].Behind : 0);
 					t.Starts += field.Count;
 					if (race.ForSale)

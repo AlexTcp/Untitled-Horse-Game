@@ -95,6 +95,9 @@ public sealed class SeasonState
 	public int Wet { get; set; }
 	public double RainChance { get; set; }
 
+	/// <summary>How deep the going is along the rail this week, as RaceSetup.RailDepth. Everyone at the track knows.</summary>
+	public double Rail { get; set; } = Racing.RaceTuning.FairRail;
+
 	public int BrokeWeeks { get; set; }
 	public Ending Ending { get; set; }
 	public List<News> News { get; set; } = [];

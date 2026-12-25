@@ -33,9 +33,11 @@
       { "text": "Buy the training notebooks", "cost": 1500, "result": "Forty years of small handwriting.", "effects": [ { "kind": "cardChoice" } ] },
       { "text": "Buy the good blankets", "cost": 700, "result": "Warm horses, quiet nights.", "effects": [ { "kind": "allFreshness", "amount": 7 } ] },
       { "text": "Wish them fair winds", "result": "They promise to send a postcard." } ] },
-  { "id": "track_super", "title": "The Track Superintendent", "text": "He leans on his harrow. \"Rail's quick this week. You did not hear it from me.\"", "weight": 0.9,
+  { "id": "track_super", "title": "The Horsemen's Committee", "text": "\"There is one free afternoon with the big harrow,\" says the track superintendent. \"The horsemen's committee decides what I do with it. This week you are the committee.\"", "weight": 0.9,
     "choices": [
-      { "text": "Buy him a coffee", "result": "He tells you about the drainage, too. All of it.", "effects": [ { "kind": "allEdge", "amount": 6 } ] } ] },
+      { "text": "Roll the rail tight", "result": "The rail rides quick all week. Speed horses with inside posts send their thanks.", "effects": [ { "kind": "rail", "what": "quick" } ] },
+      { "text": "Loosen the rail up deep", "result": "He gives it an extra pass. This week the outside is the place to be.", "effects": [ { "kind": "rail", "what": "deep" } ] },
+      { "text": "Make it fair for everyone", "result": "He does the whole track twice. People notice who sat on the committee.", "effects": [ { "kind": "reputation", "amount": 2 } ] } ] },
   { "id": "school_visit", "title": "Twenty-Two Small Visitors", "text": "The primary school would like to see a real racehorse. All twenty-two of them. At once.", "weight": 0.8,
     "choices": [
       { "text": "Bring out the kindest one", "result": "Twenty-two carrots. One very round horse.", "effects": [ { "kind": "reputation", "amount": 2 }, { "kind": "settleAll", "amount": 0.05 } ] },

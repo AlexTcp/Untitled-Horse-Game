@@ -12,6 +12,9 @@ public sealed class Reason
 {
 	public string What { get; set; } = "";
 	public string Text { get; set; } = "";
+
+	/// <summary>For a cause that cost the race: what would have changed it, as a sentence.</summary>
+	public string Cure { get; set; } = "";
 	public double Lengths { get; set; }
 }
 
@@ -45,28 +48,32 @@ public static class Reviews
 			// Nerves and habits are part of the horse, not of this question.
 			double sum = 0;
 			for (ulong seed = 1; seed <= 3; seed++)
-				sum += RaceSim.Run(new RaceSetup { Path = path, Going = going, Seed = seed, Entrants = [new Entrant { Profile = profile, HoldPath = RaceSim.RailGap }] }).FinalTime;
+				sum += RaceSim.Run(new RaceSetup { Path = path, Going = going, Seed = seed, Entrants = [new Entrant { Profile = profile, HoldPath = RaceSim.RailGap }], RailDepth = 0 }).FinalTime;
 			return sum / 3;
 		}
 
 		var full = Alone(Factors.All);
 		var review = new RaceReview { Horse = horse.Id, Figure = Figures.Of(mine.Time, path, going) };
-		void Add(string what, double lengths, string text, double least = 0.6)
+		void Add(string what, double lengths, string text, double least, string cure)
 		{
 			if (Math.Abs(lengths) >= least)
-				review.Reasons.Add(new Reason { What = what, Lengths = Math.Round(lengths * 2) / 2, Text = Training.Effects.Speak(horse, text) });
+				review.Reasons.Add(new Reason { What = what, Lengths = Math.Round(lengths * 2) / 2, Text = Training.Effects.Speak(horse, text), Cure = lengths < 0 ? Training.Effects.Speak(horse, cure) : "" });
 		}
 
 		// The trip.
 		var others = result.Runners.Where(r => r != mine).ToList();
-		var usual = others.Count > 0 ? others.Average(r => r.ExtraGround) : 0;
+		double Path(RunnerResult r) => r.ExtraGround + r.DeepGoing;
+		var usual = others.Count > 0 ? others.Average(Path) : 0;
 		var broke = -mine.GateLoss / Units.Length;
-		Add("Break", broke, "Left the gate a step slow and gave them a start.", 0.7);
-		var ground = (usual - mine.ExtraGround) / Units.Length;
+		Add("Break", broke, "Left the gate a step slow and gave them a start.", 0.7, "A clean break might have won it.");
+		var ground = (usual - Path(mine)) / Units.Length;
 		var paths = (int)Math.Round(mine.PathsWide) + 1;
-		Add("Ground", ground, ground < 0 ? $"Raced about {paths} wide on the turns and covered {mine.ExtraGround:0} metres more than the race." : "Saved ground along the inside while others went wide.", 0.8);
+		var inside = mine.PathsWide < 1.2;
+		Add("Path", ground, ground < 0
+			? inside ? "Spent the race down on the inside, where the ground was deep." : $"Raced about {paths} wide on the turns and covered {mine.ExtraGround:0} metres more than the race."
+			: inside ? "Saved ground along the inside while others went wide." : "Stayed off the deep rail and had the better ground under foot.", 0.8, "A better path round the turns might have won it.");
 		var traffic = -mine.HeldUp / Units.Length;
-		Add("Traffic", traffic, "Had run left and nowhere to go with it.", 0.5);
+		Add("Traffic", traffic, "Had run left and nowhere to go with it.", 0.5, "A clear run might have won it.");
 
 		// Pace: what is left once the trip is taken off, against the same horse running its own even race.
 		var pace = -(Lengths(mine.Time - full) + ground - usual / Units.Length + broke + traffic);
@@ -76,23 +83,23 @@ public static class Reviews
 			? mine.Fought > 0.12 ? "Fought the rider early and left some of the race back there."
 				: spent < 0.45 ? easyLead ? "Set a pace that was always going to hurt." : "Chased a fast early pace and paid for it late."
 				: "Never quite got into a rhythm: too much stopping and starting."
-			: easyLead ? "Left alone in front and allowed to set a comfortable pace." : "Sat in behind the others with cover and saved energy.", 1.0);
+			: easyLead ? "Left alone in front and allowed to set a comfortable pace." : "Sat in behind the others with cover and saved energy.", 1.0, "A gentler early pace might have won it.");
 
 		// The horse on the day.
-		Add("Condition", Lengths(Alone(Factors.All & ~Factors.Condition) - full), ConditionText(horse), 0.7);
+		Add("Condition", Lengths(Alone(Factors.All & ~Factors.Condition) - full), ConditionText(horse), 0.7, "At his very best he might have won it.");
 		var ground2 = Lengths(Alone(Factors.All & ~Factors.Ground) - full);
 		var surface = race.Surface switch { Surface.Turf => "turf", Surface.Synthetic => "synthetic", _ => "dirt" };
 		var wet = Ground.Wetness(going) > 0.3;
-		Add("Surface", ground2, ground2 < 0 ? $"Never looked happy on the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}." : $"Loved the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}.", 0.8);
+		Add("Surface", ground2, ground2 < 0 ? $"Never looked happy on the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}." : $"Loved the {(wet ? $"{going.ToString().ToLowerInvariant()} {surface}" : surface)}.", 0.8, "On ground he likes he might have won it.");
 		var form = Lengths(Alone(Factors.All & ~Factors.Day) - full);
-		Add("On the day", form, form < 0 ? "Just flat today. It happens, and there is nothing to find." : "Had one of his very good days.", 1.0);
+		Add("On the day", form, form < 0 ? "Just flat today. It happens, and there is nothing to find." : "Had one of his very good days.", 1.0, "On one of his better days he wins it.");
 
 		// The trip length, judged from how the horse really divides.
 		var here = Figures.Rating(horse.Now, race.Furlongs);
 		var best = Figures.Trips.Select(f => (f, r: Figures.Rating(horse.Now, f))).MaxBy(x => x.r);
 		var short_ = (here - best.r) / Figures.PerPercent(race.Furlongs) / 100 * mine.Time * speed / Units.Length;
 		if (Math.Abs(best.f - race.Furlongs) >= 1)
-			Add("Distance", short_, best.f < race.Furlongs ? "The trip looked a bit too far. Shorter would suit." : "Ran on as if a longer race would suit.", 1.5);
+			Add("Distance", short_, best.f < race.Furlongs ? "The trip looked a bit too far. Shorter would suit." : "Ran on as if a longer race would suit.", 1.5, best.f < race.Furlongs ? "A shorter race might have been his." : "A longer race might have been his.");
 
 		review.Reasons = [.. review.Reasons.OrderByDescending(r => Math.Abs(r.Lengths))];
 		var trouble = Math.Min(0, broke) + Math.Min(0, ground) + Math.Min(0, traffic) + Math.Min(0, pace) * 0.6;
@@ -120,13 +127,13 @@ public static class Reviews
 		{
 			var margin = result.Runners.Count > 1 ? result.Runners[1].Behind : 0;
 			if (worst is { Lengths: < -2.5 })
-				return $"Won in spite of everything. {worst.Text}";
+				return $"Won it the hard way. {worst.Text}";
 			return margin > 4 ? "Much the best today." : help != null ? $"A good win. {help.Text}" : "A good, honest win.";
 		}
 		if (worst != null && mine.Behind + worst.Lengths < 0.5 && worst.Lengths <= -1.5)
-			return $"That may have been the difference. {worst.Text}";
+			return $"Beaten {Units.Margin(mine.Behind)}. {worst.Cure}";
 		if (mine.Behind < 2)
-			return "Beaten a short way, and ran a race to be proud of.";
+			return $"Beaten {Units.Margin(mine.Behind)}, and ran a race to be proud of.";
 		if (worst is { Lengths: <= -2 })
 			return worst.Text;
 		return "Beaten fair and square by better horses today.";

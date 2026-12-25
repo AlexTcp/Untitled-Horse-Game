@@ -122,6 +122,9 @@ public sealed class RaceSetup
 {
 	public RacePath Path;
 	public Going Going = Going.Fast;
+
+	/// <summary>How much more running costs right on the rail than out in the track, as a share. It changes from week to week.</summary>
+	public double RailDepth = RaceTuning.FairRail;
 	public List<Entrant> Entrants = [];
 	public ulong Seed;
 	public RaceTuning Tuning = RaceTuning.Standard;

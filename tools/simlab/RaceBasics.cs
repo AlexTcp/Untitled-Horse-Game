@@ -40,6 +40,22 @@ public static class RaceBasics
 		return setup;
 	}
 
+	/// <summary>Where everyone is every couple of seconds: metres behind the leader and paths off the rail.</summary>
+	public static void Trace(Options options)
+	{
+		var f = options.Number("distance", 8);
+		var setup = Field((ulong)options.Whole("seed", 1), f, options.Whole("field", 10), 60, 0.1);
+		var (result, recording) = RaceSim.RunRecorded(setup);
+		Console.WriteLine($"{"",-7}" + string.Concat(setup.Entrants.Select((e, i) => $"{i + 1 + " " + e.Name[0],9}")) + "    front-runner, stalker, mid-pack, closer. Metres behind the leader / paths off the rail");
+		for (var t = 0.0; t < options.Number("until", 40); t += options.Number("every", 2))
+		{
+			var lead = Enumerable.Range(0, recording.Runners).Max(i => recording.At(t, i).S);
+			var bend = recording.Path.Segments[recording.Path.SegmentAt(lead)].Bend > 0 ? "turn" : "";
+			Console.WriteLine($"{t,4:0} s " + string.Concat(Enumerable.Range(0, recording.Runners).Select(i => recording.At(t, i)).Select(r => $"{lead - r.S,5:0.0}/{(r.D - RaceSim.RailGap) / RaceSim.StallWidth,3:0.0}")) + $"  {lead,5:0} m {bend}");
+		}
+		Console.WriteLine("home   " + string.Concat(Enumerable.Range(0, recording.Runners).Select(i => $"{result.Runners.First(r => r.Index == i).Position,9}")));
+	}
+
 	public static void Times(Options options)
 	{
 		Console.WriteLine("Average time running alone (20 seeds). Real dirt races, cheap claimer to Grade 1: 6f 1:13-1:08.5, 1m 1:40-1:34, 1 1/4m 2:08-2:01");

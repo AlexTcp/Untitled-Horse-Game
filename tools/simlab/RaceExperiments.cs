@@ -24,10 +24,10 @@ public static class RaceExperiments
 	}
 
 	/// <summary>Puts the entrants in the gate in random order and runs the race.</summary>
-	private static RaceResult Race(Rng rng, double furlongs, List<Entrant> field)
+	private static RaceResult Race(Rng rng, double furlongs, List<Entrant> field, double rail = RaceTuning.FairRail)
 	{
 		rng.Shuffle(field);
-		return RaceSim.Run(new RaceSetup { Path = new RacePath(RaceBasics.Mile, furlongs), Seed = rng.NextULong(), Entrants = field });
+		return RaceSim.Run(new RaceSetup { Path = new RacePath(RaceBasics.Mile, furlongs), Seed = rng.NextULong(), Entrants = field, RailDepth = rail });
 	}
 
 	public static void Distance(Options options)
@@ -84,17 +84,22 @@ public static class RaceExperiments
 
 	public static void Ground(Options options)
 	{
-		Console.WriteLine("The same horse alone, held to a path. Each path is 1.1 m. Lengths lost against the rail path (40 seeds)");
-		Console.WriteLine($"{"distance",-10}{"turns",7}{"path 2",9}{"path 3",9}{"path 4",9}{"path 5",9}   geometry for path 4");
-		foreach (var f in new[] { 6.0, 8, 9, 10 })
-		{
-			double Time(int path) => Enumerable.Range(1, 40).Average(seed => RaceSim.Run(RaceBasics.Setup(f, (ulong)seed,
-				new Entrant { Profile = RunnerProfile.FromAttributes(60, 60, 60), HoldPath = RaceSim.RailGap + (path - 1) * RaceSim.StallWidth })).FinalTime);
-			var rail = Time(1);
-			var bend = new RacePath(RaceBasics.Mile, f).Segments.Where(s => s.Bend > 0 && s.Start < Units.Metres(f)).Sum(s => s.Length * s.Bend);
-			Console.WriteLine($"{Units.ShortDistance(f),-10}{bend / Math.PI,7:0.0}{Lost(2),9:0.0}{Lost(3),9:0.0}{Lost(4),9:0.0}{Lost(5),9:0.0}   {bend * 3 * RaceSim.StallWidth / Units.Length,10:0.0}");
-			double Lost(int path) => (Time(path) - rail) * 16.5 / Units.Length;
-		}
+		Console.WriteLine("The same horse alone, held to a path all the way. Each path is 1.1 m. Lengths lost against the rail path (40 seeds)");
+		Console.WriteLine($"{"distance",-10}{"rail",7}{"turns",7}{"path 2",9}{"path 3",9}{"path 4",9}{"path 5",9}   geometry for path 4");
+		foreach (var f in new[] { 6.0, 8.5, 10 })
+			foreach (var rail in new[] { 0, 0.012, 0.024 })
+			{
+				double Time(int path) => Enumerable.Range(1, 40).Average(seed =>
+				{
+					var setup = RaceBasics.Setup(f, (ulong)seed, new Entrant { Profile = RunnerProfile.FromAttributes(60, 60, 60), HoldPath = RaceSim.RailGap + (path - 1) * RaceSim.StallWidth });
+					setup.RailDepth = rail;
+					return RaceSim.Run(setup).FinalTime;
+				});
+				var first = Time(1);
+				var bend = new RacePath(RaceBasics.Mile, f).Segments.Where(s => s.Bend > 0 && s.Start < Units.Metres(f)).Sum(s => s.Length * s.Bend);
+				Console.WriteLine($"{Units.ShortDistance(f),-10}{rail,7:0.0%}{bend / Math.PI,7:0.0}{Lost(2),9:0.0}{Lost(3),9:0.0}{Lost(4),9:0.0}{Lost(5),9:0.0}   {bend * 3 * RaceSim.StallWidth / Units.Length,10:0.0}");
+				double Lost(int path) => (Time(path) - first) * 16.5 / Units.Length;
+			}
 	}
 
 	public static void Strength(Options options)
@@ -136,6 +141,94 @@ public static class RaceExperiments
 				var fair = mine.Sum(r => 1.0 / r.size);
 				Console.WriteLine($"    {StyleNames[s],-14}{mine.Average(r => r.first.Behind),8:0.0}{mine.Average(r => (r.first.Position - 1.0) / (r.size - 1)),12:0%}{mine.Average(r => r.half.Behind),12:0.0}{mine.Count(r => r.Position == 1) / fair,17:0.00}{mine.Average(r => r.Behind),15:0.0}{mine.Average(r => r.PathsWide),11:0.0}{mine.Average(r => r.HeldUp),11:0.0}");
 			}
+		}
+	}
+
+	/// <summary>Where the horse that led after a quarter finishes, by how many wanted the lead.</summary>
+	public static void Leaders(Options options)
+	{
+		var races = options.Whole("races", 1200);
+		var f = options.Number("distance", 8.5);
+		Console.WriteLine($"Eight equal horses over {Units.ShortDistance(f)}: where the leader at each call finishes. {races} races each");
+		foreach (var call in new[] { 0, 1 })
+			foreach (var fronts in new[] { 0, 1, 2, 3, 4 })
+			{
+				var places = Lab.Many(races, seed =>
+				{
+					var rng = Rng.Stream(seed, "pace");
+					var field = new List<Entrant>();
+					for (var i = 0; i < 8; i++)
+						field.Add(Horse(rng, 60, 60, i < fronts ? 0 : 1 + (i - fronts) % 3));
+					return Race(rng, f, field).Runners.First(r => r.Calls[call].Position == 1).Position;
+				});
+				Console.WriteLine($"call {call + 1}, {fronts} front-runners: " + string.Concat(Enumerable.Range(1, 8).Select(p => $"{places.Count(x => x == p) / (double)races,7:0%}")));
+			}
+	}
+
+	public static void Posts(Options options)
+	{
+		var races = options.Whole("races", 800);
+		var size = options.Whole("runners", 10);
+		var rail = options.Number("rail", RaceTuning.FairRail);
+		Console.WriteLine($"{size} equal horses of random styles, rail {rail:0.0%} deeper. By post: wins as a multiple of a fair share, paths off the rail on each turn, lengths of extra ground, lengths behind at the end. {races} races each");
+		foreach (var f in (options.Text("distance") ?? "6,8").Split(',').Select(double.Parse))
+		{
+			var path = new RacePath(RaceBasics.Mile, f);
+			var turns = path.Segments.Where(s => s.Bend > 0 && s.Start < path.Distance).ToArray();
+			var results = Lab.Many(races, seed =>
+			{
+				var rng = Rng.Stream(seed, "posts");
+				var field = Enumerable.Range(0, size).Select(_ => { var s = rng.Int(0, 4); return Horse(rng, 60, 60, s, s.ToString()); }).ToList();
+				rng.Shuffle(field);
+				var (result, recording) = RaceSim.RunRecorded(new RaceSetup { Path = path, Seed = rng.NextULong(), Entrants = field, RailDepth = rail });
+				return result.Runners.Select(r =>
+				{
+					var paths = turns.Select(t =>
+					{
+						double sum = 0, n = 0;
+						foreach (var frame in recording.Frames)
+							if (frame[r.Index].S >= t.Start && frame[r.Index].S < Math.Min(t.End, path.Distance))
+								(sum, n) = (sum + frame[r.Index].D - RaceSim.RailGap, n + 1);
+						return sum / Math.Max(1, n) / RaceSim.StallWidth;
+					}).ToArray();
+					return (r.Index, r.Position, Paths: paths, r.Behind, First: r.Calls[0].Position, Ground: r.ExtraGround / Units.Length);
+				}).ToArray();
+			}).SelectMany(r => r).ToArray();
+			string Row(string what, Func<(int Index, int Position, double[] Paths, double Behind, int First, double Ground)[], double> number) =>
+				$"{what,-12}" + string.Concat(Enumerable.Range(0, size).Select(i => $"{number([.. results.Where(r => r.Index == i)]),7:0.00}"));
+			Console.WriteLine($"{Units.ShortDistance(f)}   leader at the first call wins {results.Where(r => r.First == 1).Count(r => r.Position == 1) / (double)races:0%}, field strung over {results.Where(r => r.Position == size).Average(r => r.Behind):0.0} lengths");
+			Console.WriteLine(Row("  wins", r => r.Count(x => x.Position == 1) * size / (double)r.Length));
+			for (var t = 0; t < turns.Length; t++)
+			{
+				var turn = t;
+				Console.WriteLine(Row($"  turn {t + 1}", r => r.Average(x => x.Paths[turn])));
+			}
+			Console.WriteLine(Row("  ground", r => r.Average(x => x.Ground)));
+			Console.WriteLine(Row("  behind", r => r.Average(x => x.Behind)));
+		}
+	}
+
+	/// <summary>How the race goes for each post: lengths behind and energy left at every call.</summary>
+	public static void Trips(Options options)
+	{
+		var races = options.Whole("races", 500);
+		var size = options.Whole("runners", 10);
+		var f = options.Number("distance", 8.5);
+		var style = options.Whole("style", -1);
+		var results = Lab.Many(races, seed =>
+		{
+			var rng = Rng.Stream(seed, "posts");
+			var field = Enumerable.Range(0, size).Select(_ => { var s = style >= 0 ? style : rng.Int(0, 4); return Horse(rng, 60, 60, s, s.ToString()); }).ToList();
+			rng.Shuffle(field);
+			return RaceSim.Run(new RaceSetup { Path = new RacePath(RaceBasics.Mile, f), Seed = rng.NextULong(), Entrants = field, RailDepth = options.Number("rail", RaceTuning.FairRail) }).Runners.ToArray();
+		}).SelectMany(r => r).ToArray();
+		var calls = results[0].Calls.Count;
+		Console.WriteLine($"{Units.ShortDistance(f)}, {size} equal horses, {(style < 0 ? "random styles" : "all " + StyleNames[style])}: lengths behind the leader at each call, then energy left at half way, at the stretch and at the wire, by post");
+		for (var post = 0; post < size; post++)
+		{
+			var mine = results.Where(r => r.Index == post).ToArray();
+			Console.WriteLine($"post {post + 1,2} " + string.Concat(Enumerable.Range(0, calls).Select(c => $"{mine.Average(r => r.Calls[c].Behind),7:0.0}"))
+				+ $"    {mine.Average(r => r.ReserveAtHalf),6:0.000}{mine.Average(r => r.ReserveAtStretch),7:0.000}{mine.Average(r => r.ReserveLeft),7:0.000}   ground {mine.Average(r => r.ExtraGround) / Units.Length,5:0.0}  held {mine.Average(r => r.HeldUp),4:0.0}  plan {mine.Average(r => r.PlannedEarly):0.00}");
 		}
 	}
 

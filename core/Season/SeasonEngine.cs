@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
 using HorseGame.Core.Training;
 
 namespace HorseGame.Core.Season;
@@ -282,6 +283,7 @@ public sealed partial class SeasonEngine
 			FillField(race, entries);
 		FillMarket(rng);
 
+		S.Rail = Stream($"rail:{S.Week}").Next() switch { < 0.2 => RaceTuning.QuickRail, < 0.4 => RaceTuning.DeepRail, _ => RaceTuning.FairRail };
 		S.RainChance = Num.Clamp01(Content.Track(meet.Track).Rain * rng.Range(0.2, 1.9));
 		S.ClaimDiscount = 0;
 		S.CoughRisk = 0;

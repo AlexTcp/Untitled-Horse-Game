@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
+using HorseGame.Core.Season;
+
+namespace HorseGame.Tests;
+
+/// <summary>What anyone at a racetrack knows must hold in the simulation too. Small, seeded experiments; the lab has the big ones.</summary>
+public static class RacingTruthTests
+{
+	private const int Races = 220;
+
+	private static double WinShare(Func<ulong, RaceSetup> race, Func<int, bool> who, int races = Races) =>
+		Enumerable.Range(1, races).Select(seed => who(RaceSim.Run(race((ulong)seed)).Runners[0].Entrant.HorseId)).Share();
+
+	private static double AverageTime(Func<ulong, RaceSetup> race, int id, int races = 60) =>
+		Enumerable.Range(1, races).Average(seed => RaceSim.Run(race((ulong)seed)).Runners.First(r => r.Entrant.HorseId == id).Time);
+
+	[Test]
+	public static void SprintersSprintAndStayersStay()
+	{
+		RaceSetup Meeting(double furlongs, ulong seed) => Shared.Drawn(furlongs, seed, rng =>
+			Enumerable.Range(0, 8).Select(i => i % 2 == 0 ? Shared.OnTheDay(rng, 70, 50, rng.Next(), i) : Shared.OnTheDay(rng, 50, 70, rng.Next(), i)));
+		var sprint = WinShare(seed => Meeting(5.5, seed), id => id % 2 == 0);
+		var route = WinShare(seed => Meeting(12, seed), id => id % 2 == 0);
+		Check.That(sprint > 0.85, $"speed wins short races: {sprint:0%}");
+		Check.That(route < 0.15, $"stamina wins long ones: speed won {route:0%}");
+	}
+
+	/// <summary>Eight equal horses, some of them front-runners, horse 0 a closer or a front-runner.</summary>
+	private static RaceSetup Pace(int fronts, double mine, ulong seed) => Shared.Drawn(8.5, seed, rng =>
+		Enumerable.Range(0, 8).Select(i => Shared.OnTheDay(rng, 60, 60, i == 0 ? mine : i <= fronts ? 0.02 : 0.4 + 0.08 * (i % 5), i)));
+
+	[Test]
+	public static void ASpeedDuelSetsItUpForACloser()
+	{
+		var quiet = WinShare(seed => Pace(0, 0.97, seed), id => id == 0, 500);
+		var hot = WinShare(seed => Pace(4, 0.97, seed), id => id == 0, 500);
+		Check.That(hot > quiet + 0.05, $"the closer wins {quiet:0.0%} off a quiet pace and {hot:0.0%} off a duel");
+	}
+
+	[Test]
+	public static void ALoneLeaderIsDangerousAndADuelHurts()
+	{
+		var alone = WinShare(seed => Pace(0, 0.02, seed), id => id == 0, 400);
+		var duel = WinShare(seed => Pace(3, 0.02, seed), id => id == 0, 400);
+		Check.That(alone > 0.17, $"alone in front it wins {alone:0%}, a fair share being 12.5%");
+		Check.That(duel < alone * 0.65, $"with three others for the lead it wins {duel:0%} against {alone:0%} alone");
+		var faded = Enumerable.Range(1, 120).Count(seed => RaceSim.Run(Pace(3, 0.02, (ulong)seed)).Runners.First(r => r.Calls[0].Position == 1).Position >= 4);
+		Check.That(faded >= 48, $"the early leader of a duel is often out of the first three at the end: {faded} of 120");
+	}
+
+	[Test]
+	public static void GoingWideCostsGround()
+	{
+		double Lost(double rail)
+		{
+			double Time(double path) => Enumerable.Range(1, 12).Average(seed =>
+			{
+				var setup = Shared.Race(8.5, (ulong)seed, new Entrant { Profile = RunnerProfile.FromAttributes(60, 60, 60), HoldPath = path });
+				setup.RailDepth = rail;
+				return RaceSim.Run(setup).FinalTime;
+			});
+			return (Time(RaceSim.RailGap + 3 * RaceSim.StallWidth) - Time(RaceSim.RailGap)) * 16.4 / Units.Length;
+		}
+		Check.Between(7, 11, Lost(0), "lengths lost by running four wide round two turns on an even track (geometry says 8.3)");
+		Check.Between(1.5, 6, Lost(RaceTuning.FairRail), "and against a rail that is a little deeper, as it usually is");
+		Check.That(Lost(0.05) < 0, "on a day when the rail is a bog, the outside is the place to be");
+	}
+
+	[Test]
+	public static void SavingGroundRisksTrouble()
+	{
+		// The same good horse in the same races, told to save ground or to stay clear.
+		(double Ground, double Held) Ride(PathCall call)
+		{
+			var runs = Enumerable.Range(1, 160).Select(seed => RaceSim.Run(Shared.Drawn(8, (ulong)seed, rng =>
+				Enumerable.Range(0, 12).Select(i =>
+				{
+					var horse = Shared.OnTheDay(rng, i == 0 ? 68 : 58, i == 0 ? 66 : 57, i == 0 ? 0.6 : rng.Next(), i);
+					horse.Tactics.Path = i == 0 ? call : PathCall.JockeysCall;
+					return horse;
+				}))).Runners.First(r => r.Entrant.HorseId == 0)).ToList();
+			return (runs.Average(r => r.ExtraGround), runs.Average(r => r.HeldUp));
+		}
+		var (save, clear) = (Ride(PathCall.SaveGround), Ride(PathCall.StayClear));
+		Check.That(save.Ground < clear.Ground - 3, $"extra metres run: {save.Ground:0.0} saving ground, {clear.Ground:0.0} staying clear");
+		Check.That(save.Held > clear.Held, $"metres lost held up: {save.Held:0.00} saving ground, {clear.Held:0.00} staying clear");
+	}
+
+	[Test]
+	public static void TheBestHorseWinsOftenButNotAlways()
+	{
+		RaceSetup Strong(double better, ulong seed) => Shared.Drawn(8, seed, rng => Enumerable.Range(0, 8).Select(i => Shared.OnTheDay(rng, i == 0 ? 60 + better : 60, i == 0 ? 60 + better : 60, rng.Next(), i)));
+		var little = WinShare(seed => Strong(4, seed), id => id == 0, 300);
+		var much = WinShare(seed => Strong(12, seed), id => id == 0, 300);
+		Check.Between(0.24, 0.50, little, "wins of a horse four points better");
+		Check.Between(0.65, 0.97, much, "wins of a horse twelve points better");
+	}
+
+	[Test]
+	public static void InstructionsChangeTheRide()
+	{
+		double Early(PositionCall call) => Enumerable.Range(1, 60).Average(seed =>
+		{
+			var setup = Shared.Race(8.5, (ulong)seed, [Shared.Horse(60, 60, 0.45, 0, new Tactics { Position = call }), .. Enumerable.Range(1, 7).Select(i => Shared.Horse(60, 60, 0.3 + 0.08 * i, i))]);
+			return RaceSim.Run(setup).Runners.First(r => r.Entrant.HorseId == 0).Calls[0].Position;
+		});
+		var (lead, asked, back) = (Early(PositionCall.Lead), Early(PositionCall.JockeysCall), Early(PositionCall.DropIn));
+		Check.That(lead + 0.8 < asked && asked + 0.8 < back, $"average early place: sent {lead:0.0}, left alone {asked:0.0}, taken back {back:0.0}");
+	}
+
+	[Test]
+	public static void ConditionShowsInTheRace()
+	{
+		var race = new RaceCard { Surface = Surface.Dirt, Furlongs = 8, Track = "cinder", Type = RaceType.Allowance1 };
+		double Time(double fitness, double freshness, double edge)
+		{
+			var horse = new Horse { Now = [60, 60, 60, 60, 60], Fitness = fitness, Freshness = freshness, Edge = edge, Seen = ["cinder", "Dirt"] };
+			var profile = Preparation.Profile(Shared.Content, horse, race, Going.Fast, 120, 0, 1);
+			return Enumerable.Range(1, 10).Average(seed => RaceSim.Run(Shared.Race(8, (ulong)seed, new Entrant { Profile = profile.Copy() })).FinalTime);
+		}
+		double Lengths(double worse, double better) => (worse - better) * 16.4 / Units.Length;
+		var ready = Time(90, 92, 65);
+		Check.Between(1.2, 6, Lengths(Time(62, 92, 65), ready), "lengths a short horse gives away");
+		Check.Between(1.5, 7, Lengths(Time(90, 50, 65), ready), "lengths a tired horse gives away");
+		Check.Between(0.7, 5, Lengths(Time(90, 92, 10), ready), "lengths a dull horse gives away");
+	}
+
+	[Test]
+	public static void SurfaceAndWetGroundMatter()
+	{
+		double Time(double turf, double wet, Going going)
+		{
+			var race = new RaceCard { Surface = Surface.Turf, Furlongs = 8, Track = "alder", Type = RaceType.Allowance1 };
+			var horse = new Horse { Now = [60, 60, 60, 60, 60], Fitness = 85, Freshness = 90, Edge = 60, Turf = turf, Wet = wet, Seen = ["alder", "Turf"] };
+			var profile = Preparation.Profile(Shared.Content, horse, race, going, 120, 0, 1);
+			return Enumerable.Range(1, 10).Average(seed => RaceSim.Run(Shared.Race(8, (ulong)seed, new Entrant { Profile = profile.Copy() })).FinalTime);
+		}
+		Check.That(Time(-0.7, 0, Going.Firm) - Time(0.6, 0, Going.Firm) > 0.35, "a horse that hates grass is well beaten on it");
+		Check.That(Time(0.3, 0, Going.Soft) - Time(0.3, 0, Going.Firm) > 1, "soft ground is slow for everyone");
+		Check.That(Time(0.3, -0.7, Going.Soft) - Time(0.3, 0.7, Going.Soft) > 0.35, "and worse for a horse that dislikes it");
+	}
+}
