@@ -311,6 +311,9 @@ The first race on a profile that has never run the game has shaders to compile, 
 curtain stands still for 0.7 to 2.1 seconds. While the horses wait in the gate one to three frames take 33 to 88 ms. From
 the bell to the wire (from the 15th second on at four times the speed) one frame of about 7,000 takes more than 25 ms.
 
+The finished Windows version shows the title 8 to 9 seconds after a very first start, on a machine that was busy with other
+work, and its start picture until then.
+
 ## 3. Tests
 
 `tests/core` holds 84 tests that need no engine: content, races, the experiments above in short form, the rules of a
