@@ -92,11 +92,31 @@ public partial class EveningPage : Page
 
 		var last = S.Week >= SeasonState.LastWeek;
 		if (last)
+		{
 			column.AddChild(Say.Quote("That was the last race of the season. The vans come on Monday, and tonight nobody has anywhere to be.", 18));
+			Tonight(column);
+		}
 		var away = SeasonEngine.Breaks.Contains(S.Week);
 		var next = Buttons.Primary(last ? "The end of the season" : away ? "Pack up the barn" : $"On to week {S.Week + 1}", Next, away ? "van" : "right");
 		next.AddThemeFontSizeOverride("font_size", 24);
-		return Lay.Column(8, Lay.Scroll(Lay.Pad(column, 0, 0, 8, 0)).Tall(), Lay.Row(8, Say.Data($"Leading trainer: {S.Standings()[0].Trainer}, {Words.Count(S.Standings()[0].MeetWins, "win")}. You: {S.Me.MeetWins}.", 17, Skin.InkSoft).Wide(), next));
+		return Lay.Column(8, Lay.Scroll(Lay.Pad(column, 0, 0, 8, 0)).Tall(), Lay.Row(8, Say.Data(last || away ? "" : $"Leading trainer: {S.Standings()[0].Trainer}, {Words.Count(S.Standings()[0].MeetWins, "win")}. You: {S.Me.MeetWins}.", 17, Skin.InkSoft).Wide(), next));
+	}
+
+	/// <summary>Who stands in the barn on the last night, and what each has done for it.</summary>
+	private static void Tonight(Control column)
+	{
+		column.AddChild(Sheet.Hair());
+		column.AddChild(Say.Head("In the barn tonight"));
+		var stalls = Lay.Grid(2, 18, 10);
+		foreach (var (horse, runs) in S.MyHorses.Select(h => (h, Runs: h.Lines.Where(l => l.Week >= 1 && l.StableWas == SeasonState.Mine).ToList())).OrderByDescending(x => x.Runs.Sum(l => l.Earned)))
+		{
+			var best = S.Pictures.Where(p => p.Horse == horse.Id).OrderByDescending(p => p.Cup).ThenByDescending(p => p.Big).ThenByDescending(p => p.Earned).FirstOrDefault();
+			var record = runs.Count == 0 ? "Did not start this season" : $"{runs.Count}: {string.Join("-", Enumerable.Range(1, 3).Select(place => runs.Count(l => l.Finish == place)))}, {Words.Money(runs.Sum(l => l.Earned))}";
+			var text = Lay.Column(-2, Say.Bold(horse.Name, 19), Say.Data(record, 17), Say.Data(best != null ? $"{(best.Big ? "Won the" : "Best day:")} {best.Race}" : runs.Count > 0 ? "Always tried" : "There is next year", 16, best is { Big: true } ? Skin.Burgundy : Skin.InkSoft));
+			text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 62), text.Wide()).Wide());
+		}
+		column.AddChild(stalls);
 	}
 
 	private void Next()

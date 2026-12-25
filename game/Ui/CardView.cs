@@ -26,6 +26,19 @@ public partial class CardView : Control
 
 	/// <summary>May be dragged onto a horse.</summary>
 	public bool Draggable;
+
+	/// <summary>How much of its width shows when the next card of a hand lies over it. Its text stays inside that.</summary>
+	public float Showing
+	{
+		get => _showing;
+		set
+		{
+			_showing = value;
+			QueueRedraw();
+		}
+	}
+
+	private float _showing = Face.X;
 	private float _scale = 1;
 
 	public static CardView Of(Card card, float scale = 1) => Of(Effects.Resolve(Game.Content.Card(card.Def), card.Refined), card, scale);
@@ -86,17 +99,17 @@ public partial class CardView : Control
 		var head = Skin.Box(family, 6);
 		head.CornerRadiusBottomLeft = head.CornerRadiusBottomRight = 0;
 		DrawStyleBox(head, new Rect2(3, 3, Face.X - 6, 26));
-		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(Face.X - 27, 7, 18, 18), false, Skin.Paper);
-		DrawString(Skin.Heading, new Vector2(Face.X - 122, 21), Def.Family.ToString().ToUpperInvariant(), HorizontalAlignment.Right, 90, 13, new Color(Skin.Paper, 0.92f));
+		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(_showing - 27, 7, 18, 18), false, Skin.Paper);
+		DrawString(Skin.Heading, new Vector2(_showing - 122, 21), Def.Family.ToString().ToUpperInvariant(), HorizontalAlignment.Right, 90, 13, new Color(Skin.Paper, 0.92f));
 		Cost(new Vector2(10, 16));
 
 		// Name, on one line or two.
 		var y = 34f;
 		_text.Clear();
-		_text.Width = Face.X - 22;
+		_text.Width = _showing - 22;
 		_text.Alignment = HorizontalAlignment.Center;
 		_text.LineSpacing = -5;
-		_text.AddString(Def.Name, Skin.Title, Def.Name.Length > 30 ? 14 : 16);
+		_text.AddString(Def.Name, Skin.Title, Def.Name.Length > 30 || _showing < 140 ? 14 : 16);
 		_text.Draw(GetCanvasItem(), new Vector2(11, y), Skin.Ink);
 		y += _text.GetSize().Y + 3;
 
@@ -108,11 +121,11 @@ public partial class CardView : Control
 		foreach (var line in lines)
 		{
 			_text.Clear();
-			_text.Width = Face.X - 24;
+			_text.Width = _showing - (_showing < 140 ? 14 : 24);
 			_text.Alignment = HorizontalAlignment.Center;
 			_text.LineSpacing = -2;
 			_text.AddString(line, Skin.Data, size);
-			_text.Draw(GetCanvasItem(), new Vector2(12, y), Skin.Ink);
+			_text.Draw(GetCanvasItem(), new Vector2(_showing < 140 ? 7 : 12, y), Skin.Ink);
 			y += _text.GetSize().Y + 2.5f;
 		}
 
@@ -121,7 +134,7 @@ public partial class CardView : Control
 		Picture(family, y, foot - 16);
 		DrawLine(new Vector2(16, foot - 15), new Vector2(Face.X - 16, foot - 15), new Color(Skin.PaperEdge, 0.9f), 1);
 		DrawString(Skin.DataBold, new Vector2(10, foot), Target(), HorizontalAlignment.Left, 110, 13, Skin.InkSoft);
-		if (Def.Rarity != Rarity.Starter)
+		if (Def.Rarity != Rarity.Starter && _showing == Face.X)
 			DrawString(Skin.DataBold, new Vector2(Face.X - 80, foot), Def.Rarity.ToString(), HorizontalAlignment.Right, 70, 13, Def.Rarity switch { Rarity.Rare => Skin.Burgundy, Rarity.Uncommon => Skin.Brass.Darkened(0.2f), _ => Skin.InkSoft });
 	}
 
@@ -148,11 +161,11 @@ public partial class CardView : Control
 			if (Press.Pictured(Def.Id))
 				return;
 			var side = Mathf.Min(room - 6, 58);
-			DrawTextureRect(Icons.Get(CardIcon()), new Rect2((Face.X - side) / 2, bottom - side - (room - side) / 2, side, side), false, new Color(family, 0.30f));
+			DrawTextureRect(Icons.Get(CardIcon()), new Rect2((_showing - side) / 2, bottom - side - (room - side) / 2, side, side), false, new Color(family, 0.30f));
 			return;
 		}
 		// Whole plate when it fits, otherwise its middle.
-		var width = Face.X - 14;
+		var width = _showing - 14;
 		var height = Mathf.Min(room, width * Press.Plate.Y / Press.Plate.X);
 		var part = new Vector2(Press.Plate.X, Press.Plate.X * height / width);
 		if (height < 62)
@@ -161,7 +174,7 @@ public partial class CardView : Control
 			part = Press.Plate;
 			width = height * Press.Plate.X / Press.Plate.Y;
 		}
-		DrawTextureRectRegion(plate, new Rect2((Face.X - width) / 2, bottom - height, width, height), new Rect2(0, (Press.Plate.Y - part.Y) / 2, part), family.Darkened(0.25f));
+		DrawTextureRectRegion(plate, new Rect2((_showing - width) / 2, bottom - height, width, height), new Rect2(0, (Press.Plate.Y - part.Y) / 2, part), family.Darkened(0.25f));
 	}
 
 	private string CardIcon() => Def.Id switch
@@ -187,12 +200,13 @@ public partial class CardView : Control
 		var shown = parts.Where(p => Math.Abs(p.Amount) > 0.4).ToArray();
 		if (shown.Length == 0)
 			return y + 2;
-		const float wide = 50;
-		var x = Face.X / 2 - shown.Length * wide / 2;
+		var small = _showing < shown.Length * 50 + 12;
+		var wide = small ? (_showing - 6) / shown.Length : 50;
+		var x = _showing / 2 - shown.Length * wide / 2;
 		foreach (var (name, amount, color) in shown)
 		{
-			DrawString(Skin.DataBold, new Vector2(x, y + 19), amount > 0 ? $"+{amount:0}" : $"−{-amount:0}", HorizontalAlignment.Center, wide, 22, color);
-			DrawString(Skin.Data, new Vector2(x, y + 31), name, HorizontalAlignment.Center, wide, 12, Skin.InkSoft);
+			DrawString(Skin.DataBold, new Vector2(x, y + 19), amount > 0 ? $"+{amount:0}" : $"−{-amount:0}", HorizontalAlignment.Center, wide, small ? 20 : 22, color);
+			DrawString(Skin.Data, new Vector2(x, y + 31), name, HorizontalAlignment.Center, wide, small ? 10 : 12, Skin.InkSoft);
 			x += wide;
 		}
 		return y + 37;

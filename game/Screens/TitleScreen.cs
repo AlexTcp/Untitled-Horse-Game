@@ -49,7 +49,7 @@ public partial class TitleScreen : Control
 		name.AddThemeFontOverride("font", Skin.TitleHeavy);
 		name.AddThemeConstantOverride("line_spacing", -22);
 		var price = Lay.Row(10, Say.Data("OFFICIAL PROGRAM", 17, Skin.InkSoft), Lay.Push(), Say.Data("ONE SEASON", 17, Skin.InkSoft));
-		var cover = Lay.Column(14, price, Sheet.Rule(), name, Say.Quote("A year at the track: a few horses, a deck of training cards, and Saturday.", 19), Sheet.Rule(), Lay.Gap(0, 4), menu);
+		var cover = Lay.Column(14, price, Sheet.Rule(), name, Say.Quote("A year at the track: a few horses,\na deck of training cards, and Saturday.", 19), Sheet.Rule(), Lay.Gap(0, 4), menu);
 		cover.GetChild<Label>(3).HorizontalAlignment = HorizontalAlignment.Center;
 		AddChild(Lay.Middle(Sheet.Of(Lay.Pad(cover, 26, 14, 26, 14), 24, ruled: true, shadow: 26).Sized(600)).Place(0.5f, 0, 1, 1, 0, 0, 0, 0));
 		AddChild(_sheets = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());

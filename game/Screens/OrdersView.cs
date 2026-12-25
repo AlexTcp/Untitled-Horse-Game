@@ -105,7 +105,7 @@ public static class RiderSheet
 	private static Control Skill(string name, double value, string hint)
 	{
 		var pips = Lay.Row(3);
-		var filled = (int)Math.Round((value - 0.3) / 0.65 * 5);
+		var filled = Math.Clamp((int)Math.Round((value - 0.3) / 0.65 * 5), 1, 5);
 		for (var i = 0; i < 5; i++)
 			pips.AddChild(Lay.Panel(Skin.Box(i < filled ? Skin.Green : new Color(Skin.Ink, 0.14f), 2), null).Sized(13, 9));
 		pips.Alignment = BoxContainer.AlignmentMode.Center;

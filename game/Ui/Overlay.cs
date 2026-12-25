@@ -81,7 +81,7 @@ public partial class Toasts : VBoxContainer
 		MouseFilter = MouseFilterEnum.Ignore;
 		Alignment = AlignmentMode.Begin;
 		AddThemeConstantOverride("separation", 6);
-		this.Place(0.5f, 0, 0.5f, 0, -340, 66, 340, 300);
+		this.Place(0.5f, 0, 0.5f, 0, -340, 50, 340, 300);
 	}
 
 	public void Say(string text, bool trouble = false)

@@ -138,7 +138,7 @@ public partial class RaceDayPage : Page
 		Color? ink = heading ? color : null;
 		var (sort, starts) = (Say.Cell(kind, 122, size - (heading ? 0 : 1), Skin.InkSoft), Say.Cell(record, 68, size, ink));
 		sort.Visible = starts.Visible = !Lay.Narrow(this);
-		return Lay.Row(9, badge, Say.Cell(horse, 60, size + (heading ? 0 : 2), color, bold: true).Wide(1.35f), sort, Say.Cell(trainer, 60, size, ink).Wide(), Say.Cell(rider, 60, size, ink).Wide(1.1f), Say.Cell(weight, 28, size, ink),
+		return Lay.Row(9, badge, Say.Cell(horse, 60, size + (heading ? 0 : 2), color, bold: true).Wide(1.2f), sort, Say.Cell(trainer, 60, size, ink).Wide(1.2f), Say.Cell(rider, 60, size, ink).Wide(1.1f), Say.Cell(weight, 28, size, ink),
 			Say.Cell(style, 88, size, ink), starts, Say.Cell(last, 58, size, ink), Say.Cell(figures, 66, size, ink, bold: !heading), form);
 	}
 
@@ -166,6 +166,8 @@ public partial class RaceDayPage : Page
 			for (var i = 0; i < field.Count; i++)
 				if ((Form.Style(horses[i]) ?? RunStyle.MidPack) == style)
 					chips.AddChild(Cloth.Of(field[i].Post, 22).Hint(horses[i].Name + (Form.Style(horses[i]) == null ? ", who has never run" : "")));
+			if (chips.GetChildCount() == 0)
+				chips.AddChild(Say.Data("Nobody", 16, new Color(Skin.InkSoft, 0.6f)));
 			map.AddChild(Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 4, null, 0, 6), Lay.Column(3, Say.Data(style switch { RunStyle.FrontRunner => "On the lead", RunStyle.Stalker => "Just behind", RunStyle.MidPack => "In the middle", _ => "Coming late" }, 14, Skin.InkSoft), chips)).Wide());
 		}
 		return map;
@@ -246,6 +248,9 @@ public partial class RaceDayPage : Page
 		var horse = S.Horse(review.Horse);
 		var line = outcome.Lines[outcome.Result.Runners.FindIndex(r => r.Entrant.HorseId == horse.Id)];
 		var text = Lay.Column(3, Lay.Row(10, Say.Title($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)}", 22, Skin.Burgundy), Lay.Push(), Say.Bold(line.Earned > 0 ? Words.Money(line.Earned) : "", 20, Skin.Green)), Say.Para(review.Headline, 18));
+		if (review.Reasons.Count > 0)
+			text.AddChild(Lay.Row(8, Say.Data("Lengths", 14, Skin.InkSoft).Sized(82), Lay.Row(0, Say.Data("lost", 14, Skin.BurgundyLight, HorizontalAlignment.Center).Wide(), Say.Data("won", 14, Skin.GreenMid, HorizontalAlignment.Center).Wide()).Sized(150))
+				.Hint($"What each of these cost {horse.Him} or gave {horse.Him}, taken by itself. The others had troubles of their own, so it does not add up to the margin."));
 		foreach (var reason in review.Reasons.Take(4))
 			text.AddChild(Lay.Row(8, Say.Bold(reason.What, 16, Skin.InkSoft).Sized(82).Top(), new Balance { Lengths = reason.Lengths }.Sized(150, 18).Top(), Say.Para(reason.Text, 16)));
 		text.AddChild(Lay.Row(8, Icons.Icon("eye", 17, Skin.Brass).Top(), Say.Para(review.Lesson, 16, Skin.InkSoft)));

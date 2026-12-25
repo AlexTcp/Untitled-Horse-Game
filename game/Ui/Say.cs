@@ -26,6 +26,14 @@ public static class Say
 		return label;
 	}
 
+	/// <summary>Sets a line a little smaller, down to a limit, when it is too long for the room it has.</summary>
+	public static void Fit(Label label, float room, int size, int least)
+	{
+		while (size > least && label.GetThemeFont("font").GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X > room)
+			size--;
+		label.AddThemeFontSizeOverride("font_size", size);
+	}
+
 	/// <summary>One line of a sentence.</summary>
 	public static Label Line(string text, int size = 17, Color? color = null) => Skin.Text(text, Skin.Body, size, color ?? Skin.Ink);
 

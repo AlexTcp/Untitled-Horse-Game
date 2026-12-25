@@ -48,10 +48,20 @@ public static class Lay
 		return Fill(panel, child);
 	}
 
-	/// <summary>Scrolls up and down when the child is taller than the space.</summary>
+	/// <summary>
+	/// Scrolls up and down when the child is taller than the space. A child that has no margin of its own is given one
+	/// beside the bar for as long as there is a bar.
+	/// </summary>
 	public static ScrollContainer Scroll(Control child)
 	{
-		var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+		var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, ScrollHintMode = ScrollContainer.ScrollHintModeEnum.TopAndBottom };
+		if (child is not MarginContainer)
+		{
+			var pad = Pad(child, 0);
+			var bar = scroll.GetVScrollBar();
+			bar.VisibilityChanged += () => pad.AddThemeConstantOverride("margin_right", bar.Visible ? 8 : 0);
+			child = pad;
+		}
 		child.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 		return Fill(scroll, child);
 	}

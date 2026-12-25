@@ -210,7 +210,8 @@ public partial class BarnPage : Page
 		_hand.Clear();
 		// Side by side while there is room, then one over the other.
 		var wide = Math.Max(400, Size.X - 474 - 180);
-		var cards = Lay.Row(S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -110, 8));
+		var gap = S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -110, 8);
+		var cards = Lay.Row(gap);
 		cards.Alignment = BoxContainer.AlignmentMode.Center;
 		cards.MouseFilter = MouseFilterEnum.Ignore;
 		foreach (var card in S.Hand)
@@ -221,6 +222,7 @@ public partial class BarnPage : Page
 			view.Picked = card == _card;
 			view.Pressed = () => Take(card);
 			view.TooltipText = view.Barred ?? E.Def(card).About;
+			view.Showing = CardView.Face.X + (card == S.Hand[^1] ? 0 : Math.Min(0, gap));
 			cards.AddChild(new HandSlot { View = view, Up = card == _card });
 		}
 		if (S.Hand.Count == 0)
@@ -323,9 +325,9 @@ public partial class BarnPage : Page
 		var state = horse.Off ? $"{horse.Setback.Name}, {Words.Weeks(horse.Setback.Weeks)} off" : horse.Watch ? "Vet's list: easy days only" : word;
 		var condition = Lay.Column(3,
 			Lay.Row(8, Say.Head("Condition"), Lay.Push(), Say.Bold(state, 17, horse.Off || horse.Watch ? Skin.Burgundy : Words.ConditionColor(word))),
-			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, 70).Hint(Term("Fitness")),
-			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, 70).Hint(Term("Freshness")),
-			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, 60).Hint(Term("Edge")));
+			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, Condition.Ready.Fitness).Hint(Term("Fitness")),
+			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).Hint(Term("Freshness")),
+			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, Condition.Ready.Edge).Hint(Term("Edge")));
 		if (card != null)
 			condition.AddChild(Risk(look.Risk));
 		else
@@ -381,7 +383,7 @@ public partial class BarnPage : Page
 		var fits = S.ThisWeek.Where(r => E.WhyNotEnter(horse, r) == null).OrderByDescending(r => Advice.Margin(horse, r) - Unsuited(horse, r)).Take(3).ToList();
 		foreach (var spot in fits)
 		{
-			var fit = Advice.FitFor(horse, spot, E.Look(horse));
+			var fit = Advice.FitFor(horse, spot, E.Look(horse, racing: true));
 			var button = Buttons.Quiet("", () => Frame.OpenRace(spot.Id, horse.Id), hint: "See it in the condition book");
 			var line = Lay.Row(6, Say.Bold($"R{spot.Number}", 16, Skin.Burgundy).Sized(26), Say.Data($"{Conditions.Short(spot)}, {Words.Trip(spot)}, {Words.Money(spot.Purse)}", 16).Wide(), Say.Bold(Advice.Word(fit), 16, Words.FitColor(fit)));
 			line.MouseFilter = MouseFilterEnum.Ignore;
@@ -415,17 +417,20 @@ public partial class BarnPage : Page
 	private static Control About(Horse horse)
 	{
 		var known = horse.Known;
-		var (low, high) = Advice.Trips(horse);
-		var trips = low == high ? Units.ShortDistance(low) : $"{Units.ShortDistance(low)} to {Units.ShortDistance(high)}";
 		var column = Lay.Column(4, Say.Head("What the barn thinks"),
-			Fact("target", $"Best at {trips}. {(Form.Style(horse) is { } style ? $"Runs as a {Form.Name(style).ToLowerInvariant()}." : "Has not shown a style yet.")}"),
+			Fact("target", $"Best at {Advice.TripWords(horse)}. {(Form.Style(horse) is { } style ? StyleWords(style) : "Has not shown a style yet.")}"),
 			Fact("heart", known.KnowsTemper ? Effects.Speak(horse, Advice.TemperText(horse.Temperament)) : "Too early to say what sort of character this is."));
 		foreach (var id in horse.Quirks.Where(known.KnowsQuirk))
-			column.AddChild(Fact(Game.Content.Quirk(id).Good >= 0 ? "star" : "eye", $"{Effects.Speak(horse, Game.Content.Quirk(id).Name)}: {Effects.Speak(horse, Game.Content.Quirk(id).Text)}"));
+			column.AddChild(Fact(Game.Content.Quirk(id).Good switch { > 0 => "star", < 0 => "eye", _ => "leaf" }, Words.Habit(horse, Game.Content.Quirk(id))));
 		if (known.Remarks.Count > 0)
 			column.AddChild(Say.Quote($"\"{known.Remarks[^1].Text}\"  {known.Remarks[^1].Who}, week {known.Remarks[^1].Week}", 16));
 		return column;
 	}
+
+	private static string StyleWords(RunStyle style) => style switch
+	{
+		RunStyle.FrontRunner => "Likes to be in front.", RunStyle.Stalker => "Sits just behind the leaders.", RunStyle.MidPack => "Runs in the middle of the field.", _ => "Comes from behind.",
+	};
 
 	private Control GoButton()
 	{
@@ -445,7 +450,7 @@ public partial class BarnPage : Page
 	private void GoRacing()
 	{
 		var left = S.Hand.Count(c => E.WhyNot(c) == null);
-		var idle = S.MyHorses.Count(h => S.EnteredIn(h.Id) == null && !h.Off && S.ThisWeek.Any(r => E.WhyNotEnter(h, r) == null && Advice.FitFor(h, r, E.Look(h)) >= Fit.FitsWell));
+		var idle = S.MyHorses.Count(h => S.EnteredIn(h.Id) == null && !h.Off && S.ThisWeek.Any(r => E.WhyNotEnter(h, r) == null && Advice.FitFor(h, r, E.Look(h, racing: true)) >= Fit.FitsWell));
 		var mine = S.MyHorses.Any(h => S.EnteredIn(h.Id) != null);
 		if (left == 0 && (mine || idle == 0))
 		{
@@ -503,11 +508,13 @@ public partial class HandSlot : Control
 {
 	public CardView View;
 	public bool Up;
+	private float _showing;
 
 	public override void _Ready()
 	{
 		CustomMinimumSize = new Vector2(CardView.Face.X, 246);
 		MouseFilter = MouseFilterEnum.Ignore;
+		_showing = View.Showing;
 		View.Position = Rest;
 		View.PivotOffset = new Vector2(CardView.Face.X / 2, CardView.Face.Y);
 		AddChild(View);
@@ -520,6 +527,7 @@ public partial class HandSlot : Control
 	private void Rise(bool up)
 	{
 		ZIndex = up ? 5 : 0;
+		View.Showing = up ? CardView.Face.X : _showing;
 		var tween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		tween.TweenProperty(View, "position", up ? new Vector2(0, -34) : Rest, 0.12f);
 		tween.TweenProperty(View, "scale", up ? new Vector2(1.13f, 1.13f) : Vector2.One, 0.12f);
@@ -551,28 +559,30 @@ public partial class HorseTile : Control
 		Resized += () => _panel.Size = Size;
 		MouseDefaultCursorShape = CursorShape.PointingHand;
 		var look = E.Look(Horse);
-		_meters = [Meter.Slim(Skin.Fitness, Horse.Fitness, look.Fitness, 70), Meter.Slim(Skin.Freshness, Horse.Freshness, look.Freshness, 70), Meter.Slim(Skin.Edge, Horse.Edge, look.Edge, 60)];
+		var marks = Condition.Ready;
+		_meters = [Meter.Slim(Skin.Fitness, Horse.Fitness, look.Fitness, marks.Fitness), Meter.Slim(Skin.Freshness, Horse.Freshness, look.Freshness, marks.Freshness), Meter.Slim(Skin.Edge, Horse.Edge, look.Edge, marks.Edge)];
 		var entry = Game.S.EnteredIn(Horse.Id);
-		var word = Horse.Off ? $"Off {Horse.Setback.Weeks}w" : Horse.Watch ? "Vet's list" : Core.Horses.Condition.Word(Horse);
+		var word = Horse.Off ? $"Off {Horse.Setback.Weeks}w" : Horse.Watch ? "Vet's list" : Condition.Word(Horse);
 		var routine = Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft);
 		var feel = Say.Bold(word, Tight ? 15 : 16, Horse.Watch ? Skin.Burgundy : Words.ConditionColor(word.StartsWith("Off") ? "Off" : word));
-		BoxContainer marks = Tight ? Lay.Column(1) : Lay.Row(4);
+		BoxContainer signs = Tight ? Lay.Column(1) : Lay.Row(4);
 		if (entry != null)
-			marks.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold(Tight ? $"R{entry.Number}" : $"Race {entry.Number}", 14, Skin.Paper), Tight ? 3 : 5, -2, Tight ? 3 : 5, -1)));
+			signs.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold(Tight ? $"R{entry.Number}" : $"Race {entry.Number}", 14, Skin.Paper), Tight ? 3 : 5, -2, Tight ? 3 : 5, -1)));
 		foreach (var _ in E.CardsOn(Horse.Id))
-			marks.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
+			signs.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
 		var name = Say.Bold(Horse.Name, Tight ? 15 : 17);
 		foreach (var label in new[] { name, feel })
 			(label.ClipText, label.TextOverrunBehavior) = (label == name || Tight, TextServer.OverrunBehavior.TrimEllipsis);
 		var high = Tight ? 44 : 62;
 		var picture = HorsePicture.Of(Horse, Tight ? 44 : 74, high);
-		var side = (Tight ? Lay.Column(2, routine, marks) : Lay.Column(4, Lay.Row(4, routine, feel), marks)).Wide();
+		var side = (Tight ? Lay.Column(2, routine, signs) : Lay.Column(4, Lay.Row(4, routine, feel), signs)).Wide();
 		side.Alignment = BoxContainer.AlignmentMode.Center;
 		var column = Lay.Column(Tight ? 2 : 3, name, Lay.Row(Tight ? 5 : 8, picture, side));
 		if (Tight)
 			column.AddChild(feel);
 		foreach (var meter in _meters)
 			column.AddChild(meter);
+		Resized += () => Say.Fit(name, Size.X - 14, Tight ? 15 : 17, 12);
 		Resized += () => picture.CustomMinimumSize = new Vector2(Mathf.Clamp(Size.X * (Tight ? 0.5f : 0.42f), 34, 88), high);
 		_panel = Lay.Panel(Skin.Box(Skin.Paper, 6, Skin.PaperEdge, 1, 7, 6), column);
 		Ignore(_panel);

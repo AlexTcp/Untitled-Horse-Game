@@ -147,7 +147,7 @@ public partial class BookPage : Page
 		if (S.Horse(_horse) is { } horse)
 		{
 			var bar = Conditions.Bar(horse, race, Conditions.NeedsTag(horse, race));
-			var fit = Advice.FitFor(horse, race, race.Week == S.Week ? E.Look(horse) : null);
+			var fit = Advice.FitFor(horse, race, race.Week == S.Week ? E.Look(horse, racing: true) : null);
 			marks.AddChild(Mark(bar == null ? Advice.Word(fit) : "Not eligible", bar == null ? Words.FitColor(fit) : new Color(Skin.InkSoft, 0.7f)));
 		}
 		else if (entered.Count == 0)
@@ -233,7 +233,7 @@ public partial class BookPage : Page
 			if (barred.Count > 0)
 				body.AddChild(Lay.Pad(Say.Head(barred.Count == S.MyHorses.Count() ? "None of yours may run here" : "Not for this race", Skin.InkSoft, 14), 0, 4, 0, 0));
 			foreach (var reason in barred.GroupBy(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race))))
-				body.AddChild(Lay.Row(8, Icons.Icon("lock", 16, Skin.InkSoft).Top(), Say.Para($"{string.Join(", ", reason.Select(h => h.Name))}: {char.ToLowerInvariant(reason.Key[0])}{reason.Key[1..]}.", 16, Skin.InkSoft)));
+				body.AddChild(Lay.Row(8, Icons.Icon("lock", 16, Skin.InkSoft).Top(), Lay.Column(-2, Say.Data(string.Join(", ", reason.Select(h => h.Name)), 17), Say.Para($"{reason.Key}.", 16, Skin.InkSoft)).Wide()));
 		}
 		var tabs = open ? Buttons.Choices([("Your horses", ""), ($"The field ({race.Entries.Count})", "Who else is in, and what they have done")], _field ? 1 : 0, i =>
 		{
@@ -246,14 +246,14 @@ public partial class BookPage : Page
 	/// <summary>One of your horses and this race: does it fit, and what the crew would say about it.</summary>
 	private Control Mine(Horse horse, RaceCard race)
 	{
-		Outlook? day = race.Week == S.Week ? E.Look(horse) : null;
+		Outlook? day = race.Week == S.Week ? E.Look(horse, racing: true) : null;
 		var fit = Advice.FitFor(horse, race, day);
 		var entry = race.Entries.Find(e => e.Horse == horse.Id);
 		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Data(Words.Kind(horse), 16, Skin.InkSoft), Lay.Push(), Say.Bold(Advice.Word(fit), 18, Words.FitColor(fit)));
 		var (low, high) = Advice.Likely(horse, race.Furlongs, race.Surface, day);
 		var text = Lay.Column(1, name, Say.Para($"Most likely runs a figure of {low:0} to {high:0}. {string.Join(" ", Advice.Remarks(horse, race, day, Game.Content))}", 16)).Wide();
 		if (Conditions.NeedsTag(horse, race) || race.ForSale)
-			text.AddChild(Say.Para($"For sale here at {Words.Money(race.Tag)}. The market would pay about {Words.Money(Figures.Value(horse))} for {horse.Him}.", 16, Cheap(horse, race) ? Skin.Burgundy : Skin.InkSoft));
+			text.AddChild(Say.Para($"For sale here at {Words.Money(race.Tag)}. A buyer would pay {Words.Money(E.SalePrice(horse))}.", 16, Cheap(horse, race) ? Skin.Burgundy : Skin.InkSoft));
 		var action = Lay.Column(4);
 		action.Alignment = BoxContainer.AlignmentMode.Center;
 		if (race.Week == S.Week && entry == null)
@@ -275,13 +275,13 @@ public partial class BookPage : Page
 		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, 0.45f), 5, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.6f), 1, 10), column);
 	}
 
-	/// <summary>Whether the tag of a race is well below what the horse is worth.</summary>
-	public static bool Cheap(Horse horse, RaceCard race) => Figures.Value(horse) > race.Tag * 1.25;
+	/// <summary>Whether the tag of a race is well below what the horse could be sold for.</summary>
+	public static bool Cheap(Horse horse, RaceCard race) => E.SalePrice(horse) > race.Tag * 1.15;
 
 	private void Enter(Horse horse, RaceCard race)
 	{
 		if ((Conditions.NeedsTag(horse, race) || race.ForSale) && Cheap(horse, race))
-			Frame.Put(Ask.Open($"Run {horse.Name} for {Words.Money(race.Tag)}?", $"The market would pay about {Words.Money(Figures.Value(horse))} for {horse.Him}. In this race any stable may take {horse.Him} for {Words.Money(race.Tag)}, and that is all you would get.", "Enter anyway", () => Send(horse, race)));
+			Frame.Put(Ask.Open($"Run {horse.Name} for {Words.Money(race.Tag)}?", $"A buyer would pay {Words.Money(E.SalePrice(horse))} for {horse.Him}. In this race any stable may take {horse.Him} for {Words.Money(race.Tag)}, and that is all you would get.", "Enter anyway", () => Send(horse, race)));
 		else
 			Send(horse, race);
 	}

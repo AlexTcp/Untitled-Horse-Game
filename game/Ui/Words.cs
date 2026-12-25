@@ -5,6 +5,7 @@ using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Core.Training;
 
 namespace HorseGame.Ui;
 
@@ -52,6 +53,18 @@ public static class Words
 
 	/// <summary>Jockey's name with the allowance, as programs print it: "Pip Larkin (−7)".</summary>
 	public static string Rider(JockeyDef jockey) => jockey.Allowance > 0 ? $"{jockey.Name} (−{jockey.Allowance})" : jockey.Name;
+
+	/// <summary>A habit the barn knows about, and how much of it schooling has taken away.</summary>
+	public static string Habit(Horse horse, QuirkDef quirk) => $"{Effects.Speak(horse, quirk.Name)}: {Effects.Speak(horse, quirk.Text)}" + horse.Taught.GetValueOrDefault(quirk.Id) switch
+	{
+		<= 0 => "",
+		< 0.4 => " Schooling has begun to help.",
+		< 0.7 => " Schooling has cured half of it.",
+		_ => " Schooling has all but cured it.",
+	};
+
+	/// <summary>A rider as the charts print them: surname and initial.</summary>
+	public static string Charted(string name) => name.LastIndexOf(' ') is > 0 and var at ? $"{name[(at + 1)..]} {name[0]}" : name;
 
 	public static string Weeks(int weeks) => weeks == 1 ? "1 week" : $"{weeks} weeks";
 
@@ -127,7 +140,7 @@ public static class Words
 	[
 		(PathCall.JockeysCall, "Rider's choice", "The rider picks the path."),
 		(PathCall.SaveGround, "Save ground", "Stay down on the inside. Shorter, but it can get tight, and it is wrong when the rail is deep."),
-		(PathCall.StayClear, "Stay clear", "Keep out of traffic, a path or two wider. For a horse that hates dirt in its face, a crowd or the rail."),
+		(PathCall.StayClear, "Stay clear", "Keep out of traffic, a path or two wider. For a horse that hates dirt in its face or a crowd."),
 	];
 
 	public static readonly (MoveCall Call, string Text, string Hint)[] Moves =

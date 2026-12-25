@@ -52,11 +52,9 @@ public partial class SalesPage : Page
 			Say.Data(horse.Career().Starts == 0 ? "Unraced" : $"{Words.Record(horse)}  ·  figures {Words.LastFigures(horse)}", 16),
 			Say.Quote(sale.Story, 15));
 		var (now, top) = (Figures.Trips.Max(f => Figures.Rating(Advice.Now(horse), f)), Figures.Trips.Max(f => Figures.Rating(Advice.Ceiling(horse), f)));
-		var (low, high) = Advice.Trips(horse);
-		var trips = low == high ? Core.Racing.Units.ShortDistance(low) : $"{Core.Racing.Units.ShortDistance(low)} to {Core.Racing.Units.ShortDistance(high)}";
 		var notes = Lay.Column(0);
 		var sure = Advice.Sureness(horse);
-		notes.AddChild(Say.Para(sure < 0.25 ? $"By the look of it a {now:0} today. What it may become is anybody's guess until your vet has seen it." : $"Should run about {now:0} at {trips}, and could reach {top:0}. {(sure < 0.6 ? "A fair idea." : "A good look at it.")}", 16));
+		notes.AddChild(Say.Para(sure < 0.25 ? $"By the look of it a {now:0} today. What it may become is anybody's guess until your vet has seen it." : $"Should run about {now:0} at {Advice.TripWords(horse)}, and could reach {top:0}. {(sure < 0.6 ? "A fair idea." : "A good look at it.")}", 16));
 		if (sale.Checked)
 			foreach (var remark in known.Remarks.Where(r => r.Who == "Agent").TakeLast(3))
 				notes.AddChild(Say.Quote(remark.Text, 15));

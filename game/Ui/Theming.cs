@@ -54,6 +54,11 @@ public static class Theming
 		theme.SetColor("selection_color", "LineEdit", new Color(Skin.Brass, 0.35f));
 		theme.SetFontSize("font_size", "LineEdit", 18);
 
+		// Where a list goes on, its edge fades into the paper.
+		var fade = new Gradient { Offsets = [0, 0.35f, 1], Colors = [Skin.Paper, new Color(Skin.Paper, 0.8f), new Color(Skin.Paper, 0)] };
+		theme.SetIcon("scroll_hint_vertical", "ScrollContainer", new GradientTexture2D { Gradient = fade, Width = 8, Height = 30, FillFrom = Vector2.Zero, FillTo = Vector2.Down });
+		theme.SetColor("scroll_hint_vertical_color", "ScrollContainer", Colors.White);
+
 		// Thin brass scroll bars.
 		foreach (var bar in new[] { "VScrollBar", "HScrollBar" })
 		{
