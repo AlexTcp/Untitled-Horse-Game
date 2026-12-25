@@ -20,7 +20,6 @@ public static class WorldLab
 		public readonly List<(int Rank, int Field, int Finish)> True = [];
 		public readonly List<(double Value, int Tag, bool Claimed)> Tags = [];
 		public readonly List<double> Margins = [];
-		public readonly List<double> Improve = [];
 		public readonly List<(int Post, int Field, int Finish, bool TwoTurns, int First, int Fronts, double Early, bool Turf)> Trips = [];
 		public int Setbacks, Starts, Horses, Shippers;
 		public List<(string Name, int Horses, int Starts, int Wins, int Stakes, int Points)> Stables = [];

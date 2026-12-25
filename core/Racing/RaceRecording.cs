@@ -67,14 +67,13 @@ public sealed class RaceRecording(RacePath path, int runners)
 
 	public RacePath Path { get; } = path;
 	public int Runners { get; } = runners;
+
+	/// <summary>All runners every <see cref="FrameTime"/> seconds. Frame 0 is the moment the gate opens.</summary>
 	public List<RunnerFrame[]> Frames { get; } = [];
 	public List<RaceEvent> Events { get; } = [];
 
 	/// <summary>When the first horse passed the run-up and the official clock started.</summary>
 	public double ClockStart { get; set; }
-
-	/// <summary>Time of the last frame. Frame 0 is the moment the gate opens.</summary>
-	public double Duration => (Frames.Count - 1) * FrameTime;
 
 	/// <summary>A horse at any moment, smooth between frames.</summary>
 	public RunnerFrame At(double time, int runner)

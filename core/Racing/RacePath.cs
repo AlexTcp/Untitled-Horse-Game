@@ -42,9 +42,6 @@ public sealed class RacePath
 	/// <summary>The gate stands this far behind the point where the distance and the clock start, as in real racing.</summary>
 	public const double RunUp = 14;
 
-	/// <summary>Track kept after the finish line, for galloping out.</summary>
-	public const double GallopOut = 700;
-
 	public readonly struct Segment(double start, double length, double bend, double x, double z, double heading)
 	{
 		public readonly double Start = start;

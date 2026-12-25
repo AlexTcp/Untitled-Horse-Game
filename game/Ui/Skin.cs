@@ -48,7 +48,6 @@ public static class Skin
 	/// <summary>Sentences.</summary>
 	public static readonly Font Body = GD.Load<FontFile>("res://assets/fonts/Barlow-Regular.ttf");
 	public static readonly Font BodyMedium = GD.Load<FontFile>("res://assets/fonts/Barlow-Medium.ttf");
-	public static readonly Font BodyBold = GD.Load<FontFile>("res://assets/fonts/Barlow-SemiBold.ttf");
 	public static readonly Font BodyItalic = GD.Load<FontFile>("res://assets/fonts/Barlow-Italic.ttf");
 
 	/// <summary>Saddlecloth colours by number: cloth, then the number on it.</summary>
