@@ -229,7 +229,7 @@ public partial class BarnPage : Page
 		var sets = Lay.Row(3);
 		for (var i = 0; i < Math.Max(S.Sets, SeasonEngine.SetsAWeek); i++)
 			sets.AddChild(Icons.Icon("gallop", 22, i < S.Sets ? Skin.BrassLight : new Color(Skin.PaperShade, 0.22f)));
-		var hire = Buttons.Dark($"+1 set  {Words.Money(E.SetCost)}", () => Frame.Do(E.HireRider(), "coins"), "group", "Hire a freelance rider for one more set this week.")
+		var hire = Buttons.Dark($"+1 set  {Words.Money(E.SetCost)}", () => Frame.Do(E.HireRider(), "spend"), "group", "Hire a freelance rider for one more set this week.")
 			.Unless(S.Freelance >= 3 ? "Nobody else is free this week" : E.SetCost > S.Money ? "Not enough money" : null);
 		var left = Lay.Column(6, Say.Head("Sets left", Skin.BrassLight, 15), sets.Hint("Your crew takes four sets of horses to the track in a week. Most cards need one."), hire, Lay.Push(),
 			Say.Data($"Draw pile {S.Draw.Count}   Discard {S.Discard.Count + S.Spent.Count}", 15, new Color(Skin.PaperShade, 0.8f)).Hint("Five cards come from the draw pile every Monday. When it is empty the discard pile is shuffled into it. A card you have played is out until next week."));

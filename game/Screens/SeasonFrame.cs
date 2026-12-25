@@ -80,7 +80,7 @@ public partial class SeasonFrame : Control
 		}
 		(_phase, _week) = (s.Phase, s.Week);
 		_tabs = s.Phase switch { Phase.RaceDay => RaceDay, Phase.Evening => Evening, Phase.Break => Break, _ => Planning };
-		Sound.Ambience(s.Phase == Phase.RaceDay ? "track" : "barn");
+		Sound.Ambience(s.Phase != Phase.RaceDay ? "barn" : s.Wet >= 3 ? "rain" : "track");
 		Sound.Music(s.Phase switch { Phase.RaceDay => "", Phase.Evening => "evening", _ => "morning" });
 		Open(_tabs[0].Name);
 		// Also when the letter was answered with a choice of cards, and the game closed before one was taken.

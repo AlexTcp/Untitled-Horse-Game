@@ -17,11 +17,11 @@ public partial class RaceScreen : Control
 	private string _ground;
 
 	public static RaceScreen Of(RaceShow show, Surface surface, Action done) =>
-		new RaceScreen { _show = show, _ground = surface.ToString().ToLowerInvariant(), _done = done }.Cover();
+		new RaceScreen { _show = show, _ground = show.Going is Going.Muddy or Going.Sloppy ? "wet" : surface == Surface.Turf ? "turf" : "dirt", _done = done }.Cover();
 
 	public override void _Ready()
 	{
-		Sound.Ambience("track");
+		Sound.Ambience(_show.Rain ? "rain" : "track");
 		Sound.Music("");
 		_view = RaceView.Create(_show);
 		_view.Cue += Hear;

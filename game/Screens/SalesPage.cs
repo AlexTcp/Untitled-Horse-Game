@@ -62,7 +62,7 @@ public partial class SalesPage : Page
 				notes.AddChild(Say.Quote(remark.Text, 15));
 		var buttons = Lay.Row(6,
 			Buttons.Make("Page", () => Frame.OpenHorse(horse.Id), icon: "ledger", hint: "Past performances and all that is known"),
-			Buttons.Make(sale.Checked ? "Checked" : $"Vet check {Words.Money(SeasonEngine.VetCheck)}", () => Frame.Do(E.Inspect(horse.Id), "coins"), icon: "vet", hint: "Jogged up and gone over from nose to tail: a much better idea of what it is.").Unless(sale.Checked ? "Your vet has been over it" : S.Money < SeasonEngine.VetCheck ? "Not enough money" : null),
+			Buttons.Make(sale.Checked ? "Checked" : $"Vet check {Words.Money(SeasonEngine.VetCheck)}", () => Frame.Do(E.Inspect(horse.Id), "spend"), icon: "vet", hint: "Jogged up and gone over from nose to tail: a much better idea of what it is.").Unless(sale.Checked ? "Your vet has been over it" : S.Money < SeasonEngine.VetCheck ? "Not enough money" : null),
 			Say.Data(E.WhyNotBuy(sale) ?? "", 15, Skin.Burgundy, HorizontalAlignment.Right).Wide(),
 			Buttons.Primary("Buy", () => Buy(sale, horse)).Unless(E.WhyNotBuy(sale)));
 		var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.40f), 5, Skin.PaperEdge, 1, 12), Lay.Column(8, Lay.Row(12, HorsePicture.Of(horse, 130, 104).Top(), text.Wide()), notes.Tall(), buttons));
@@ -70,7 +70,7 @@ public partial class SalesPage : Page
 	}
 
 	private void Buy(ForSale sale, Horse horse) =>
-		Frame.Put(Ask.Open($"Buy {horse.Name}?", $"{Words.Money(sale.Price)}, and the horse is in your barn this afternoon. That leaves {Words.Money(S.Money - sale.Price)}.", "Sign the slip", () => Frame.Do(E.Buy(horse.Id), "coins")));
+		Frame.Put(Ask.Open($"Buy {horse.Name}?", $"{Words.Money(sale.Price)}, and the horse is in your barn this afternoon. That leaves {Words.Money(S.Money - sale.Price)}.", "Sign the slip", () => Frame.Do(E.Buy(horse.Id), "nail")));
 
 	private Control Own(Horse horse)
 	{

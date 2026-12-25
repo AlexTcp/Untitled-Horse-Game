@@ -305,5 +305,5 @@ public partial class BookPage : Page
 	}
 
 	private void Claim(RaceCard race, Horse horse) =>
-		Frame.Put(Ask.Open($"Claim {horse.Name}?", $"{Words.Money(E.ClaimPrice(race))} goes in the box now. If more than one stable wants the horse, a shake of the dice decides. You get it after the race.", "Drop the claim", () => Frame.Do(E.PlaceClaim(race.Id, horse.Id), "coins")));
+		Frame.Put(Ask.Open($"Claim {horse.Name}?", $"{Words.Money(E.ClaimPrice(race))} goes in the box now. If more than one stable wants the horse, a shake of the dice decides. You get it after the race.", "Drop the claim", () => Frame.Do(E.PlaceClaim(race.Id, horse.Id), "spend")));
 }
