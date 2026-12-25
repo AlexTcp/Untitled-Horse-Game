@@ -1,0 +1,44 @@
+# The smaller sheets and lists, for `godot-shot --path . --steps tests/visual/sheets.txt --sheet`.
+wait 40
+click text=How to play
+wait 20
+shot help
+click text=Close
+wait 10
+click text=Options
+wait 20
+shot options
+click text=Close
+wait 10
+eval get_node("/root/Main").Stage("demo=Condition_Book seed=5 week=6")
+wait 30
+click text=Stakes calendar
+wait 10
+shot stakes
+click text=This week
+wait 10
+eval get_node("/root/Main").Stage("demo=Condition_Book seed=5 week=6 planned=1")
+wait 30
+click text=Claiming $16,000
+wait 10
+click text=The field (7)
+wait 10
+shot field
+click text=Your horses
+wait 10
+click text=Change rider
+wait 20
+shot riders
+click text=Close
+wait 10
+key Escape
+wait 20
+shot menu
+eval get_node("/root/Main").Stage("demo=Between_Meets seed=5 week=8 phase=Break")
+wait 30
+click text=Refine a card (2 left)
+wait 20
+shot refine
+eval get_node("/root/Main").Stage("demo=Standings seed=5 week=20")
+wait 30
+shot standings

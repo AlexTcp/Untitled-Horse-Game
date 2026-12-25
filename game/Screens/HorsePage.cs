@@ -87,7 +87,7 @@ public static class HorsePage
 		{
 			foot.AddChild(Buttons.Make("Barn name", () => frame.Put(Rename(frame, horse)), icon: "pen"));
 			foot.AddChild(Buttons.Make($"Sell for {Words.Money(Game.Engine.SalePrice(horse))}", () => Sell(frame, horse, sheet), icon: "coin")
-				.Unless(s.Phase is not (Phase.Planning or Phase.Break) ? "Not while racing is on" : s.MyHorses.Count() <= 1 ? "A barn needs at least one horse" : horse.Off ? "Nobody buys a horse that is off" : null));
+				.Unless(s.Phase is not (Phase.Planning or Phase.Break) ? "Not while racing is on" : s.MyHorses.Count() <= 1 ? "A barn needs at least one horse" : null));
 			if (horse.PointedAt > 0)
 				foot.AddChild(Say.Data($"Pointed at week {horse.PointedAt}", 17, Skin.Plum));
 			if (s.Week < horse.JailUntil)
@@ -188,7 +188,9 @@ public static class HorsePage
 	}
 
 	private static void Sell(SeasonFrame frame, Horse horse, Func<Overlay> page) =>
-		frame.Put(Ask.Open($"Sell {horse.Name}?", $"A buyer pays {Words.Money(Game.Engine.SalePrice(horse))} today and the van comes this afternoon. {horse.Name} will be racing for someone else.", "Shake hands on it", () =>
+		frame.Put(Ask.Open($"Sell {horse.Name}?", horse.Off
+			? $"Somebody with time and a paddock pays {Words.Money(Game.Engine.SalePrice(horse))} for {horse.Name} as things are. Sound, it would be a good deal more."
+			: $"A buyer pays {Words.Money(Game.Engine.SalePrice(horse))} today and the van comes this afternoon. {horse.Name} will be racing for someone else.", "Shake hands on it", () =>
 		{
 			page().Close();
 			frame.Do(Game.Engine.Sell(horse.Id), "coins");
