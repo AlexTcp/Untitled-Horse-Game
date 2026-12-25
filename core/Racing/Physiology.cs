@@ -32,7 +32,23 @@ public static class Physiology
 	public static double Fade(double stamina) => Math.Max(1.5e-9, 1.95e-8 - 5.2e-10 * (stamina - Middle));
 
 	/// <summary>Push out of the gate and through a gap, in m/s² from a standstill.</summary>
-	public static double Quickness(double turnOfFoot) => 7.0 + 0.045 * (turnOfFoot - Middle);
+	public static double Quickness(double turnOfFoot) => 7.0 + 0.030 * (turnOfFoot - Middle);
+
+	/// <summary>How quick a horse is for its class: its turn of foot against what usually goes with its speed and stamina. 0 is ordinary.</summary>
+	public static double Sharpness(double turnOfFoot, double speed, double stamina) =>
+		Math.Clamp(1.6 * (turnOfFoot - 27 - 0.55 * (speed + stamina) / 2), -24, 30);
+
+	/// <summary>
+	/// A horse has one run in it, for so many metres after it is asked. A sharp horse's run is short and quick, a grinder's
+	/// is long and even.
+	/// </summary>
+	public static double RunLength(double sharpness) => 360 - 11 * sharpness + 0.15 * sharpness * sharpness;
+
+	/// <summary>
+	/// What the whole run saves, in metres of even effort. The shorter the run, the more of it in every stride. A long one
+	/// is worth a little more, to those who ask for it in time.
+	/// </summary>
+	public static double RunWorth(double sharpness) => 18 - 0.05 * sharpness;
 
 	/// <summary>Reserve used per second at a speed, where cost is 1 for perfect conditions.</summary>
 	public static double Drain(double speed, double cruise, double cost)

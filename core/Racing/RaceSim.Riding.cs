@@ -39,19 +39,20 @@ public sealed partial class RaceSim
 
 		r.MoveAt = tactics.Move switch
 		{
-			MoveCall.Early => 800,
-			MoveCall.OnTheTurn => 540,
-			MoveCall.Wait => 280,
-			_ => 380 + 70 * r.Plan,
+			MoveCall.Early => _tuning.MoveEarly,
+			MoveCall.OnTheTurn => _tuning.MoveOnTurn,
+			MoveCall.Wait => _tuning.MoveWait,
+			// Left alone, a good rider finds out something about the horse on the way.
+			_ => _tuning.MoveAt - _tuning.MoveLater * r.Plan + _tuning.MoveFeel * r.Rider.Tactics * (p.RunLength - _tuning.MoveAt),
 		};
 		r.MoveAt = Math.Min(r.MoveAt, _distance * 0.62) + _rng.Normal(0, 35 * (1.3 - r.Rider.Tactics));
 
 		r.Clear = tactics.Path == PathCall.StayClear;
-		r.GroundCare = tactics.Path switch
+		(r.GroundCare, r.StuckCare, r.DeepCare) = tactics.Path switch
 		{
-			PathCall.SaveGround => 1.0,
-			PathCall.StayClear => _tuning.ClearCare,
-			_ => 0.50 + 0.12 * r.Rider.Tactics,
+			PathCall.SaveGround => (_tuning.SaveCare, _tuning.SaveStuck, _tuning.SaveDeep),
+			PathCall.StayClear => (_tuning.ClearCare, _tuning.ClearStuck, 1.0),
+			_ => (_tuning.Care + _tuning.CareSkill * r.Rider.Tactics, 1.0, 1.0),
 		};
 
 		// Asking a horse to run against its nature costs something either way.
@@ -90,7 +91,7 @@ public sealed partial class RaceSim
 		var ahead = r.P.Cruise * (1 - r.P.Fade * (_distance * _distance + _distance * s + s * s) / 3);
 		var expected = Num.Lerp(cruise, ahead, 0.45 + 0.55 * r.Rider.Tactics);
 		var debt = 1 + _tuning.Debt * (1 - 0.45 * r.Reserve / r.P.Reserve);
-		r.Even = cruise * Physiology.EvenEffort(r.Reserve * r.Judgement, expected, r.P.Cost * debt, left);
+		r.Even = cruise * Physiology.EvenEffort(r.Reserve * r.Judgement, expected, r.P.Cost * debt * (r.SaidAsked ? Running(r, left) : 1), left);
 		var leader = Leader();
 		var asking = left <= r.MoveAt;
 
@@ -209,7 +210,8 @@ public sealed partial class RaceSim
 			}
 			if (back > 14)
 				break;
-			var saved = turning * (r.D - lane) * care - DeepGoing(lane) + DeepGoing(r.D) - 0.10 * back - 0.16 * Math.Max(0, back - Math.Max(0, spare));
+			var saved = turning * (r.D - lane) * care - (DeepGoing(lane) - DeepGoing(r.D)) * r.DeepCare - 0.10 * back - 0.16 * Math.Max(0, back - Math.Max(0, spare))
+				- (r.Clear ? SprayAhead(r, 1.5) + CrowdAhead(r) : 0);
 			if (saved <= best)
 				continue;
 			(best, drop, last) = (saved, back, inTheWay);
@@ -244,13 +246,21 @@ public sealed partial class RaceSim
 		return want;
 	}
 
+	/// <summary>What running costs over the next metres while the horse is on its one run, and once that is over.</summary>
+	private double Running(Runner r, double metres)
+	{
+		var part = Num.Clamp01((r.P.RunLength - r.Run) / metres);
+		return 1 - r.P.RunWorth / r.P.RunLength * part + _tuning.Flat * (1 - part);
+	}
+
 	/// <summary>A keen horse held back fights: it goes faster than asked and wastes energy doing it.</summary>
 	private void Settle(Runner r, ref double want, bool asking, bool leading)
 	{
-		r.Waste = 0;
+		// A horse that must lead sulks when it cannot.
+		var sulking = !leading && r.S > Rush ? _tuning.Sulk * r.P.NeedsLead : 0;
 		if (asking || r.S < 60)
 		{
-			r.Waste = r.PaceTax * (r.S < Rush ? 1 : 0.4);
+			r.Waste = r.PaceTax * (r.S < Rush ? 1 : 0.4) + sulking;
 			return;
 		}
 		var natural = r.Even * 1.030;
@@ -260,10 +270,7 @@ public sealed partial class RaceSim
 		var pull = r.PullBase * held * fading * (r.CoverGap < 5 ? 0.6 : 1) * (leading ? 0.45 : 1) * (r.Tucking ? 0.35 : 1);
 		if (want < natural)
 			want += (natural - want) * 0.38 * pull;
-		r.Waste = 0.034 * pull + r.PaceTax;
-		// A horse that must lead sulks when it cannot.
-		if (!leading && r.S > Rush)
-			r.Waste += 0.020 * r.P.NeedsLead;
+		r.Waste = 0.034 * pull + r.PaceTax + sulking;
 		if (r.Waste > 0.014 && !r.SaidPulling)
 		{
 			r.SaidPulling = true;

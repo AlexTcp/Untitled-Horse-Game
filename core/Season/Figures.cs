@@ -58,7 +58,7 @@ public static class Figures
 	{
 		var share = SpeedShare(furlongs);
 		return share * now[(int)Attr.Speed] + (1 - share) * now[(int)Attr.Stamina]
-			+ 0.05 * (now[(int)Attr.Foot] - 60) + 0.04 * (now[(int)Attr.Gate] - 60) * (furlongs < 7.6 ? 1.3 : 0.7) + 0.06 * (now[(int)Attr.Sense] - 60);
+			+ 0.08 * (now[(int)Attr.Foot] - 60) + 0.04 * (now[(int)Attr.Gate] - 60) * (furlongs < 7.6 ? 1.3 : 0.7) + 0.06 * (now[(int)Attr.Sense] - 60);
 	}
 
 	/// <summary>The figure it usually takes to win a race of this kind.</summary>

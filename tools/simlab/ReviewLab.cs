@@ -361,7 +361,8 @@ public static class ReviewLab
 	/// <summary>
 	/// Every path and move order against the jockey's call, over many different races: is there a situation in which the
 	/// order is the right one? Differences are paired by seed. Better or worse means by more than two standard errors.
-	/// --kind takes horses with one dislike, --tries compares riding numbers, --paths leaves out the orders about the move.
+	/// --kind takes horses with one habit, --tries compares riding numbers, --calls path+move+place picks the orders,
+	/// --pace slow leaves out rivals that want the lead, --pace fast brings three.
 	/// </summary>
 	public static void OrderScan(Options options)
 	{
@@ -372,17 +373,27 @@ public static class ReviewLab
 				Console.WriteLine($"##### {numbers}");
 			Lab.Tune(numbers);
 			foreach (var kind in kinds)
-				OrderScan(kind, options.Whole("setups", 160), options.Whole("races", 90), options.Has("paths"), brief: numbers != "");
+				OrderScan(kind, options.Whole("setups", 160), options.Whole("races", 90), options.Has("paths") ? "path" : options.Text("calls", "path+move+place"), options.Text("pace", "any"), brief: numbers != "" || options.Has("brief"));
 		}
 	}
 
-	private sealed record Scanned(double Rail, Surface Surface, int Runners, double Style, (double Mean, bool Sure)[] Rows);
+	private sealed record Scanned(double Rail, Surface Surface, double Furlongs, double Stretch, int Runners, double Style, double Plain, double Left, double[] Usual, (double Mean, bool Sure, double Left, double[] Causes)[] Rows);
 
-	private static void OrderScan(string kind, int setups, int races, bool paths, bool brief)
+	private static readonly string[] Troubles = ["ground", "deep going", "kickback", "company", "held up"];
+
+	/// <summary>Average lengths lost to each kind of trouble.</summary>
+	private static double[] Lost(RunnerResult[] runs) =>
+		[.. new Func<RunnerResult, double>[] { r => r.ExtraGround, r => r.DeepGoing, r => r.Kickback, r => r.Crowded, r => r.HeldUp }.Select(what => runs.Average(what) / Units.Length)];
+
+	private static void OrderScan(string kind, int setups, int races, string groups, string pace, bool brief)
 	{
-		var calls = new (string Name, Tactics Tactics)[] { ("save ground", new Tactics { Path = PathCall.SaveGround }), ("stay clear", new Tactics { Path = PathCall.StayClear }), ("move early", new Tactics { Move = MoveCall.Early }), ("move on the turn", new Tactics { Move = MoveCall.OnTheTurn }), ("wait", new Tactics { Move = MoveCall.Wait }) };
-		if (paths)
-			calls = calls[..2];
+		(string Name, Tactics Tactics)[] calls = [.. groups.Split('+').SelectMany(group => group switch
+		{
+			"path" => new (string, Tactics)[] { ("save ground", new Tactics { Path = PathCall.SaveGround }), ("stay clear", new Tactics { Path = PathCall.StayClear }) },
+			"move" => [("move early", new Tactics { Move = MoveCall.Early }), ("move on the turn", new Tactics { Move = MoveCall.OnTheTurn }), ("wait", new Tactics { Move = MoveCall.Wait })],
+			"none" => [],
+			_ => [("go to the front", new Tactics { Position = PositionCall.Lead }), ("sit close", new Tactics { Position = PositionCall.Stalk }), ("settle", new Tactics { Position = PositionCall.Settle }), ("drop in", new Tactics { Position = PositionCall.DropIn })],
+		})];
 		var all = Lab.Many(setups, setup =>
 		{
 			var dice = Rng.Stream(setup, "orderscan");
@@ -394,37 +405,60 @@ public static class ReviewLab
 			var style = dice.Range(0.05, 0.95);
 			var better = dice.Normal(0, 3);
 			var rider = dice.Range(0.35, 0.9);
-			double[] Behind(Tactics tactics) => [.. Enumerable.Range(1, races).Select(n =>
+			var path = new RacePath(course.Build(), furlongs);
+			RunnerResult[] Ride(Tactics tactics) => [.. Enumerable.Range(1, races).Select(n =>
 			{
 				var rng = Rng.Stream(setup * 1000 + (ulong)n, "orderscan:race");
 				var field = new List<Entrant>();
 				for (var i = 1; i <= runners; i++)
 				{
 					var mine = i == post;
-					var profile = RunnerProfile.FromAttributes(60 + (mine ? better : 0), rng.Normal(60, 6), 60 + (mine ? better : 0), rng.Normal(60, 6), rng.Normal(60, 6), mine ? style : rng.Next());
+					var early = pace switch { "slow" => rng.Range(0.42, 1), "fast" => i == (post + 1) % runners + 1 || i == (post + 3) % runners + 1 || i == (post + 4) % runners + 1 ? rng.Range(0, 0.12) : rng.Range(0.2, 1), _ => rng.Next() };
+					var profile = RunnerProfile.FromAttributes(60 + (mine ? better : 0), rng.Normal(60, 6), 60 + (mine ? better : 0), rng.Normal(60, 6), rng.Normal(60, 6), mine ? style : early);
 					profile.Cost = rng.Normal(1, 0.009, 0.975, 1.03);
 					if (mine)
-						(profile.Kickback, profile.Bold, profile.RailShy) = kind switch { "kickback" => (0.9, 0.0, 0.0), "crowd" => (0.15, -0.8, 0.0), "rail" => (0.15, 0.0, 0.8), "bold" => (0.15, 0.65, 0.0), _ => (0.15, 0.0, 0.0) };
+						switch (kind) // as the habits in data/quirks.json
+						{
+							case "kickback": profile.Kickback = 0.9; break;
+							case "crowd": profile.Bold = -0.8; break;
+							case "rail": profile.RailShy = 0.8; break;
+							case "bold": profile.Bold = 0.65; break;
+							case "leader": (profile.NeedsLead, profile.Early) = (0.9, Math.Max(0, style - 0.25)); break;
+							case "stayer": profile = RunnerProfile.FromAttributes(54 + better, 60, 66 + better, 60, 60, style); break;
+							case var foot when foot.StartsWith("foot"): profile = RunnerProfile.FromAttributes(60 + better, double.Parse(kind[4..]) + 0.55 * better, 60 + better, 60, 60, style); break;
+							case var run when run.StartsWith("run"): (profile.RunLength, profile.RunWorth) = (double.Parse(kind[3..]), 18 + (double.Parse(kind[3..]) - 360) * 0.0042); break;
+							case "up3": profile = RunnerProfile.FromAttributes(63 + better, 60, 63 + better, 60, 60, style); break;
+							case "same": profile = RunnerProfile.FromAttributes(60 + better, 60, 60 + better, 60, 60, style); break;
+							case "gate40" or "gate80": profile = RunnerProfile.FromAttributes(60 + better, 60, 60 + better, double.Parse(kind[4..]), 60, style); break;
+							case "sense40" or "sense80": profile = RunnerProfile.FromAttributes(60 + better, 60, 60 + better, 60, double.Parse(kind[5..]), style); break;
+							case "kicker": profile = RunnerProfile.FromAttributes(66 + better, 60, 54 + better, 60, 60, style); break;
+							case "hangs": profile.Hangs = 0.9; break;
+						}
 					field.Add(new Entrant { HorseId = i, Profile = profile, Jockey = mine ? new JockeySkill(rider, rider, rider) : new JockeySkill(0.6, 0.6, 0.6), Tactics = mine ? tactics : new Tactics() });
 				}
-				return RaceSim.Run(new RaceSetup { Path = new RacePath(course.Build(), furlongs), Seed = rng.NextULong(), Entrants = field, RailDepth = rail }).Runners.First(r => r.Entrant.HorseId == post).Behind;
+				return RaceSim.Run(new RaceSetup { Path = path, Seed = rng.NextULong(), Entrants = field, RailDepth = rail }).Runners.First(r => r.Entrant.HorseId == post);
 			})];
-			var plain = Behind(new Tactics());
-			return new Scanned(rail, course.Surface, runners, style, [.. calls.Select(c =>
+			var plain = Ride(new Tactics());
+			var usual = Lost(plain);
+			return new Scanned(rail, course.Surface, furlongs, path.Distance - path.StretchStart, runners, style, plain.Average(r => r.Behind), plain.Average(r => r.ReserveLeft), usual, [.. calls.Select(c =>
 			{
-				var gain = plain.Zip(Behind(c.Tactics)).Select(p => p.First - p.Second).ToList();
+				var ordered = Ride(c.Tactics);
+				var gain = plain.Zip(ordered).Select(p => p.First.Behind - p.Second.Behind).ToList();
 				var mean = gain.Average();
 				var error = Math.Sqrt(gain.Sum(g => (g - mean) * (g - mean)) / (gain.Count - 1) / gain.Count);
-				return (mean, Math.Abs(mean) > 2 * error);
+				return (mean, Math.Abs(mean) > 2 * error, ordered.Average(r => r.ReserveLeft), usual.Zip(Lost(ordered)).Select(p => p.First - p.Second).ToArray());
 			})]);
 		});
-		(string Name, Func<Scanned, bool> In)[] groups = [("all", _ => true), ("quick rail", a => a.Rail == RaceTuning.QuickRail), ("fair rail", a => a.Rail == RaceTuning.FairRail), ("deep rail", a => a.Rail == RaceTuning.DeepRail),
-			("dirt", a => a.Surface == Surface.Dirt), ("turf", a => a.Surface == Surface.Turf), ("6 to 8 run", a => a.Runners <= 8), ("10 to 12 run", a => a.Runners >= 10), ("from the front", a => a.Style < 0.35), ("from behind", a => a.Style > 0.6)];
-		Console.WriteLine($"=== {kind}: {setups} set-ups of {races} races. Lengths gained on the jockey's call (set-ups clearly better / clearly worse)");
-		Console.WriteLine($"{"",-17}{string.Join("", calls.Select(c => $"{c.Name,21}"))}");
-		foreach (var (name, within) in brief ? groups[..1] : groups)
+		(string Name, Func<Scanned, bool> In)[] parts = [("all", _ => true), ("quick rail", a => a.Rail == RaceTuning.QuickRail), ("fair rail", a => a.Rail == RaceTuning.FairRail), ("deep rail", a => a.Rail == RaceTuning.DeepRail),
+			("dirt", a => a.Surface == Surface.Dirt), ("turf", a => a.Surface == Surface.Turf), ("up to 7f", a => a.Furlongs < 7.6), ("from 9f", a => a.Furlongs > 8.9), ("short stretch", a => a.Stretch < 300), ("long stretch", a => a.Stretch > 380), ("6 to 8 run", a => a.Runners <= 8), ("10 to 12 run", a => a.Runners >= 10), ("from the front", a => a.Style < 0.35), ("from behind", a => a.Style > 0.6)];
+		Console.WriteLine($"=== {kind}, pace {pace}: {setups} set-ups of {races} races. Lengths gained on the jockey's call (set-ups clearly better / clearly worse)");
+		Console.WriteLine($"{"",-17}{"left alone: behind",19}{string.Join("", calls.Select(c => $"{c.Name,21}"))}");
+		foreach (var (name, within) in brief ? parts.Where(p => p.Name is "all" or "dirt" or "turf" or "quick rail" or "fair rail" or "deep rail" or "from the front" or "from behind") : parts)
 			if (all.Where(within).ToList() is { Count: > 0 } some)
-				Console.WriteLine($"{name,-17}{string.Join("", calls.Select((_, i) => $"{$"{some.Average(a => a.Rows[i].Mean):+0.00;-0.00} ({some.Count(a => a.Rows[i].Sure && a.Rows[i].Mean > 0)}/{some.Count(a => a.Rows[i].Sure && a.Rows[i].Mean < 0)})",21}"))}   of {some.Count}");
+				Console.WriteLine($"{name,-17}{some.Average(a => a.Plain),19:0.00}{string.Join("", calls.Select((_, i) => $"{$"{some.Average(a => a.Rows[i].Mean):+0.00;-0.00} ({some.Count(a => a.Rows[i].Sure && a.Rows[i].Mean > 0)}/{some.Count(a => a.Rows[i].Sure && a.Rows[i].Mean < 0)})",21}"))}   of {some.Count}");
+		foreach (var (call, i) in calls.Select((c, i) => (c.Name, i)))
+			Console.WriteLine($"   {call}: energy left at the wire {all.Average(a => a.Rows[i].Left):0.0%}, {string.Join(", ", Troubles.Select((what, t) => $"{what} {all.Average(a => a.Rows[i].Causes[t]):+0.00;-0.00}"))}");
+		Console.WriteLine($"   lost when left alone: energy left at the wire {all.Average(a => a.Left):0.0%}, {string.Join(", ", Troubles.Select((what, t) => $"{what} {all.Average(a => a.Usual[t]):0.00}"))}");
 	}
 
 	// ---- A full barn ----

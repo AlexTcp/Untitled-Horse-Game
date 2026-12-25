@@ -90,6 +90,72 @@ public static class RacingTruthTests
 		Check.That(save.Held > clear.Held, $"metres lost held up: {save.Held:0.00} saving ground, {clear.Held:0.00} staying clear");
 	}
 
+	/// <summary>Lengths one horse gains in the same races when its rider is told each of these, against being left alone.</summary>
+	private static double[] Gained(Action<RunnerProfile> nature, double rail, params Tactics[] told)
+	{
+		double Behind(Tactics tactics) => Enumerable.Range(1, 140).Average(seed =>
+		{
+			var setup = Shared.Drawn(8, (ulong)seed, rng => Enumerable.Range(0, 9).Select(i =>
+			{
+				var horse = Shared.OnTheDay(rng, 60, 60, rng.Next(), i);
+				if (i == 0)
+				{
+					nature(horse.Profile);
+					horse.Tactics = tactics;
+				}
+				return horse;
+			}));
+			setup.RailDepth = rail;
+			return RaceSim.Run(setup).Runners.First(r => r.Entrant.HorseId == 0).Behind;
+		});
+		var alone = Behind(new Tactics());
+		return [.. told.Select(t => alone - Behind(t))];
+	}
+
+	[Test]
+	public static void AHorseHasOneRun()
+	{
+		static void Sharp(RunnerProfile p) => (p.RunLength, p.RunWorth) = (Physiology.RunLength(20), Physiology.RunWorth(20));
+		static void Grinder(RunnerProfile p) => (p.RunLength, p.RunWorth) = (Physiology.RunLength(-22), Physiology.RunWorth(-22));
+		var (early, wait) = (new Tactics { Move = MoveCall.Early }, new Tactics { Move = MoveCall.Wait });
+		var sharp = Gained(Sharp, RaceTuning.FairRail, wait, early);
+		Check.That(sharp[0] > 0.08 && sharp[1] < -0.4, $"a horse with a short, sharp run gains {sharp[0]:+0.00;-0.00} lengths by waiting and {sharp[1]:+0.00;-0.00} by moving early");
+		var grinder = Gained(Grinder, RaceTuning.FairRail, early, wait);
+		Check.That(grinder[0] > 0.08 && grinder[1] < -0.1, $"one that takes an age to get going gains {grinder[0]:+0.00;-0.00} by moving early and {grinder[1]:+0.00;-0.00} by waiting");
+	}
+
+	[Test]
+	public static void ThePathDependsOnTheHorseAndTheRail()
+	{
+		var (clear, save) = (new Tactics { Path = PathCall.StayClear }, new Tactics { Path = PathCall.SaveGround });
+		var (hates, minds) = (Gained(p => p.Kickback = 0.9, RaceTuning.QuickRail, clear)[0], Gained(p => { }, RaceTuning.QuickRail, clear, save));
+		Check.That(hates > 0.5 && minds[0] < 0.15, $"staying clear gains a horse that hates dirt in its face {hates:+0.00;-0.00} lengths, and an ordinary one {minds[0]:+0.00;-0.00}");
+		var (deep, quick) = (Gained(p => { }, RaceTuning.DeepRail, save)[0], minds[1]);
+		Check.That(deep < -0.1 && quick > deep + 0.2, $"saving ground gains {deep:+0.00;-0.00} when the rail is deep and {quick:+0.00;-0.00} when it is quick");
+	}
+
+	[Test]
+	public static void EveryAttributeCounts()
+	{
+		foreach (var attr in new[] { Attr.Foot, Attr.Gate, Attr.Sense }) // speed and stamina have tests of their own
+		{
+			double Behind(double value) => Enumerable.Range(1, 160).Average(seed => RaceSim.Run(Shared.Drawn(8, (ulong)seed, rng => Enumerable.Range(0, 9).Select(i =>
+			{
+				var horse = Shared.OnTheDay(rng, 60, 60, rng.Next(), i);
+				if (i == 0)
+				{
+					double Of(Attr a) => a == attr ? value : 60;
+					var (cost, keen) = (horse.Profile.Cost, horse.Profile.Keen);
+					horse.Profile = RunnerProfile.FromAttributes(60, Of(Attr.Foot), 60, Of(Attr.Gate), Of(Attr.Sense), horse.Profile.Early);
+					(horse.Profile.Cost, horse.Profile.Keen) = (cost, keen);
+				}
+				return horse;
+			}))).Runners.First(r => r.Entrant.HorseId == 0).Behind);
+			var (poor, good) = (Behind(46), Behind(74));
+			Check.That(poor - good > 0.2, $"{attr}: beaten {poor:0.00} lengths with 46 of it and {good:0.00} with 74");
+		}
+	}
+
 	[Test]
 	public static void TheBestHorseWinsOftenButNotAlways()
 	{

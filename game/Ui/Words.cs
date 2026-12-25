@@ -84,7 +84,7 @@ public static class Words
 	public static string Weather(double chance) => chance > 0.6 ? "Rain is likely by Saturday" : chance > 0.4 ? "Rain is as likely as not by Saturday" : chance > 0.2 ? "A chance of rain by Saturday" : "Dry until Saturday, they say";
 
 	/// <summary>What everybody at the track says about the rail this week.</summary>
-	public static string Rail(double depth) => depth < 0.012 ? "The rail is riding quick" : depth > 0.035 ? "The rail is deep: wide is better" : "The track is riding fair";
+	public static string Rail(double depth) => depth < 0.012 ? "The rail is riding quick" : depth > 0.035 ? "The rail is deep: the good ground is a path or two out" : "The track is riding fair";
 
 	public static Color FamilyColor(CardFamily family) => family switch
 	{
@@ -119,16 +119,16 @@ public static class Words
 	public static readonly (PathCall Call, string Text, string Hint)[] Paths =
 	[
 		(PathCall.JockeysCall, "Rider's choice", "The rider picks the path."),
-		(PathCall.SaveGround, "Save ground", "Stay down on the inside. Shorter, but it can get tight."),
+		(PathCall.SaveGround, "Save ground", "Stay down on the inside. Shorter, but it can get tight, and it is wrong when the rail is deep."),
 		(PathCall.StayClear, "Stay clear", "Keep out of traffic, a path or two wider. For a horse that hates dirt in its face, a crowd or the rail."),
 	];
 
 	public static readonly (MoveCall Call, string Text, string Hint)[] Moves =
 	[
-		(MoveCall.JockeysCall, "Rider's choice", "The rider goes when it feels right."),
-		(MoveCall.Early, "Move early", "Start the run before the far turn is over. For a horse that stays."),
-		(MoveCall.OnTheTurn, "On the turn", "Ask on the turn for home."),
-		(MoveCall.Wait, "Wait for the stretch", "Sit still until the stretch. For a horse with a turn of foot."),
+		(MoveCall.JockeysCall, "Rider's choice", "The rider goes when it feels right, usually a little under two furlongs out."),
+		(MoveCall.Early, "Move early", "Start the run about three furlongs from home. For a horse that takes an age to get going."),
+		(MoveCall.OnTheTurn, "On the turn", "Ask on the turn for home, two and a half furlongs out. For a horse that needs a long run at it."),
+		(MoveCall.Wait, "Wait for the stretch", "Sit still until little more than a furlong from home. For a horse with a short, sharp run, or one that stops in front."),
 	];
 
 	/// <summary>Instructions in a phrase: "Sit close, save ground, wait for the stretch".</summary>

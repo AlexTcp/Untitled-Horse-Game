@@ -3,7 +3,7 @@
   { "term": "Freshness", "text": "How much the horse has left to give. Works and races take it, easy days give it back. A tired horse runs badly and is at risk of a setback." },
   { "term": "Edge", "text": "Race sharpness. Fast works raise it quickly, and about a fifth fades every week. Bring it to a peak on race day." },
   { "term": "Speed", "text": "How fast the horse can go, and how long it can stay above its cruising speed. Rules sprints." },
-  { "term": "Turn of Foot", "text": "How quickly it changes gear: out of the gate, through a gap, in the stretch." },
+  { "term": "Turn of Foot", "text": "How quickly it changes gear. A horse with plenty of it has one short, sharp run, made late. One without needs a long run at it, so it must be asked sooner." },
   { "term": "Stamina", "text": "How well its cruising speed holds up as the race goes on. Rules routes." },
   { "term": "Gate", "text": "How fast and how reliably it leaves the gate." },
   { "term": "Racing Sense", "text": "Settles, saves energy, takes openings and does what the rider asks." },

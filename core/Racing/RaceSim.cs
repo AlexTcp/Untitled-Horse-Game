@@ -26,6 +26,9 @@ public sealed partial class RaceSim
 	/// <summary>Closest a horse's centre line gets to the rail.</summary>
 	public const double RailGap = 0.75;
 
+	/// <summary>Metres behind another horse at which there is still a little shelter from the wind, and a little dirt.</summary>
+	private const double CoverReach = 6.5;
+
 	/// <summary>How far out the deeper going along the rail reaches: nothing is left of it three paths off.</summary>
 	private const double RailDeep = 3.2;
 
@@ -53,6 +56,7 @@ public sealed partial class RaceSim
 		public double FinishTime;
 		public double WireSpeed, WireReserve; // as it crossed the line: what comes after does not count
 		public int WireBumps;
+		public double WireRun;
 		public int Place;          // now, 0 = leading
 
 		// Energy.
@@ -65,6 +69,9 @@ public sealed partial class RaceSim
 		public double GapWanted;
 		public double MoveAt;
 		public double GroundCare;
+		public double Run;         // metres since it was asked to run
+		public double StuckCare;   // how much it minds being behind horses that are in the way
+		public double DeepCare;    // how much of the deep going along the rail it reckons with
 		public bool Clear;         // told to stay clear of traffic
 		public double Compliance;
 		public double Judgement = 1;
@@ -82,11 +89,12 @@ public sealed partial class RaceSim
 		public Runner Behind;      // the horse it is stuck behind, if any
 		public double CoverGap = 99;
 		public double Hemmed;      // 0 to 1: a horse lapped on its outside
+		public double Tight;       // 0 to 1: a horse on its outside, another inside it or right in front
 		public double BlockedFor;
 		public RunnerFlags Flags;
 
 		// For the chart.
-		public double Extra, Held, Fought, PeakSpeed, GateLoss, Bogged;
+		public double Extra, Held, Fought, PeakSpeed, GateLoss, Bogged, Sprayed, Crowded;
 		public double ReserveAtHalf = 1, ReserveAtTurn = 1;
 		public bool SaidBlocked, SaidTiring, SaidAsked, SaidPulling, SlowAway;
 		public double WideTurnMetres, TurnMetres;
@@ -272,6 +280,8 @@ public sealed partial class RaceSim
 		var (allowed, near) = Following(r);
 		allowed *= stretching;
 		var limit = Physiology.SpeedLimit(r.Reserve / r.P.Reserve, r.P.Top, CruiseNow(r), SpentFloor(r));
+		if (r.SaidAsked && r.Run < r.P.RunLength)
+			limit *= 1 + _tuning.RunLift * r.P.RunWorth / r.P.RunLength;
 		free = Math.Min(free, limit);
 		var target = Math.Min(free, allowed);
 		var blocked = allowed < free - 0.12;
@@ -323,17 +333,37 @@ public sealed partial class RaceSim
 		}
 		// Inside another horse there is no way out and no rest. The one on the outside has the say.
 		if (r.Hemmed > 0 && r.S > 45)
-			cost *= 1 + _tuning.Hemmed * r.Hemmed * (1 - 0.6 * r.P.Bold);
+		{
+			var shut = _tuning.Hemmed * r.Hemmed * (1 - 0.6 * r.P.Bold);
+			cost *= 1 + shut;
+			r.Crowded += shut / 3 * r.V * Step;
+		}
+		if (r.Tight > 0 && r.P.Bold < 0 && r.S > 45)
+		{
+			var fear = _tuning.Crowd * -r.P.Bold * r.Tight;
+			cost *= 1 + fear;
+			r.Crowded += fear / 3 * r.V * Step;
+		}
+		if (r.SaidAsked)
+		{
+			cost *= Running(r, 1);
+			r.Run += r.Rate * Step;
+		}
+		else
+			cost *= 1 + _tuning.Restless * (0.6 - r.P.Sense); // a sensible horse relaxes until it is asked
 		// A natural front-runner loose on the lead drops its head and enjoys itself.
 		if (r.Place == 0 && r.S > 45 && SecondBehind(r) > 3)
 			cost *= 1 - _tuning.Loose * Math.Max(0, 1 - 2 * r.P.Early);
-		var covered = r.CoverGap < 6.5;
-		if (covered)
+		if (r.CoverGap < CoverReach)
 		{
-			var close = 1 - r.CoverGap / 6.5;
+			var close = 1 - r.CoverGap / CoverReach;
 			cost *= 1 - (_dirt ? _tuning.CoverDirt : _tuning.Cover) * close;
 			if (_dirt)
-				cost *= 1 + _tuning.KickbackCost * r.P.Kickback * r.P.Kickback * close;
+			{
+				var spray = _tuning.KickbackCost * r.P.Kickback * r.P.Kickback * close;
+				cost *= 1 + spray;
+				r.Sprayed += spray / 3 * r.V * Step;
+			}
 			r.Flags |= RunnerFlags.Covered;
 		}
 		cost *= (1 + r.Waste) * (1 + _tuning.Debt * (1 - r.Reserve / r.P.Reserve));
@@ -439,7 +469,7 @@ public sealed partial class RaceSim
 				continue;
 			r.Home = true;
 			r.FinishTime = Time - (r.S - _distance) / Math.Max(1, r.Rate);
-			(r.WireSpeed, r.WireReserve, r.WireBumps) = (r.V, r.Reserve, r.Bumps);
+			(r.WireSpeed, r.WireReserve, r.WireBumps, r.WireRun) = (r.V, r.Reserve, r.Bumps, r.Run);
 			_home++;
 			Say(RaceEventKind.Finish, r.Index, r.FinishTime - _clock);
 		}
@@ -506,7 +536,7 @@ public sealed partial class RaceSim
 		{
 			var r = placed[i];
 			if (!r.Home)
-				(r.WireSpeed, r.WireReserve, r.WireBumps) = (14, r.Reserve, r.Bumps);
+				(r.WireSpeed, r.WireReserve, r.WireBumps, r.WireRun) = (14, r.Reserve, r.Bumps, r.Run);
 			var time = Finish(r);
 			// Lengths behind at the wire, at the speed the horse had there.
 			var behind = (time - winner) * Math.Max(12, r.WireSpeed) / Units.Length;
@@ -523,6 +553,8 @@ public sealed partial class RaceSim
 				Calls = r.Calls,
 				ExtraGround = r.Extra,
 				DeepGoing = r.Bogged,
+				Kickback = r.Sprayed,
+				Crowded = r.Crowded,
 				HeldUp = r.Held,
 				GateLoss = r.GateLoss,
 				Fought = r.Fought,
@@ -534,6 +566,8 @@ public sealed partial class RaceSim
 				Bumps = r.WireBumps,
 				PlannedEarly = r.Plan,
 				MovedAt = r.MoveAt,
+				RunUnused = r.P.RunWorth / 3 * Math.Max(0, 1 - r.WireRun / r.P.RunLength),
+				RunSpent = _tuning.Flat / 3 * Math.Max(0, r.WireRun - r.P.RunLength),
 			});
 		}
 		return result;
@@ -563,6 +597,9 @@ public sealed class RunnerResult
 	/// <summary>About how many metres the deeper ground near the rail cost.</summary>
 	public double DeepGoing;
 
+	/// <summary>The same for dirt in the face, and for racing with a horse on the outside and no way out.</summary>
+	public double Kickback, Crowded;
+
 	/// <summary>Metres lost while held up in traffic after being asked to run.</summary>
 	public double HeldUp;
 
@@ -579,6 +616,9 @@ public sealed class RunnerResult
 	public int Bumps;
 	public double PlannedEarly;
 	public double MovedAt;
+
+	/// <summary>About how many metres were lost because the run for home was asked for too late, and because it was over too soon.</summary>
+	public double RunUnused, RunSpent;
 }
 
 public sealed class RaceResult

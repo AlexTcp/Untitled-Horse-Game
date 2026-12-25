@@ -42,17 +42,25 @@ public static class Reviews
 		var speed = path.Distance / mine.Time;
 		double Lengths(double seconds) => seconds * speed / Units.Length;
 
+		// Metres of its one run that a horse wasted, alone and ridden as the rider finds it.
+		double wasted = 0;
 		double Alone(Factors factors)
 		{
 			var profile = Preparation.Profile(content, horse, race, going, weight, day, occasion, factors);
 			// Nerves and habits are part of the horse, not of this question.
 			double sum = 0;
+			wasted = 0;
 			for (ulong seed = 1; seed <= 3; seed++)
-				sum += RaceSim.Run(new RaceSetup { Path = path, Going = going, Seed = seed, Entrants = [new Entrant { Profile = profile, HoldPath = RaceSim.RailGap }], RailDepth = 0 }).FinalTime;
+			{
+				var alone = RaceSim.Run(new RaceSetup { Path = path, Going = going, Seed = seed, Entrants = [new Entrant { Profile = profile, HoldPath = RaceSim.RailGap }], RailDepth = 0 });
+				sum += alone.FinalTime;
+				wasted += (alone.Runners[0].RunUnused + alone.Runners[0].RunSpent) / 3;
+			}
 			return sum / 3;
 		}
 
 		var full = Alone(Factors.All);
+		var usualWaste = wasted;
 		var review = new RaceReview { Horse = horse.Id, Figure = Figures.Of(mine.Time, path, going) };
 		void Add(string what, double lengths, string text, double least, string cure)
 		{
@@ -75,9 +83,19 @@ public static class Reviews
 			: inside ? "Saved ground along the inside while others went wide." : deep ? "Stayed off the deep rail and had the better ground under foot." : "Kept to the better ground a path or two off the rail.", 0.8, "A better path round the turns might have won it.");
 		var traffic = -mine.HeldUp / Units.Length;
 		Add("Traffic", traffic, "Had run left and nowhere to go with it.", 0.5, "A clear run might have won it.");
+		var dirt = -mine.Kickback / Units.Length;
+		Add("Kickback", dirt, "Hated the dirt flying in his face.", 0.7, "Out of the kickback he might have won it.");
+		var crowd = -mine.Crowded / Units.Length;
+		Add("Company", crowd, "Raced with a horse on his outside most of the way, and could not relax in there.", 1.0, "With more room around him he might have won it.");
+
+		// The run for home: a horse has only one, and it can be asked for too late or too soon.
+		var late = mine.RunUnused > mine.RunSpent;
+		Add("Run", -Math.Max(mine.RunUnused, mine.RunSpent) / Units.Length, late ? "Was still finding his stride at the wire. He takes a while to get going." : "Made his run too soon, and it was over before the race was.", 0.7,
+			late ? "Asked a little sooner he might have won it." : "Asked a little later he might have won it.");
+		var timing = (usualWaste - mine.RunUnused - mine.RunSpent) / Units.Length;
 
 		// Pace: what is left once the trip is taken off, against the same horse running its own even race.
-		var pace = -(Lengths(mine.Time - full) + ground - usual / Units.Length + broke + traffic);
+		var pace = -(Lengths(mine.Time - full) + ground - usual / Units.Length + broke + traffic + dirt + crowd + timing);
 		var easyLead = mine.Calls.Count > 2 && mine.Calls[0].Position == 1 && mine.Calls[1].Position == 1 && mine.Calls[1].Behind < 0.01;
 		var spent = mine.ReserveAtHalf;
 		Add("Pace", pace, pace < 0
@@ -104,7 +122,7 @@ public static class Reviews
 			Add("Distance", short_, best.f < race.Furlongs ? "The trip looked a bit too far. Shorter would suit." : "Ran on as if a longer race would suit.", 1.5, best.f < race.Furlongs ? "Over a shorter trip he might have won it." : "Over a longer trip he might have won it.");
 
 		review.Reasons = [.. review.Reasons.OrderByDescending(r => Math.Abs(r.Lengths))];
-		var trouble = Math.Min(0, broke) + Math.Min(0, ground) + Math.Min(0, traffic) + Math.Min(0, pace) * 0.6;
+		var trouble = Math.Min(0, broke) - (mine.RunUnused + mine.RunSpent) / Units.Length + Math.Min(0, ground) + Math.Min(0, traffic) + dirt + crowd + Math.Min(0, pace) * 0.6;
 		review.CleanFigure = review.Figure - trouble * Units.Length / speed / mine.Time * 100 * Figures.PerPercent(race.Furlongs);
 		review.Headline = Training.Effects.Speak(horse, Headline(horse, mine, result, review));
 		return review;
@@ -170,7 +188,7 @@ public static class Reviews
 	/// <summary>A cause as the subject of a sentence. The reasons listed below the headline tell the rest.</summary>
 	private static string Named(Reason reason) => reason.What switch
 	{
-		"Break" => "the start", "Path" => "the path round the turns", "Traffic" => "the traffic", "Pace" => "the pace", "Condition" => "his condition", "Surface" => "the ground", "Distance" => "the distance", _ => "the day",
+		"Break" => "the start", "Path" => "the path round the turns", "Traffic" => "the traffic", "Kickback" => "the kickback", "Company" => "the horse on his outside", "Run" => "the timing of his run", "Pace" => "the pace", "Condition" => "his condition", "Surface" => "the ground", "Distance" => "the distance", _ => "the day",
 	};
 
 	private static readonly string[] NoExcuses =

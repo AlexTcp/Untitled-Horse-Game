@@ -103,6 +103,12 @@ public static class Rivals
 		return worth;
 	}
 
+	/// <summary>
+	/// May a rival's hand enter this horse? In the winter before the season yours run too, but one that has never raced is
+	/// kept for you to bring out.
+	/// </summary>
+	private static bool InPlay(Horse horse, bool everyone) => horse.Stable != SeasonState.Mine || everyone && horse.Career().Starts > 0;
+
 	/// <summary>Every rival horse that is due looks for a race this week, and waits if a better one is coming.</summary>
 	public static void Enter(SeasonState state, GameContent content, int week, Rng rng, bool everyone = false)
 	{
@@ -113,8 +119,7 @@ public static class Rivals
 			FillCup(state, content, race);
 		foreach (var horse in state.Horses)
 		{
-			// In the winter before the season yours run too, but one that has never raced is kept for you to bring out.
-			if (horse.Stable == SeasonState.Mine && (!everyone || horse.Career().Starts == 0) || state.Market.Exists(m => m.Horse == horse.Id) || state.EnteredIn(horse.Id) != null)
+			if (!InPlay(horse, everyone) || state.Market.Exists(m => m.Horse == horse.Id) || state.EnteredIn(horse.Id) != null)
 				continue;
 			var def = Def(state, content, horse.Stable);
 			if (!Ready(horse, def, week, rng))
@@ -156,7 +161,7 @@ public static class Rivals
 				&& !others.Any(r => Conditions.Bar(h, r) == null && Fit(h, r) > Fit(h, race) + 1))
 			.OrderByDescending(h => 0.6 * Public(h, race) + 0.4 * Figures.Rating(h.Now, race.Furlongs)).Take(9);
 		foreach (var horse in field.ToList())
-			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), Tactics = Riding(horse, Def(state, content, horse.Stable)) });
+			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), Tactics = Riding(horse, race, Def(state, content, horse.Stable)) });
 	}
 
 	/// <summary>
@@ -167,13 +172,13 @@ public static class Rivals
 	{
 		foreach (var race in races.Where(r => r.Entries.Count < 7).OrderByDescending(r => r.Entries.Count))
 		{
-			var willing = state.Horses.Where(h => (everyone || h.Stable != SeasonState.Mine) && !h.Off && !h.Watch && h.Freshness >= 64 && h.Fitness >= 55 && (h.Age > 2 || week >= BookWriter.BabyRaces)
+			var willing = state.Horses.Where(h => InPlay(h, everyone) && !h.Off && !h.Watch && h.Freshness >= 64 && h.Fitness >= 55 && (h.Age > 2 || week >= BookWriter.BabyRaces)
 					&& week - (h.LastRace?.Week ?? -99) >= 2 && state.EnteredIn(h.Id) == null && !state.Market.Exists(m => m.Horse == h.Id))
 				.Select(h => (Horse: h, Def: Def(state, content, h.Stable)))
 				.Select(h => (h.Horse, h.Def, Want: Want(h.Horse, race, h.Def, state.Seed)))
 				.Where(h => h.Want > 0 && rng.Chance(0.7)).OrderByDescending(h => h.Want).Take(7 - race.Entries.Count).ToList();
 			foreach (var (horse, def, _) in willing)
-				race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), ForTag = Conditions.NeedsTag(horse, race), Tactics = Riding(horse, def) });
+				race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), ForTag = Conditions.NeedsTag(horse, race), Tactics = Riding(horse, race, def) });
 		}
 	}
 
@@ -187,17 +192,22 @@ public static class Rivals
 			if (used.Contains(horse.Id) || race.Entries.Count >= room)
 				continue;
 			used.Add(horse.Id);
-			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), ForTag = Conditions.NeedsTag(horse, race), Tactics = Riding(horse, Def(state, content, horse.Stable)) });
+			race.Entries.Add(new Entry { Horse = horse.Id, Weight = Conditions.Weight(horse, race), ForTag = Conditions.NeedsTag(horse, race), Tactics = Riding(horse, race, Def(state, content, horse.Stable)) });
 		}
 	}
 
-	/// <summary>Most rivals let the horse be itself. Some have a way of doing things.</summary>
-	private static Tactics Riding(Horse horse, TrainerDef def) => def?.Riding switch
+	/// <summary>Some rivals have a way of doing things. The others let a horse be itself, and after a few races they know what it needs.</summary>
+	private static Tactics Riding(Horse horse, RaceCard race, TrainerDef def)
 	{
-		"send" when horse.Early < 0.4 => new Tactics { Position = PositionCall.Lead },
-		"patient" when horse.Early > 0.3 => new Tactics { Move = MoveCall.Wait, Path = PathCall.SaveGround },
-		_ => new Tactics(),
-	};
+		if (def?.Riding == "send" && horse.Early < 0.4)
+			return new Tactics { Position = PositionCall.Lead };
+		if (def?.Riding == "patient" && horse.Early > 0.3)
+			return new Tactics { Move = MoveCall.Wait, Path = PathCall.SaveGround };
+		if (horse.Lines.Count < 3)
+			return new Tactics();
+		var room = horse.Quirks.Contains("claustrophobic") || race.Surface == Surface.Dirt && horse.Quirks.Contains("kickback");
+		return new Tactics { Move = Tactics.MoveFor(Physiology.RunLength(Physiology.Sharpness(horse[Attr.Foot], horse[Attr.Speed], horse[Attr.Stamina]))), Path = room ? PathCall.StayClear : PathCall.JockeysCall };
+	}
 
 	/// <summary>Gives every rival runner a jockey: the stable's first call if free, otherwise whoever is left and best.</summary>
 	public static void NameRiders(SeasonState state, GameContent content, RaceCard race, Rng rng)

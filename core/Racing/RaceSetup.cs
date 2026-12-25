@@ -22,6 +22,15 @@ public sealed class Tactics
 	public MoveCall Move { get; set; }
 
 	public Tactics Copy() => new() { Position = Position, Path = Path, Move = Move };
+
+	/// <summary>The call that starts a horse's one run, so many metres long, about where it will just last to the wire (`lab orderscan`).</summary>
+	public static MoveCall MoveFor(double run) => run switch
+	{
+		> 560 => MoveCall.Early,
+		> 425 => MoveCall.OnTheTurn,
+		< 255 => MoveCall.Wait,
+		_ => MoveCall.JockeysCall,
+	};
 }
 
 /// <summary>A rider's skill, each 0 to 1.</summary>
@@ -41,6 +50,10 @@ public sealed class RunnerProfile
 	public double Reserve = Physiology.Reserve(60);
 	public double Fade = Physiology.Fade(60);
 	public double Quickness = Physiology.Quickness(60);
+
+	/// <summary>Its one run for home: how many metres it goes on, and what it is worth in metres of even effort.</summary>
+	public double RunLength = Physiology.RunLength(0);
+	public double RunWorth = Physiology.RunWorth(0);
 
 	/// <summary>Price of running, 1 for ideal. Surface, weight, fitness and the day's form raise or lower it.</summary>
 	public double Cost = 1;
@@ -87,6 +100,8 @@ public sealed class RunnerProfile
 		Reserve = Physiology.Reserve(speed),
 		Fade = Physiology.Fade(stamina),
 		Quickness = Physiology.Quickness(foot),
+		RunLength = Physiology.RunLength(Physiology.Sharpness(foot, speed, stamina)),
+		RunWorth = Physiology.RunWorth(Physiology.Sharpness(foot, speed, stamina)),
 		GateDelay = GateDelayOf(gate),
 		PoorStart = PoorStartOf(gate),
 		Sense = sense / 100,

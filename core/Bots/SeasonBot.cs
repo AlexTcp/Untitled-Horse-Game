@@ -335,7 +335,13 @@ public sealed class SeasonBot(SeasonEngine engine, BotPlan plan, ulong seed)
 			tactics.Move = MoveCall.Wait;
 		else if (fronts == 0 && early is > 0.35 and < 0.75)
 			tactics.Position = PositionCall.Stalk;
+		if (tactics.Move == MoveCall.JockeysCall && Advice.Run(horse) is { } run)
+			tactics.Move = Tactics.MoveFor(run);
+		if (Knows("claustrophobic") || Knows("kickback") && race.Surface == Surface.Dirt)
+			tactics.Path = PathCall.StayClear;
 		_e.SetTactics(horse.Id, tactics);
+
+		bool Knows(string quirk) => horse.Quirks.Contains(quirk) && horse.Known.KnowsQuirk(quirk);
 	}
 
 	// ---- Money and horses ----

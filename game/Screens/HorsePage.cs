@@ -23,7 +23,7 @@ public static class HorsePage
 	private static readonly (Attr Attr, string Name, string Hint)[] Abilities =
 	[
 		(Attr.Speed, "Speed", "How fast it can go, and how long above its cruising speed. Rules sprints."),
-		(Attr.Foot, "Turn of Foot", "How quickly it changes gear: out of the gate, through a gap, in the stretch."),
+		(Attr.Foot, "Turn of Foot", "How quickly it changes gear. Plenty means a short, sharp run made late. Little means a long run that must start sooner."),
 		(Attr.Stamina, "Stamina", "How well it holds its speed as the race goes on. Rules routes."),
 		(Attr.Gate, "Gate", "How fast and how reliably it leaves the gate."),
 		(Attr.Sense, "Racing Sense", "Settles, saves energy, takes openings and does what the rider asks."),
@@ -59,6 +59,8 @@ public static class HorsePage
 			left.AddChild(Note("heart", horse.Known.KnowsTemper ? Effects.Speak(horse, Advice.TemperText(horse.Temperament)) : "Nobody can say yet what sort of character this is."));
 			foreach (var quirk in horse.Quirks.Where(horse.Known.KnowsQuirk).Select(Game.Content.Quirk))
 				left.AddChild(Note(quirk.Good > 0 ? "star" : quirk.Good < 0 ? "eye" : "leaf", $"{Effects.Speak(horse, quirk.Name)}. {Effects.Speak(horse, quirk.Text)}"));
+			if (Advice.RunText(horse) is { } run)
+				left.AddChild(Note("bolt", Effects.Speak(horse, run)));
 			if (horse.Known.Growth >= 1)
 				left.AddChild(Note("easy", horse.Growth switch { Growth.Early => "An early sort: what you see now is most of it.", Growth.Late => "A late sort: give it time, and it will repay you.", _ => "Comes on at an ordinary pace." }));
 			if (horse.Known.Response >= 1)

@@ -105,6 +105,59 @@ public static class Advice
 		return [.. list.Take(3).Select(text => Training.Effects.Speak(horse, text))];
 	}
 
+	/// <summary>How many metres the horse's one run for home seems to last. Nothing while the barn cannot tell yet.</summary>
+	public static double? Run(Horse horse)
+	{
+		var now = horse.Known.Now;
+		if (now[(int)Attr.Foot].Sigma > 6.5)
+			return null;
+		return Physiology.RunLength(Physiology.Sharpness(now[(int)Attr.Foot].Mean, now[(int)Attr.Speed].Mean, now[(int)Attr.Stamina].Mean));
+	}
+
+	/// <summary>
+	/// What the barn knows that matters for the orders to the rider: habits that have shown themselves, how long the horse's
+	/// run lasts, and the rail this week. The best reason first. Each is borne out by `lab orderscan` (docs/VALIDATION.md).
+	/// </summary>
+	/// <param name="fronts">How many others in the race usually run in front.</param>
+	public static List<string> ForTheRider(Horse horse, RaceCard race, double rail, int fronts)
+	{
+		var list = new List<string>();
+		bool Knows(string quirk) => horse.Quirks.Contains(quirk) && horse.Known.KnowsQuirk(quirk);
+		var deep = race.Surface != Surface.Synthetic && rail >= RaceTuning.DeepRail;
+		if (Knows("needs_lead"))
+			list.Add(fronts == 0 ? "He sulks unless he is in front, and nobody else wants the lead: send him there." : "He sulks unless he is in front, and he will have company up there.");
+		if (Knows("kickback") && race.Surface == Surface.Dirt)
+			list.Add("He hates dirt in his face: keep him clear.");
+		if (Knows("claustrophobic"))
+			list.Add("He backs out of tight spots: keep him clear of the others.");
+		if (Knows("inside_shy") && !deep)
+			list.Add("He drifts off the rail by himself: tell the rider to save ground.");
+		if (Knows("hangs"))
+			list.Add("He stops once he is in front: wait for the stretch.");
+		else if (Run(horse) is { } run)
+			switch (Tactics.MoveFor(run))
+			{
+				case MoveCall.Early: list.Add("He takes an age to get going: move early."); break;
+				case MoveCall.OnTheTurn: list.Add("He needs a long run at it: ask on the turn."); break;
+				case MoveCall.Wait: list.Add("He has one short, sharp run: wait for the stretch."); break;
+			}
+		if (deep)
+			list.Add("The rail is deep this week: this is no day to save ground.");
+		else if (race.Surface != Surface.Synthetic && rail <= RaceTuning.QuickRail && !Knows("claustrophobic") && !(Knows("kickback") && race.Surface == Surface.Dirt))
+			list.Add("The rail is quick this week: saving ground pays.");
+		return [.. list.Select(text => Training.Effects.Speak(horse, text))];
+	}
+
+	/// <summary>The horse's one run for home in words, or nothing while the barn cannot tell yet.</summary>
+	public static string RunText(Horse horse) => Run(horse) switch
+	{
+		null => null,
+		> 560 => "One long, even run of about three furlongs. He has to be asked early.",
+		> 425 => "One run of about two and a half furlongs. He takes a while to get going.",
+		< 255 => "One short, sharp run of about a furlong. It has to wait for the stretch.",
+		_ => "One run of a furlong and a half or two, like most horses.",
+	};
+
 	/// <summary>Ability of an average horse at the trip, taken off: how much the trip itself suits, best at 0.</summary>
 	public static List<(double Furlongs, double Points)> TripCurve(Horse horse)
 	{

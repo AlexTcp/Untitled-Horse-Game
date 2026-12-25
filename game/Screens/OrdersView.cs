@@ -36,6 +36,10 @@ public partial class OrdersView : VBoxContainer
 		AddChild(Line("Early", Buttons.Choices([.. Words.Positions.Select(p => (p.Text, p.Hint))], Array.FindIndex(Words.Positions, p => p.Call == orders.Position), i => Set(t => t.Position = Words.Positions[i].Call))));
 		AddChild(Line("Path", Buttons.Choices([.. Words.Paths.Select(p => (p.Text, p.Hint))], Array.FindIndex(Words.Paths, p => p.Call == orders.Path), i => Set(t => t.Path = Words.Paths[i].Call))));
 		AddChild(Line("The run", Buttons.Choices([.. Words.Moves.Select(p => (p.Text, p.Hint))], Array.FindIndex(Words.Moves, p => p.Call == orders.Move), i => Set(t => t.Move = Words.Moves[i].Call))));
+		// What the barn has learned about the horse and heard about the rail, two reasons at most.
+		var others = Race.Entries.Where(e => e.Horse != Horse.Id).Select(e => Game.S.Horse(e.Horse)).ToList();
+		foreach (var advice in Advice.ForTheRider(Horse, Race, E.RailFor(Race), Form.Pace(others).Fronts).Take(2))
+			AddChild(Lay.Row(6, Icons.Icon("eye", 16, Skin.Brass), Say.Para(advice, 15, Skin.InkSoft).Wide()));
 	}
 
 	private static string Times(int n) => n switch { 1 => "once", 2 => "twice", _ => $"{n} times" };

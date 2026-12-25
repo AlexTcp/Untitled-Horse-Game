@@ -53,6 +53,31 @@ public sealed class RaceTuning
 	/// <summary>How quickly a good rider closes up when the pace is slow, in metres per decision.</summary>
 	public double Creep { get; set; } = 0.08;
 
+	/// <summary>
+	/// Metres from home where a rider left alone starts the run: for a front-runner, how much later for a deep closer, and
+	/// how much of what suits the horse a perfect rider finds out alone.
+	/// </summary>
+	public double MoveAt { get; set; } = 370;
+	public double MoveLater { get; set; } = 40;
+	public double MoveFeel { get; set; } = 0.15;
+
+	/// <summary>The same when told to move early, to ask on the turn for home, and to wait for the stretch.</summary>
+	public double MoveEarly { get; set; } = 640;
+	public double MoveOnTurn { get; set; } = 490;
+	public double MoveWait { get; set; } = 250;
+
+	/// <summary>How much faster even a tired horse can go while it is on its run, for each part of cost that the run saves.</summary>
+	public double RunLift { get; set; } = 0.50;
+
+	/// <summary>Extra cost once the run is over: the horse flattens out.</summary>
+	public double Flat { get; set; } = 0.012;
+
+	/// <summary>Energy a horse without sense wastes until it is asked to run, and one with sense saves.</summary>
+	public double Restless { get; set; } = 0.025;
+
+	/// <summary>Energy wasted by a horse that must lead and does not.</summary>
+	public double Sulk { get; set; } = 0.014;
+
 	/// <summary>How far above an even effort the run for home goes.</summary>
 	public double MoveOver { get; set; } = 0.012;
 
@@ -65,16 +90,32 @@ public sealed class RaceTuning
 	/// <summary>Extra cost of racing inside another horse, lapped on its outside.</summary>
 	public double Hemmed { get; set; } = 0.015;
 
+	/// <summary>What the ground on a turn weighs against everything else when the rider picks the path, and what skill adds.</summary>
+	public double Care { get; set; } = 0.47;
+	public double CareSkill { get; set; } = 0.25;
+
 	/// <summary>
-	/// Told to stay clear: what the ground on a turn weighs (left to the rider it is 0.50 to 0.62), how much more it weighs to
-	/// be stuck behind horses, and what it is worth, in metres, not to be lapped on the outside.
+	/// Told to save ground: what the ground weighs, and how much of the usual weight is left for being stuck behind horses
+	/// and for deep going along the rail. The rider stays down there and waits for a gap, which may not come.
 	/// </summary>
-	public double ClearCare { get; set; } = 0.42;
-	public double ClearStuck { get; set; } = 1.8;
-	public double ClearRoom { get; set; } = 1.2;
+	public double SaveCare { get; set; } = 1.0;
+	public double SaveStuck { get; set; } = 0.8;
+	public double SaveDeep { get; set; } = 0.3;
+
+	/// <summary>
+	/// Told to stay clear: what the ground weighs, and how much more it weighs to be stuck behind horses. Such a rider also
+	/// counts what dirt in the face and company cost this horse, over so many metres ahead. Left alone, a rider hardly
+	/// thinks of it: it is the trainer who knows the horse.
+	/// </summary>
+	public double ClearCare { get; set; } = 0.65;
+	public double ClearStuck { get; set; } = 1.3;
+	public double ClearAhead { get; set; } = 50;
 
 	/// <summary>Extra cost of dirt in the face, right behind another horse, for one that cannot stand it at all.</summary>
-	public double KickbackCost { get; set; } = 0.030;
+	public double KickbackCost { get; set; } = 0.14;
+
+	/// <summary>Extra cost of being shut in, with a horse on the outside and no way out, for one that is afraid of it.</summary>
+	public double Crowd { get; set; } = 0.12;
 
 	/// <summary>
 	/// Caught wide: how much more the ground on a turn weighs when a rider thinks of dropping in behind, how much slower

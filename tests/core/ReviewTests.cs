@@ -335,6 +335,10 @@ public static class ReviewTests
 			s.Sets = 5;
 			var (horse, race) = (from h in s.MyHorses from r in s.ThisWeek where engine.WhyNotEnter(h, r) == null select (h, r)).First();
 			(horse.Fitness, horse.Freshness, horse.Edge, horse.Routine) = (60, 80, 20, Routine.Easy);
+			// The card says what the barn knows. Habits that nobody has noticed yet may still make a difference.
+			horse.Known.Temper = 1;
+			foreach (var quirk in horse.Quirks)
+				horse.Known.Quirks[quirk] = 1;
 			if (way.StartsWith("a Blowout"))
 				engine.Play(Deal(engine, "blowout").Id, horse.Id);
 			else
