@@ -210,8 +210,13 @@ public sealed class Director
 	/// <summary>Level with the middle of the action, a little above the riders. The horses run low in the picture, with the country over them.</summary>
 	private View Beside(double time)
 	{
-		var target = Middle(time, 3.1);
-		var eye = Place(At(_middle, time) + 1.5, _width + 13, 3.7);
+		var (s, target) = (At(_middle, time), Middle(time, 3.1));
+		// Along the stand it rises, to look over the heads of the people at the rail.
+		var toTheWire = _path.Distance - s;
+		if (toTheWire > Units.Metres(_path.Course.Furlongs) - 200)
+			toTheWire -= Units.Metres(_path.Course.Furlongs);
+		var over = Mathf.SmoothStep(170, 105, toTheWire) * (1 - Mathf.SmoothStep(-46, -100, toTheWire));
+		var eye = Place(s + 1.5, _width + 13, 3.7 + 1.7 * over);
 		return new View(eye, target, Wide(eye, target, At(_span, time)));
 	}
 

@@ -18,6 +18,7 @@ public partial class Photo : PanelContainer
 
 	private SubViewport _camera;
 	private Label _verdict;
+	private string _words;
 
 	/// <summary>Only a nose or a head needs one.</summary>
 	public static bool Taken(RaceShow show) => show.Result.Runners.Count > 1 && show.Result.Runners[1].Behind < 0.22;
@@ -46,8 +47,6 @@ public partial class Photo : PanelContainer
 		photo._words = second.Behind < 0.01 ? "A dead heat" : $"{show.Runners[winner.Index].Horse}, by {Units.Margin(second.Behind)}";
 		return photo;
 	}
-
-	private string _words;
 
 	/// <summary>Presses the button.</summary>
 	public void Take() => _camera.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
