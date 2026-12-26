@@ -33,7 +33,8 @@ console() { # PROJECT_DIR NAME ARGS...: build a console project in Release, then
 	dotnet build "$dir/$name.csproj" -c Release -nologo -v q -clp:ErrorsOnly
 	dotnet "$dir/bin/Release/net10.0/$name.dll" "$@"
 }
-smoke() { timeout 240 "$GODOT" --headless --audio-driver Dummy --path . res://tests/smoke/SmokeTest.tscn; }
+# Without the language tables of .NET, as the exported game runs (InvariantGlobalization): the engine alone would have them.
+smoke() { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 timeout 240 "$GODOT" --headless --audio-driver Dummy --path . res://tests/smoke/SmokeTest.tscn; }
 
 cmd="${1:-run}"
 [ $# -gt 0 ] && shift

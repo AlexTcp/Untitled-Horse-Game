@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
@@ -30,7 +29,18 @@ public static class Faces
 	{
 		if (!Known.ContainsKey(name))
 			name = name.Split(' ')[0];
-		return string.Concat(name.ToLowerInvariant().Normalize(NormalizationForm.FormD).Where(c => c is >= 'a' and <= 'z' or ' ')).Replace(' ', '_');
+		return string.Concat(name.ToLowerInvariant().Select(Plain).Where(c => c is >= 'a' and <= 'z' or ' ')).Replace(' ', '_');
+	}
+
+	/// <summary>
+	/// A letter without its accent: "ñ" is an n. string.Normalize cannot do this here: the exported game runs without the language
+	/// tables of .NET and would leave the letter as it is.
+	/// </summary>
+	private static char Plain(char letter)
+	{
+		const string marked = "áàâäãåçéèêëíìîïñóòôöõøúùûüýÿ", plain = "aaaaaaceeeeiiiinoooooouuuuyy";
+		var at = marked.IndexOf(letter);
+		return at < 0 ? letter : plain[at];
 	}
 
 	/// <summary>Everybody who has a portrait.</summary>
