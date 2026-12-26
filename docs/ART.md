@@ -200,6 +200,22 @@ None is drawn from a picture of somebody else. They are printed from the game's 
 - `demo=Cards percent=64 [refined=1] [showing=120]` hangs up all cards and logs the ones with the least room. Whoever adds a card or a letter adds its
   print; the smoke test looks for every one of them.
 
+## Portraits
+
+Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn
+after a real person, a photograph or somebody else's picture: `tools/prints/sculpt.py` models each head out of distances (skull, jaw, nose, lids,
+hair, hats, collars), and `tools/prints/portraits.py [names]` prints it into `assets/prints/faces`. Import settings as for the prints.
+
+- What somebody looks like stands in `data/faces.json`, one line each. The upper fields are for the figure at the track as well (`Faces.Of`,
+  `Faces.Trainer`), so the trainer in the paddock wears the hat of the portrait; under `print` is what only a drawing can tell: features from -1 to 1
+  (`long wide jaw chin cheeks nose hook tip ears brow eyes lids mouth lips smile neck heavy brows`), `hair`, `hat`, `wear`, `glasses`, `ring`, `freckles`.
+- Head and shoulders, three quarters to one side, fading out toward the bottom. Behind it one loose wash: dusty blue for riders, sage for trainers,
+  straw for the crew. Riders are bareheaded, in the silks they ride for most, with a white stock.
+- The crew goes by first names (`Faces.File`): each of the forty in `data/names.json` is one person, and no two in a barn share a name.
+- The player has a name but no face: a back, a hat and a tweed coat (`Portrait.You`).
+- `Portrait.Of` is for paper, `Portrait.Card` for everything else, `Portrait.Cameo` shows only the head, for places under 50 units.
+- Whoever adds a rider, a trainer or a first name adds a line and draws it; the smoke test looks for every one of them.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:

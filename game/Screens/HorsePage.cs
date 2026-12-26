@@ -49,7 +49,9 @@ public static class HorsePage
 		var left = Lay.Column(8, HorsePicture.Of(horse, 400, 340), Plate.Of(horse.Name, 24, 400));
 		left.AddChild(Say.Data($"{Words.Kind(horse)}{(horse.BarnName != "" && mine ? $"  ·  \"{horse.BarnName}\" in the barn" : "")}", 18, Skin.Ink, HorizontalAlignment.Center));
 		left.AddChild(Say.Data($"By {horse.Sire} out of {horse.Dam}, by {horse.DamSire}", 17, Skin.InkSoft, HorizontalAlignment.Center));
-		left.AddChild(Lay.Row(8, Lay.Push(), Badge.Of(stable.Silks, 30), Say.Data(mine ? stable.Name : $"{stable.Trainer}, {stable.Name}", 17), Lay.Push()));
+		left.AddChild(mine
+			? Lay.Row(8, Lay.Push(), Badge.Of(stable.Silks, 30), Say.Data(stable.Name, 17), Lay.Push())
+			: Lay.Row(12, Portrait.Of(stable.Trainer, 76), Lay.Column(0, Lay.Row(8, Say.Bold(stable.Trainer, 19), Badge.Of(stable.Silks, 24)), Say.Data(stable.Name, 16, Skin.InkSoft), Game.Content.Trainers.Find(t => t.Id == stable.Def)?.About is { Length: > 0 } about ? Say.Quote(about, 15) : null).Wide().Level()));
 		left.AddChild(Sheet.Hair());
 		if (Game.Content.Sire(horse.Sire) is { Text: not "" } sire)
 			left.AddChild(Note("quill", $"{horse.Sire}: {sire.Text}"));

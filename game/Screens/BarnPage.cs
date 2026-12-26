@@ -510,8 +510,8 @@ public partial class BarnPage : Page
 		{
 			var entry = race.Entries.Find(e => e.Horse == horse.Id);
 			column.AddChild(Lay.Row(8, Say.Head("Entered"), Lay.Push(), Say.Bold(Advice.Word(Advice.FitFor(horse, race, E.Look(horse))), 16, Words.FitColor(Advice.FitFor(horse, race, E.Look(horse))))));
-			column.AddChild(Say.Bold($"Race {race.Number}: {Conditions.Title(race)}", 18));
-			column.AddChild(Say.Data($"{Words.Trip(race)}, {Words.Money(race.Purse)}. {Game.Content.Jockeys[entry.Jockey].Name} rides.", 16, Skin.InkSoft));
+			var rider = Game.Content.Jockeys[entry.Jockey].Name;
+			column.AddChild(Lay.Row(9, Portrait.Cameo(rider, 46), Lay.Column(-3, Say.Bold($"Race {race.Number}: {Conditions.Title(race)}", 18), Say.Data($"{Words.Trip(race)}, {Words.Money(race.Purse)}. {rider} rides.", 16, Skin.InkSoft)).Wide()));
 			if (E.Look(horse).Freshness < Condition.FitToRun)
 				column.AddChild(Say.Para($"Too tired: on Saturday the vet will scratch any horse below freshness {Condition.FitToRun:0}. Easier days would help.", 16, Skin.Burgundy));
 			column.AddChild(Lay.Row(6, Buttons.Dark("Race page", () => Frame.OpenRace(race.Id, horse.Id), "ledger"), Buttons.Quiet("Scratch", () => Scratch(horse), "cross")));

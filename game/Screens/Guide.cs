@@ -72,11 +72,20 @@ public static class Guide
 			Settings.Save();
 			Show(layer, page);
 		}, hint: "No more advice. It can be turned on again under Options.");
-		var text = Lay.Column(8, Lay.Row(8, Icons.Icon("cap", 22, Skin.Burgundy), Say.Head("Dot, your foreman")), Say.Para(note.Text.Replace("{least}", Game.Engine.StallSteps(SeasonEngine.Breaks[0])[0].Points.ToString()), 17), Lay.Row(8, enough, Lay.Push(), read));
+		var said = Say.Para(note.Text.Replace("{least}", Game.Engine.StallSteps(SeasonEngine.Breaks[0])[0].Points.ToString()), 17);
+		var text = Lay.Column(8, Lay.Row(12, Portrait.Of("Dot", 92).Top(), Lay.Column(4, Say.Head("Dot, your foreman"), said).Wide()), Lay.Row(8, enough, Lay.Push(), read));
 		var sheet = Lay.Panel(Skin.Box(Skin.Paper.Lightened(0.35f), 6, Skin.Brass, 2, 14, 20), text);
 		var (x, y) = (note.At.Position.X, note.At.Position.Y);
-		var width = page == "Race Day" ? 378 : 430;
-		layer.AddChild(sheet.Place(x, y, x, y, note.At.Size.X, note.At.Size.Y, note.At.Size.X + width, note.At.Size.Y));
+		var width = page == "Race Day" ? 460 : 500;
+		var (right, down) = (note.At.Size.X, note.At.Size.Y);
+		if (note.At == OverRow)
+		{
+			// Beside the paper and with its foot above the cards, also where everything is shown larger.
+			var free = BarnPage.Free(layer.GetViewportRect().Size).Size;
+			(right, down) = (Math.Min(right, free.X - 14 - width), free.Y - 14);
+			sheet.GrowVertical = Control.GrowDirection.Begin;
+		}
+		layer.AddChild(sheet.Place(x, y, x, y, right, down, right + width, down));
 		if (Settings.CalmMotion)
 			return;
 		sheet.Modulate = new Color(1, 1, 1, 0);

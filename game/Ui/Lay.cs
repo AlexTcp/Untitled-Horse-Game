@@ -116,6 +116,13 @@ public static class Lay
 		return control;
 	}
 
+	/// <summary>As high as it needs to be, halfway between the top and the bottom of its row.</summary>
+	public static T Level<T>(this T control) where T : Control
+	{
+		control.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+		return control;
+	}
+
 	public static T Top<T>(this T control) where T : Control
 	{
 		control.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;

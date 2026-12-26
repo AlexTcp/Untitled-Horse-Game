@@ -84,11 +84,17 @@ public sealed partial class PaddockView : Control
 	{
 		_orders.Clear();
 		_corner.Clear();
+		// Where everything is shown larger the orders do not fit beside the buttons: they lie above them.
+		var narrow = Lay.Narrow(this);
+		var corner = Buttonry(narrow);
+		corner.GrowVertical = GrowDirection.Begin;
+		_corner.AddChild(corner.Place(narrow ? 0 : 1, 1, 1, 1, narrow ? Paper + 14 : -Corner, -14, -14, -14));
 		if (_mine != null)
 		{
 			var card = Sheet.Of(Orders(), 14, radius: 5);
 			card.GrowVertical = GrowDirection.Begin;
-			_orders.AddChild(card.Place(0, 1, 1, 1, Paper + 14, -14, -Corner - 12, -14));
+			var over = narrow ? -22 - corner.GetCombinedMinimumSize().Y : -14;
+			_orders.AddChild(card.Place(0, 1, 1, 1, Paper + 14, over, narrow ? -14 : -Corner - 12, over));
 			if (Words.Answer(_told, Entry.Tactics, Entry.Jockey) is { } answer)
 			{
 				_speech.Tell(answer, 4.5);
@@ -96,9 +102,6 @@ public sealed partial class PaddockView : Control
 			}
 			_told = Entry.Tactics.Copy();
 		}
-		var corner = Buttonry();
-		corner.GrowVertical = GrowDirection.Begin;
-		_corner.AddChild(corner.Place(1, 1, 1, 1, -Corner, -14, -14, -14));
 	}
 
 	// ---- The rider ----
@@ -124,14 +127,20 @@ public sealed partial class PaddockView : Control
 		return Lay.Column(8, head, Sheet.Hair(), new OrdersView { Frame = _page.Frame, Horse = _mine, Race = _race });
 	}
 
-	private Control Buttonry()
+	/// <summary>Your rider, and what to do next: one above the other in the corner, or side by side.</summary>
+	private Control Buttonry(bool flat)
 	{
-		var column = Lay.Column(8);
+		BoxContainer column = flat ? Lay.Row(8) : Lay.Column(8);
 		if (_mine != null)
 		{
 			var jockey = Game.Content.Jockeys[Entry.Jockey];
 			var about = jockey.Allowance > 0 ? $"Apprentice, claims {jockey.Allowance} pounds" : $"Carries {Entry.Weight} pounds";
-			column.AddChild(Lay.Panel(Skin.Box(new Color(Skin.GreenDeep, 0.92f), 4, Skin.Brass, 1, 8, 8), Lay.Row(10, Badge.Of(S.Me.Silks, 38), Lay.Column(-3, Say.Bold(jockey.Name, 21, Skin.Paper), Say.Data(about, 15, Skin.BrassLight)).Wide())));
+			var words = Lay.Column(-1, Say.Bold(jockey.Name, 21, Skin.Paper), Say.Data(about, 15, Skin.BrassLight)).Wide();
+			if (flat)
+				words.Level();
+			else
+				words.AddChild(Say.Para(jockey.About, 14, Skin.PaperShade));
+			column.AddChild(Lay.Panel(Skin.Box(new Color(Skin.GreenDeep, 0.92f), 4, Skin.Brass, 1, 8, 8), Lay.Row(11, Portrait.Card(jockey.Name, flat ? 40 : 66), words)).Wide(1.3f));
 		}
 		var watch = Buttons.Primary(_mine != null ? "Riders up" : "Watch the race", () => _page.Run(_race, watch: true), "flag", _mine != null ? "They mount, and you go and find a good place to see it from." : "", "bell_small");
 		watch.AddThemeFontSizeOverride("font_size", 25);

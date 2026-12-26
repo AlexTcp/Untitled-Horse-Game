@@ -68,8 +68,11 @@ public partial class BreakPage : Page
 	{
 		var def = Game.Content.StaffMember(person.Def);
 		var hire = Buttons.Primary("Hire", () => Frame.Do(E.Hire(person.Def), "stamp")).Unless(S.Staff.Count >= SeasonEngine.MostStaff ? $"There is room for {SeasonEngine.MostStaff}. Let somebody go first" : E.CannotPay(def.Wage) ? "The first week is paid in advance, and there is not enough money" : null);
-		var text = Lay.Column(2, Say.Para(person.Name, 16, Skin.InkSoft, Skin.Data), Say.Bold($"{Words.Money(def.Wage)} a week", 16, Skin.InkSoft), Say.Para(def.Text, 15).Tall(), hire).Wide();
-		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 5, Skin.PaperEdge, 1, 10), Lay.Column(4, Say.Bold(def.Role, 19, Skin.Burgundy), Lay.Row(10, text, CardView.Of(Game.Content.Card(def.Card), null, Lay.Narrow(this) ? 0.68f : 0.82f)))).Wide().Hint(def.About);
+		var narrow = Lay.Narrow(this);
+		var who = Lay.Column(4, Portrait.Of(person.Name, narrow ? 104 : 126), Lay.Push(), hire).Wide();
+		var text = Lay.Column(4, Say.Para(def.Text, 15), Say.Quote(def.About, 15));
+		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 5, Skin.PaperEdge, 1, 10), Lay.Column(5, Lay.Column(-3, Lay.Row(6, Say.Bold(def.Role, 19, Skin.Burgundy).Wide(), Say.Bold(Words.Money(def.Wage), 17)), Lay.Row(6, Say.Data(person.Name, 17).Wide(), Say.Data("a week", 15, Skin.InkSoft))),
+			Lay.Row(8, who, CardView.Of(Game.Content.Card(def.Card), null, narrow ? 0.68f : 0.76f)), text)).Wide();
 	}
 
 	private void Refine() => Choose("Refine which card?", "The card on the right is what it becomes.", card => card.Refined ? "Refined already" : Game.Content.Card(card.Def).Refined == null ? "Cannot be refined" : null, card => E.Refine(card.Id), true);

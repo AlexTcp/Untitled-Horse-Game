@@ -168,7 +168,12 @@ public sealed partial class SeasonEngine
 		{
 			var def = rng.Pick(free);
 			free.Remove(def);
-			S.Applicants.Add(new StaffMember { Def = def.Id, Name = $"{rng.Pick(Content.Names.People)} {rng.Pick(Content.Names.Surnames)}", Since = S.Week + 1 });
+			var (first, last) = (rng.Pick(Content.Names.People), rng.Pick(Content.Names.Surnames));
+			// The crew goes by first names, and by the faces that belong to them: no two in one barn. Another draw decides, so that nothing else changes.
+			var taken = S.Staff.Concat(S.Applicants).Select(m => m.Name.Split(' ')[0]).ToHashSet();
+			if (taken.Contains(first))
+				first = Stream($"name:{S.Week}:{def.Id}").Pick(Content.Names.People.Where(n => !taken.Contains(n)).ToList());
+			S.Applicants.Add(new StaffMember { Def = def.Id, Name = $"{first} {last}", Since = S.Week + 1 });
 		}
 		// The van ride and a few days' rest for everyone.
 		foreach (var horse in S.Horses)

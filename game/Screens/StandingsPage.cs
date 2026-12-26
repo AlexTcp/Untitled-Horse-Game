@@ -36,16 +36,17 @@ public partial class StandingsPage : Page
 		var meet = Game.Content.Meet(S.Week);
 		var rows = Lay.Column(3);
 		var rank = 1;
+		var face = Lay.Narrow(this) ? 36 : 48;
 		foreach (var stable in S.Standings())
 		{
 			var mine = stable.Id == SeasonState.Mine;
-			var row = Lay.Row(10, Say.Cell(rank.ToString(), 26, 20, Skin.Burgundy, HorizontalAlignment.Right, true), Badge.Of(stable.Silks, 32), Lay.Column(-4, Say.Bold(stable.Trainer, 18, mine ? Skin.Burgundy : Skin.Ink), Say.Data(stable.Name, 15, Skin.InkSoft)).Wide(),
+			var row = Lay.Row(10, Say.Cell(rank.ToString(), 26, 20, Skin.Burgundy, HorizontalAlignment.Right, true), Portrait.Of(mine ? Portrait.You : stable.Trainer, face), Badge.Of(stable.Silks, 32), Lay.Column(-3, Say.Bold(stable.Trainer, 19, mine ? Skin.Burgundy : Skin.Ink), Say.Data(stable.Name, 15, Skin.InkSoft)).Wide().Level(),
 				Say.Cell(stable.MeetWins.ToString(), 44, 21, null, HorizontalAlignment.Right, true), Say.Cell(stable.MeetSeconds.ToString(), 40, 18, Skin.InkSoft, HorizontalAlignment.Right), Say.Cell(stable.MeetThirds.ToString(), 40, 18, Skin.InkSoft, HorizontalAlignment.Right),
 				Say.Cell(stable.Points.ToString(), 62, 18, null, HorizontalAlignment.Right), Say.Cell(Words.Money(stable.Earnings), 92, 17, Skin.InkSoft, HorizontalAlignment.Right));
-			rows.AddChild(Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, rank % 2 == 0 ? 0.35f : 0.12f), 3, null, 0, 5), row).Hint(mine ? "You" : Game.Content.Trainers.Find(t => t.Id == stable.Def)?.About ?? ""));
+			rows.AddChild(Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, rank % 2 == 0 ? 0.35f : 0.12f), 3, null, 0, 3), row).Hint(mine ? "You" : Game.Content.Trainers.Find(t => t.Id == stable.Def)?.About ?? ""));
 			rank++;
 		}
-		var head = Lay.Row(10, Say.Cell("", 26), Lay.Gap(29), Say.Cell("TRAINER", 60, 14, Skin.InkSoft, bold: true).Wide(), Say.Cell("WINS", 44, 14, Skin.InkSoft, HorizontalAlignment.Right, true), Say.Cell("2ND", 40, 14, Skin.InkSoft, HorizontalAlignment.Right, true),
+		var head = Lay.Row(10, Say.Cell("", 26), Lay.Gap(39 + face), Say.Cell("TRAINER", 60, 14, Skin.InkSoft, bold: true).Wide(), Say.Cell("WINS", 44, 14, Skin.InkSoft, HorizontalAlignment.Right, true), Say.Cell("2ND", 40, 14, Skin.InkSoft, HorizontalAlignment.Right, true),
 			Say.Cell("3RD", 40, 14, Skin.InkSoft, HorizontalAlignment.Right, true), Say.Cell("STANDING", 62, 14, Skin.InkSoft, HorizontalAlignment.Right, true).Hint("Standing with the racing office: points for wins and places, more in better races. It decides your stalls at the next track."), Say.Cell("SEASON", 92, 14, Skin.InkSoft, HorizontalAlignment.Right, true));
 		var left = meet.LastWeek - S.Week;
 		return Lay.Column(8, Lay.Row(10, Say.Title("Leading Trainer", 28), Lay.Push(), Say.Data($"{meet.Name}, {(left == 0 ? "last week" : $"{Words.Weeks(left)} to go")}", 17, Skin.InkSoft)), Sheet.Rule(),
@@ -82,7 +83,7 @@ public partial class StandingsPage : Page
 
 		column.AddChild(Say.Head("Titles so far"));
 		foreach (var meet in S.Meets)
-			column.AddChild(Lay.Row(8, Icons.Icon("cup", 18, meet.Mine ? Skin.Brass : Skin.InkSoft), Say.Para(meet.Mine ? $"{meet.Meet}: yours, with {Words.Count(meet.Wins, "win")}." : $"{meet.Meet}: {meet.Trainer}, {Words.Count(meet.Wins, "win")}. You were {SeasonEngine.Ordinal(meet.MyRank)} with {meet.MyWins}.", 16)));
+			column.AddChild(Lay.Row(10, Portrait.Cameo(meet.Mine ? Portrait.You : meet.Trainer, 42, meet.Mine ? Skin.Brass : Skin.InkSoft), Say.Para(meet.Mine ? $"{meet.Meet}: yours, with {Words.Count(meet.Wins, "win")}." : $"{meet.Meet}: {meet.Trainer}, {Words.Count(meet.Wins, "win")}. You were {SeasonEngine.Ordinal(meet.MyRank)} with {meet.MyWins}.", 16)));
 		if (S.Meets.Count == 0)
 			column.AddChild(Say.Quote("None yet.", 16));
 		column.AddChild(Sheet.Hair());

@@ -54,6 +54,8 @@ public static class PlaythroughTests
 		Check.Equal(s.Horses.Count, s.Horses.Select(h => h.Name).Distinct().Count(), where + ": horse names are unique");
 		Check.That(s.Phase != Phase.Planning || s.MyHorses.Any() || s.Market.Exists(m => m.Price <= s.Money) || s.ThisWeek.Any(r => r.ForSale && r.Tag <= s.Money), where + ": there is a horse in the barn, or the price of one");
 		Check.That(s.Phase != Phase.Planning || s.MyHorses.Count() <= s.Stalls, where + $": {s.MyHorses.Count()} horses in {s.Stalls} stalls");
+		var crew = s.Staff.Concat(s.Applicants).Select(m => m.Name.Split(' ')[0]).ToList();
+		Check.Equal(crew.Count, crew.Distinct().Count(), where + ": nobody in the crew has another's first name, and with it their face");
 		foreach (var horse in s.Horses)
 		{
 			Check.That(horse.Stable >= 0 && horse.Stable < s.Stables.Count, where + ": every horse lives somewhere");

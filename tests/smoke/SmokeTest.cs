@@ -8,6 +8,7 @@ using HorseGame.Barn;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Figures;
 using HorseGame.Mornings;
 using HorseGame.Nature;
 using HorseGame.Race;
@@ -266,6 +267,8 @@ public partial class SmokeTest : Node
 	{
 		foreach (var name in Game.Content.Cards.Select(c => c.Id).Concat(Game.Content.Events.Select(e => "letters/" + e.Id)).Append("letters/no_runners"))
 			Check(Prints.Of(name) != null, $"{name} has no print");
+		foreach (var person in Game.Content.Trainers.Select(t => t.Trainer).Concat(Game.Content.Jockeys.Select(j => j.Name)).Concat(Game.Content.Names.People).Append("Dot").Append(Portrait.You))
+			Check(Faces.All.Contains(person) && Prints.Of("faces/" + Faces.File(person)) != null, $"{person} has no portrait");
 		var (meet, mine) = (Game.Content.Meet(Game.S.Week), BarnView.Mine);
 		var cards = Game.Content.Cards.ToLookup(c => Scenes.Of(c.Id));
 		foreach (var where in Enum.GetValues<Where>())

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
@@ -19,6 +21,20 @@ public static class Faces
 			return face;
 		return Others[name ?? ""] = Cast.For(Job.Groom, Rng.Stream(0, "face:" + name));
 	}
+
+	/// <summary>
+	/// What the file with somebody's portrait is called. The crew is known by first names, so that everybody who may apply for a
+	/// job has a face: "Agnes Dunmore" is in agnes.webp.
+	/// </summary>
+	public static string File(string name)
+	{
+		if (!Known.ContainsKey(name))
+			name = name.Split(' ')[0];
+		return string.Concat(name.ToLowerInvariant().Normalize(NormalizationForm.FormD).Where(c => c is >= 'a' and <= 'z' or ' ')).Replace(' ', '_');
+	}
+
+	/// <summary>Everybody who has a portrait.</summary>
+	public static IEnumerable<string> All => Known.Keys;
 
 	/// <summary>A trainer, dressed as they always come to the races.</summary>
 	public static Outfit Trainer(string name) => Known.GetValueOrDefault(name ?? "") ?? Cast.For(Job.Trainer, Rng.Stream(0, "trainer:" + name));

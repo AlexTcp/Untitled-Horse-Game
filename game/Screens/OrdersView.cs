@@ -28,7 +28,7 @@ public partial class OrdersView : VBoxContainer
 		{
 			var jockey = Game.Content.Jockeys[entry.Jockey];
 			var together = Horse.Riders.GetValueOrDefault(entry.Jockey);
-			AddChild(Lay.Row(8, Icons.Icon("cap", 22, Skin.Green), Lay.Column(-3, Say.Bold(Words.Rider(jockey), 18), Say.Data(together > 0 ? $"Has ridden {Horse.Him} {Times(together)}" : $"First time on {Horse.Him}", 15, Skin.InkSoft)).Wide(),
+			AddChild(Lay.Row(9, Portrait.Cameo(jockey.Name, 46), Lay.Column(-3, Say.Bold(Words.Rider(jockey), 18), Say.Data(together > 0 ? $"Has ridden {Horse.Him} {Times(together)}" : $"First time on {Horse.Him}", 15, Skin.InkSoft)).Wide(),
 				Buttons.Make("Change rider", () => Frame.Put(RiderSheet.Open(Frame, Horse, Race)), icon: "cap"),
 				Buttons.Quiet("Scratch", Scratch, "cross", "Take the horse out of the race again. Costs nothing.")));
 		}
@@ -82,14 +82,14 @@ public static class RiderSheet
 				var jockey = jockeys[index];
 				var no = engine.RiderSaysNo(index, horse, race);
 				var together = horse.Riders.GetValueOrDefault(index);
-				var about = Lay.Column(-3, Lay.Row(8, Say.Bold(Words.Rider(jockey), 19), Say.Data(together > 0 ? $"{Words.Count(together, "ride")} on {horse.Name}" : "", 15, Skin.GreenMid)), Say.Para(no == null ? jockey.Allowance > 0 ? $"{jockey.About} {Lighter(jockey.Allowance)}" : jockey.About : no + ".", 15, no == null ? Skin.InkSoft : Skin.Burgundy)).Wide();
+				var about = Lay.Column(-3, Lay.Row(8, Say.Bold(Words.Rider(jockey), 19), Say.Data(together > 0 ? $"{Words.Count(together, "ride")} on {horse.Name}" : "", 15, Skin.GreenMid)), Say.Para(no == null ? jockey.Allowance > 0 ? $"{jockey.About} {Lighter(jockey.Allowance)}" : jockey.About : no + ".", 15, no == null ? Skin.InkSoft : Skin.Burgundy)).Wide().Level();
 				var button = index == now ? (Control)Say.Bold("Riding", 17, Skin.Burgundy, HorizontalAlignment.Center).Sized(96) : Buttons.Make("Ask", () =>
 				{
 					if (frame.Do(engine.SetRider(horse.Id, index), "stamp"))
 						sheet.Close();
 				}, Theming.Dark).Unless(no).Sized(96);
-				var row = Lay.Row(14, about, Skill("Tactics", jockey.Tactics, "Judges pace, sits still and finds the right path. Counts most, above all over a distance."), Skill("Hands", jockey.Hands, "Settles a horse that pulls or worries, and gets it to take the place you asked for."), Skill("Drive", jockey.Drive, "Finds more on the run for home."), button);
-				var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, no == null ? 0.45f : 0.2f), 4, new Color(Skin.PaperEdge, 0.6f), 1, 8), row);
+				var row = Lay.Row(14, Portrait.Of(jockey.Name, 62), about, Skill("Tactics", jockey.Tactics, "Judges pace, sits still and finds the right path. Counts most, above all over a distance."), Skill("Hands", jockey.Hands, "Settles a horse that pulls or worries, and gets it to take the place you asked for."), Skill("Drive", jockey.Drive, "Finds more on the run for home."), button);
+				var panel = Lay.Panel(Skin.Box(new Color(Skin.PaperShade, no == null ? 0.45f : 0.2f), 4, new Color(Skin.PaperEdge, 0.6f), 1, 6), row);
 				rows.AddChild(panel);
 			}
 			return Sheet.Of(Lay.Column(10, Lay.Row(10, Say.Title($"A rider for {horse.Name}", 26), Lay.Push(), Buttons.Quiet("Close", () => sheet.Close(), "cross")),

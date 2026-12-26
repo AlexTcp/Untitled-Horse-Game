@@ -31,7 +31,8 @@ public partial class DeckPage : Page
 	private Control Member(StaffMember member)
 	{
 		var def = Game.Content.StaffMember(member.Def);
-		var column = Lay.Column(1, Lay.Row(8, Say.Bold(member.Name, 19), Lay.Push(), Say.Data($"{Words.Money(def.Wage)} a week", 16, Skin.InkSoft)), Say.Bold(def.Role, 16, Skin.Burgundy), Say.Para(def.Text, 16), Say.Quote(def.About, 15),
+		var who = Lay.Column(1, Say.Bold(member.Name, 19), Lay.Row(8, Say.Bold(def.Role, 16, Skin.Burgundy).Wide(), Say.Data($"{Words.Money(def.Wage)} a week", 15, Skin.InkSoft)), Say.Para(def.Text, 16)).Wide();
+		var column = Lay.Column(3, Lay.Row(10, Portrait.Of(member.Name, 92).Top(), who), Say.Quote(def.About, 15),
 			Lay.Row(6, Say.Data($"Brings the card {Game.Content.Card(def.Card).Name}", 15, Skin.InkSoft).Wide(), Buttons.Quiet("Let go", () => LetGo(member, def.Role), "cross").Unless(S.Phase is Phase.Planning or Phase.Break ? null : "Not while racing is on")));
 		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.4f), 5, Skin.PaperEdge, 1, 10), column);
 	}
