@@ -5,8 +5,8 @@ using HorseGame.Core.Horses;
 namespace HorseGame.Ui;
 
 /// <summary>
-/// A picture of a horse in a gilt frame. It fills whatever room it is given. Until the studio has it, there is a silhouette in
-/// the colour of its coat.
+/// A picture of a horse: a portrait in a gilt frame, or the photo of a win on its mount. It fills whatever room it is given.
+/// Until the studio has it, there is a silhouette in the colour of its coat.
 /// </summary>
 public partial class HorsePicture : Control
 {
@@ -57,11 +57,12 @@ public partial class HorsePicture : Control
 	public override void _Draw()
 	{
 		// How broad the frame is.
-		var gilt = Mathf.Round(Mathf.Clamp(Mathf.Min(Size.X, Size.Y) * 0.045f, 2, 9));
+		var photo = _shot == Shot.Win;
+		var gilt = Mathf.Round(photo ? Mathf.Clamp(Mathf.Min(Size.X, Size.Y) * 0.040f, 3, 14) : Mathf.Clamp(Mathf.Min(Size.X, Size.Y) * 0.045f, 2, 9));
 		var inside = new Rect2(Vector2.Zero, Size).Grow(-gilt);
 		if (_shown < 1)
 		{
-			DrawRect(inside, new Color("1b1914"));
+			DrawRect(inside, new Color(photo ? "4a4536" : "1b1914"));
 			var side = Mathf.Min(inside.Size.X, inside.Size.Y) * 0.92f;
 			DrawTextureRect(Icons.Get("horse"), new Rect2(inside.GetCenter().X - side / 2, inside.End.Y - side * 0.96f, side, side), false, new Color(CoatColor(_horse.Look), 0.55f));
 		}
@@ -75,7 +76,21 @@ public partial class HorsePicture : Control
 			var light = _shot == Shot.Head ? 1 + 0.34f * (1 - Mathf.SmoothStep(70, 190, Mathf.Min(Size.X, Size.Y))) : 1;
 			DrawTextureRectRegion(_picture, inside, new Rect2((picture - part) * new Vector2(0.5f, _shot == Shot.Head ? 0.22f : 0.12f), part), new Color(light, light, light, _shown));
 		}
-		Frame(gilt);
+		if (photo)
+			Mount(gilt);
+		else
+			Frame(gilt);
+	}
+
+	/// <summary>Cream card with a thin line cut round the photo.</summary>
+	private void Mount(float wide)
+	{
+		var all = new Rect2(Vector2.Zero, Size);
+		DrawRect(all.Grow(-wide / 2), new Color("f6eedc"), false, wide);
+		DrawRect(all.Grow(-0.5f), new Color("b9a680"), false, 1);
+		if (wide >= 6)
+			DrawRect(all.Grow(-wide + 3), new Color("b08d4c"), false, 1);
+		DrawRect(all.Grow(-wide), new Color(0, 0, 0, 0.30f), false, 1);
 	}
 
 	/// <summary>A moulding that takes the light from above.</summary>

@@ -49,9 +49,10 @@ public sealed partial class Racetrack : Node3D
 	private CupDay _day;
 	private Grass _grass;
 
+	/// <param name="show">Without a recording there is no gate and nobody runs: a place for pictures.</param>
 	public static Racetrack Create(RaceShow show)
 	{
-		var path = show.Recording.Path;
+		var path = show.Path;
 		var track = new Racetrack { Name = "Track", Oval = new Oval(path, show.Courses), Year = show.Year, _hour = show.Hour, Wire = (float)path.Place(path.Distance, 0).X };
 		track.Land = new Land(track.Oval, track.Wire, show.Track);
 		var (x, z, _) = path.Place(0, 0);
@@ -61,7 +62,8 @@ public sealed partial class Racetrack : Node3D
 		track.AddChild(track.Ground(show));
 		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);
-		track.AddChild(track._gate = Gate.Create(show));
+		if (show.Recording != null)
+			track.AddChild(track._gate = Gate.Create(show));
 		track.AddChild(track._tote = Tote.Create(show, Architecture.Of(track.Land.Setting)));
 		track._tote.Position = track.ToteAt;
 		track._crowd = new Crowd(show.Rain);
@@ -81,10 +83,18 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>Nobody stands right before a camera.</summary>
 	public bool FreeOfCameras(float x) => Math.Abs(x - _gateCamera) > 14;
 
+	/// <summary>Where the winner is led in: the middle of the ring, open toward the stand.</summary>
+	public Vector3 WinnersCircle => new(Wire + 25, 0, Oval.Radius + Oval.InnerEdge - 12);
+
+	/// <summary>The cup is no longer on its dais: somebody has it in their hands.</summary>
+	public void GiveCup() => _day?.Give();
+
+	/// <param name="order">Null when nobody runs.</param>
 	public void ShowAt(double time, RaceOrder order, float mood)
 	{
-		_gate.ShowAt(time);
-		_tote.ShowAt(time, order);
+		_gate?.ShowAt(time);
+		if (order != null)
+			_tote.ShowAt(time, order);
 		_crowd.ShowAt(time, mood);
 		_train?.ShowAt(time);
 		_day?.ShowAt(time);

@@ -129,8 +129,7 @@ public sealed partial class Person : Node3D
 		Colour("skin", o.Skin);
 		Colour("hair", o.Hair);
 		Colour("eyes", o.Eyes);
-		var skin = new Color(o.Skin);
-		paint.SetShaderParameter("lips", skin.Lerp(new Color(o.Woman ? "a8383c" : "9a5248"), o.Woman ? 0.62f : 0.42f));
+		paint.SetShaderParameter("lips", Lips(o));
 		Colour("shirt", o.Shirt);
 		Colour("thread", o.Thread);
 		paint.SetShaderParameter("weave", (int)(o.Silks != null ? Weave.Silks : o.Weave));
@@ -161,6 +160,11 @@ public sealed partial class Person : Node3D
 		}
 		return paint;
 	}
+
+	public static Color Lips(Outfit o) => new Color(o.Skin).Lerp(new Color(o.Woman ? "a8383c" : "9a5248"), o.Woman ? 0.62f : 0.42f);
+
+	/// <summary>A smile, from 0 to one all over the face at 1.</summary>
+	public void Beam(float joy) => _paint.SetShaderParameter("joy", joy);
 
 	/// <summary>Rain in the clothes, 0 to 1.</summary>
 	public void Soak(float wet) => _paint.SetShaderParameter("wet", wet);

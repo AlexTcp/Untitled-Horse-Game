@@ -96,7 +96,7 @@ def head(p):
     return {'Head': np.ones(len(p))}
 
 
-WEIGHTS = {'Silk': silk, 'Breeches': breeches, 'Boot': boot, 'Glove': glove, 'Skin': skin, 'Cap': head, 'Goggle': head}
+WEIGHTS = {'Silk': silk, 'Breeches': breeches, 'Boot': boot, 'Glove': glove, 'Skin': skin, 'Cap': head, 'Goggle': head, 'GoggleUp': head, 'Chin': head}
 
 
 def weigh(p, material):
@@ -139,10 +139,11 @@ ACROSS = {'.L': np.ones(3), '.R': FLIP}
 reached = [0.]                                   # how straight the arms of the last pose are (1: all they have)
 
 
-def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=None, heel=0., elbow=ELBOW, knee=KNEE, turn=0., roll=0.):
+def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=None, heel=0., elbow=ELBOW, knee=KNEE, turn=0., roll=0., free=None):
     """A pose. `hips`: where the hip bone lies (forward, up), against the crouch; `lean`: its pitch, and `back` what spine and chest add, in degrees
     above the crouch; `look`: the face's pitch (0 level); `neck`: what the neck adds to its share of chest and face; `hands`: where each hand holds
-    the rein; `tilt`: the hands' pitch above the crouch's; `heel`: how far the foot rocks about the iron, below 0 heel down."""
+    the rein; `tilt`: the hands' pitch above the crouch's; `heel`: how far the foot rocks about the iron, below 0 heel down. `free`, per side: a hand off
+    the rein, as the place of its wrist (from the shoulder, or in the saddle's space) and the way of its elbow."""
     out = {'Root': (np.eye(3), HEAD['Root'])}
     r = ry(roll) @ rx(lean)
     h = HEAD['Hips'] + P(*hips)
@@ -160,7 +161,13 @@ def ride(hips, lean, back=(0., 0.), look=0., nod=.5, neck=0., hands=None, tilt=N
         t = rx(tilt[side])
         wrist = hands[side] + t @ (HEAD['Hand' + side] - reins.GRIP[side])
         start = ch + cr @ (HEAD['UpperArm' + side] - HEAD['Chest'])
-        one, two, mid, far = reach(['UpperArm' + side, 'Forearm' + side, 'Hand' + side], start, wrist, elbow * s)
+        way = elbow
+        if free and side in free:
+            kind, place, way = free[side]
+            wrist = start + place * s if kind == 'shoulder' else place
+        one, two, mid, far = reach(['UpperArm' + side, 'Forearm' + side, 'Hand' + side], start, wrist, way * s)
+        if free and side in free:
+            t = two
         reached[0] = max(reached[0], far)
         out['UpperArm' + side], out['Forearm' + side] = (one, start), (two, mid)
         out['Hand' + side] = (t, mid + two @ (HEAD['Hand' + side] - HEAD['Forearm' + side]))
@@ -282,6 +289,55 @@ def sit_loop(t):
                 hands=hands, tilt=tilt, heel=-7.)
 
 
+def salute_loop(t):
+    """Home again: down in the saddle, one hand on the reins, the other up to the people."""
+    u = under('alert')
+    turn = 2 * np.pi * t / 4
+    hands, tilt = grips(u, t)
+    side = np.sin(3 * turn)
+    up = P(.05 + .02 * np.cos(turn), .470 - .035 * side ** 2, .115 + .105 * side)
+    return ride([.036 + .004 * np.sin(turn), -.0935], 41. + 1. * np.sin(turn), (8. + .8 * np.sin(2 * turn), 7. + .8 * np.sin(2 * turn)), look=7. + 2. * np.sin(turn), nod=.35, turn=-6.,
+                hands=hands, tilt=tilt, heel=-7., free={'.R': ('shoulder', up, P(-.35, -.30, 1.))})
+
+
+@functools.lru_cache(None)
+def neck_place(ahead=.735, down=.095):
+    """Where he pats it: a place on the right side of the neck, on the standing horse, its normal and the bones that carry it."""
+    import horse_data
+    d = horse_data.horse()
+    on = d['part'] == 0
+    v, n, w = d['v'][on], d['n'][on], d['w'][on]
+    want = horse_rig.SEAT + np.array([-.10, -ahead, .10 - down])
+    side = n[:, 0] < -.45
+    i = np.nonzero(side)[0][((v[side] - want) ** 2).sum(1).argmin()]
+    return v[i], n[i], w[i]
+
+
+def pat_loop(t):
+    """Bent over the neck, patting it."""
+    u = under('alert')
+    pose = u.at(t)
+    p, n, w = neck_place()
+    m = reins.carried(pose, w)
+    r, _ = pose['Saddle']
+    beat = 2 * np.pi * t / 1.2
+    lift = .5 - .5 * np.cos(2 * beat)
+    out = r.T @ (m[:, :3] @ n)
+    palm = reins.to_saddle(pose, m[:, :3] @ p + m[:, 3]) + unit(out) * (.030 + .060 * lift) + P(-.045 + .030 * np.sin(beat), .035, 0)
+    hands, tilt = grips(u, t)
+
+    def at(lean):
+        reached[0] = 0
+        return ride([.052, -.088], lean, (2., 1.), look=-16., nod=.5, turn=-7., roll=-3., hands=hands, tilt=tilt, heel=-7., free={'.R': ('saddle', palm, P(-.35, .10, 1.))})
+    # He bends as far as his arm asks for, and not less than looks like an embrace.
+    lo, hi = -6., 22.
+    for _ in range(20):
+        lean = (lo + hi) / 2
+        at(lean)
+        lo, hi = (lo, lean) if reached[0] > .93 else (lean, hi)
+    return at(lo)
+
+
 def easy_loop(t):
     """After the wire: up in the irons on long legs, arms straight, letting the horse ease."""
     u = under('canter')
@@ -303,4 +359,5 @@ def easy_loop(t):
 
 def clips():
     """(name, seconds, loops, pose at a time)."""
-    return [('ride-loop', 1., True, ride_loop), ('drive-loop', 1., True, drive_loop), ('sit-loop', 4., True, sit_loop), ('easy-loop', 1., True, easy_loop)]
+    return [('ride-loop', 1., True, ride_loop), ('drive-loop', 1., True, drive_loop), ('sit-loop', 4., True, sit_loop), ('easy-loop', 1., True, easy_loop), ('salute-loop', 4., True, salute_loop),
+            ('pat-loop', 1.2, True, pat_loop)]

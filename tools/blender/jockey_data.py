@@ -2,7 +2,7 @@
 import numpy as np
 from cached import cached
 
-MATERIALS = ['Silk', 'Cap', 'Breeches', 'Boot', 'Skin', 'Goggle', 'Glove']
+MATERIALS = ['Silk', 'Cap', 'Breeches', 'Boot', 'Skin', 'Goggle', 'Glove', 'GoggleUp', 'Chin']
 
 
 def jockey(say=print):

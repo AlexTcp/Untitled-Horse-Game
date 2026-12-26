@@ -147,9 +147,9 @@ def facing(v, f, way):
 class Barrel:
     AXIS = 1.22
 
-    def __init__(self, clay, n=90):
+    def __init__(self, clay, n=90, ahead=(-.30, .521)):
         self.clay = clay
-        self.f = np.arange(-.30, .521, .02)
+        self.f = np.arange(*ahead, .02)
         a = np.linspace(0, np.pi, n)
         ff, aa = np.meshgrid(self.f, a, indexing='ij')
         d = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], -1).reshape(-1, 3)

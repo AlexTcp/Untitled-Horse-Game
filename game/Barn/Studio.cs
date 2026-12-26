@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
 using HorseGame.Lighting;
-using HorseGame.Ui;
+using HorseGame.Race;
+using HorseGame.Race.Scenery;
 
 namespace HorseGame.Barn;
 
@@ -15,30 +17,26 @@ public enum Shot
 {
 	/// <summary>A painted portrait: head and neck, lit from the side before a dark cloth.</summary>
 	Head,
-	/// <summary>In the winner's circle, jockey up.</summary>
+	/// <summary>The photo of a win, taken in the winner's circle.</summary>
 	Win,
 }
 
 /// <summary>
-/// Takes the pictures of horses that the pages show. Each is made once from the 3D figure, a few frames after it is first
-/// asked for, and kept.
+/// Takes the pictures of horses that the pages show. Each is made once, a few frames after it is first asked for, and kept:
+/// portraits from the 3D figure, and the photo of a win where it was taken on the day, unless the player was there.
 /// </summary>
 public partial class Studio : Node
 {
 	private static Studio _it;
 
 	private readonly Dictionary<string, ImageTexture> _done = [];
-	private readonly Queue<(string Key, HorseLook Look, Silks Silks, int Number, string Track, bool Blinkers, Shot Shot)> _waiting = [];
+	private readonly Queue<(string Key, Horse Horse, RaceLine Won)> _waiting = [];
 	private readonly HashSet<string> _asked = [];
 	private SubViewport _port;
 	private Camera3D _camera;
-	private Node3D _circle;
-	private Label3D _sign;
 	private bool _busy;
 
-	// Out of doors, and in the painter's room.
-	private Environment _morning, _room;
-	private Node3D _outside, _inside;
+	// The painter's room.
 	private ShaderMaterial _cloth, _brush;
 	private MeshInstance3D _backdrop;
 	private SpotLight3D _window;
@@ -57,15 +55,8 @@ public partial class Studio : Node
 	public override void _Ready()
 	{
 		_it = this;
-		_port = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = new Vector2I(640, 480) };
+		_port = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = Canvas };
 		AddChild(_port);
-		// The same morning as over the barn, with the sun well to one side: it draws every muscle.
-		var toSun = Daylight.Toward(96, 30);
-		_morning = Daylight.Morning.Sky(toSun, Color.FromHtml("#8AA562"), 3);
-		_port.AddChild(_outside = new Node3D());
-		_outside.AddChild(Daylight.Morning.Beam(toSun, 24));
-		var grass = new StandardMaterial3D { AlbedoColor = Color.FromHtml("#6E9246"), Roughness = 1 };
-		_outside.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(80, 80) }, MaterialOverride = grass });
 		_port.AddChild(_camera = new Camera3D { Current = true, Near = 0.1f, Far = 200 });
 		FitTheRoom();
 	}
@@ -73,15 +64,14 @@ public partial class Studio : Node
 	/// <summary>A dark room with one large window to the side, and a little light from behind that draws the crest and the ears.</summary>
 	private void FitTheRoom()
 	{
-		_room = new Environment
+		_camera.Environment = new Environment
 		{
 			BackgroundMode = Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Environment.AmbientSource.Color, AmbientLightColor = new Color("8f97a8"), AmbientLightEnergy = 0.22f,
 			SsaoEnabled = true, SsaoRadius = 0.5f, SsaoIntensity = 1.6f,
 		}.Finish();
-		_port.AddChild(_inside = new Node3D());
 		// It falls on the head. The neck comes out of the dark, and the shoulder stays in it.
-		_inside.AddChild(_window = new SpotLight3D { LightColor = new Color("ffe0b4"), SpotRange = 12, SpotAttenuation = 0.6f, SpotAngle = 9.2f, SpotAngleAttenuation = 1.25f, ShadowEnabled = true, ShadowNormalBias = 2, Basis = Basis.LookingAt(-ToWindow, Vector3.Up) });
-		_inside.AddChild(new DirectionalLight3D { LightColor = new Color("c9d6e8"), LightEnergy = 0.55f, ShadowEnabled = true, ShadowNormalBias = 3, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 12, Basis = Basis.LookingAt(-Daylight.Toward(150, 46), Vector3.Up) });
+		_port.AddChild(_window = new SpotLight3D { LightColor = new Color("ffe0b4"), SpotRange = 12, SpotAttenuation = 0.6f, SpotAngle = 9.2f, SpotAngleAttenuation = 1.25f, ShadowEnabled = true, ShadowNormalBias = 2, Basis = Basis.LookingAt(-ToWindow, Vector3.Up) });
+		_port.AddChild(new DirectionalLight3D { LightColor = new Color("c9d6e8"), LightEnergy = 0.55f, ShadowEnabled = true, ShadowNormalBias = 3, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 12, Basis = Basis.LookingAt(-Daylight.Toward(150, 46), Vector3.Up) });
 		_cloth = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Barn/backdrop.gdshader") };
 		_camera.AddChild(_backdrop = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(1, 1) }, MaterialOverride = _cloth, Position = new Vector3(0, 0, -9), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 		_brush = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Barn/painting.gdshader") };
@@ -116,24 +106,38 @@ public partial class Studio : Node
 	{
 		if (_it == null)
 			return null;
-		var number = 0;
-		var track = "";
-		Silks silks = null;
-		if (shot == Shot.Win)
-		{
-			// In the colours it won in: its present owner's, unless it has changed hands since.
-			silks = Game.S.Me.Silks;
-			var line = horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine && (week == 0 || l.Week == week));
-			number = line?.Post ?? 1;
-			track = Game.Content.Tracks.Find(t => t.Code == line?.Track)?.Name ?? "";
-		}
+		var won = shot == Shot.Win ? horse.Lines.FindLast(l => l.Finish == 1 && l.StableWas == SeasonState.Mine && (week == 0 || l.Week == week)) : null;
+		if (shot == Shot.Win && won == null)
+			return null;
 		// The looks belong to it: another barn may start from the same seed with other horses.
-		var key = $"{Game.S.Seed}:{horse.Id}:{Coats.Own(horse.Look)}:{horse.Blinkers}:{number}:{track}:{shot}";
+		var key = won != null ? WinScene.KeyOf(Game.S, horse, won) : $"{Game.S.Seed}:{horse.Id}:{Coats.Own(horse.Look)}";
 		if (_it._done.TryGetValue(key, out var picture))
 			return picture;
 		if (_it._asked.Add(key))
-			_it._waiting.Enqueue((key, horse.Look, silks, number, track, horse.Blinkers, shot));
+			_it._waiting.Enqueue((key, horse, won));
 		return null;
+	}
+
+	/// <summary>A picture that somebody else has taken.</summary>
+	public static void Keep(string key, Image picture)
+	{
+		if (_it == null)
+			return;
+		_it._asked.Add(key);
+		_it.File(key, picture);
+	}
+
+	private void File(string key, Image image)
+	{
+		image.GenerateMipmaps();
+		if (!_done.ContainsKey(key))
+			_kept.Enqueue(key);
+		_done[key] = ImageTexture.CreateFromImage(image);
+		if (_kept.Count <= Keeps)
+			return;
+		var oldest = _kept.Dequeue();
+		_done.Remove(oldest);
+		_asked.Remove(oldest);
 	}
 
 	public override void _Process(double delta)
@@ -145,66 +149,54 @@ public partial class Studio : Node
 	private async void Take()
 	{
 		_busy = true;
-		var (key, look, silks, number, track, blinkers, shot) = _waiting.Dequeue();
-		var figure = HorseFigure.Create(look);
-		_port.AddChild(figure);
-		var painted = shot == Shot.Head;
-		_port.Size = painted ? Canvas : new Vector2I(840, 560);
-		_camera.Environment = painted ? _room : _morning;
-		(_inside.Visible, _backdrop.Visible, _outside.Visible) = (painted, painted, !painted);
-		if (_circle != null)
-			_circle.Visible = shot == Shot.Win;
-		switch (shot)
+		var (key, horse, won) = _waiting.Dequeue();
+		if (_done.ContainsKey(key))
 		{
-			case Shot.Head:
-				Sit(figure, look);
-				break;
-			default:
-				if (_circle == null)
-				{
-					_circle = GD.Load<PackedScene>("res://assets/models/env/winners_circle.glb").Instantiate<Node3D>();
-					_circle.Position = new Vector3(-2.6f, 0, 0);
-					_circle.RotationDegrees = new Vector3(0, 90, 0);
-					_port.AddChild(_circle);
-					// On the board behind, in the part the horse's head does not hide.
-					_sign = new Label3D
-					{
-						Font = Skin.DataBold, FontSize = 96, PixelSize = 0.0023f, OutlineSize = 0, LineSpacing = -20, Modulate = Skin.Green, HorizontalAlignment = HorizontalAlignment.Left, Position = new Vector3(-1.47f, 1.83f, -5.57f),
-					};
-					_circle.AddChild(_sign);
-				}
-				_sign.Text = track.ToUpperInvariant().Replace(' ', '\n');
-				figure.Tack(number, Gear.Of(look, silks, blinkers));
-				figure.Ride(silks);
-				figure.Play(Gait.Alert, 0);
-				_camera.Fov = 30;
-				_camera.LookAtFromPosition(new Vector3(7.0f, 1.7f, 1.9f), new Vector3(0, 1.32f, 0.12f));
-				break;
+			_busy = false;
+			return;
 		}
-		_port.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
-		// The first frame may still miss its shaders and shadows.
-		for (var i = 0; i < 3; i++)
-			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-		if (painted)
+		if (won == null)
 		{
-			_easel.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
-			for (var i = 0; i < 2; i++)
-				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-			_easel.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+			var figure = HorseFigure.Create(horse.Look);
+			_port.AddChild(figure);
+			Sit(figure, horse.Look);
+			await Frames(_port, 3);
+			await Frames(_easel, 2);
+			File(key, _easel.GetTexture().GetImage());
+			figure.QueueFree();
 		}
-		var image = (painted ? _easel : _port).GetTexture().GetImage();
-		image.GenerateMipmaps();
-		_done[key] = ImageTexture.CreateFromImage(image);
-		_kept.Enqueue(key);
-		if (_kept.Count > Keeps)
+		else
 		{
-			var oldest = _kept.Dequeue();
-			_done.Remove(oldest);
-			_asked.Remove(oldest);
+			// To the track, on the day of the race.
+			var day = RaceShow.Before(Game.S, Game.Content, won);
+			var place = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = WinnersCircle.Print };
+			AddChild(place);
+			var track = Racetrack.Create(day);
+			place.AddChild(track);
+			var circle = WinnersCircle.Create(WinScene.Of(Game.S, horse, won, day), track);
+			place.AddChild(circle);
+			var camera = circle.Camera();
+			place.AddChild(camera);
+			circle.ShowAt(WinnersCircle.Flash);
+			circle.Lit = true;
+			track.GiveCup();
+			track.ShowAt(0, null, 0.72f);
+			track.SeenFrom(camera, 0);
+			// The sky needs a moment longer until it lights everything.
+			await Frames(place, 6);
+			File(key, place.GetTexture().GetImage());
+			place.QueueFree();
 		}
-		_port.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
-		figure.QueueFree();
 		_busy = false;
+	}
+
+	/// <summary>Draws a viewport so many times. The first frame may still miss its shaders and shadows.</summary>
+	private async Task Frames(SubViewport viewport, int count)
+	{
+		viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+		for (var i = 0; i < count; i++)
+			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+		viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
 	}
 
 	/// <summary>Has a horse sit for its portrait. No two hold their heads quite alike.</summary>

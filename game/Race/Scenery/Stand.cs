@@ -199,7 +199,7 @@ public static class Stand
 		post.AddChild(Kit.Sign("FINISH", Skin.DataBold, 0.34f, style.Furniture.GetValueOrDefault("StripeA", Skin.Burgundy), new Vector3(0, 4.42f, 0.2f)));
 		track.AddChild(post);
 		var circle = Kit.Piece("winners_circle").In(style.Furniture);
-		circle.Position = new Vector3(track.Wire + 25, 0, track.Oval.Radius + track.Oval.InnerEdge - 12);
+		circle.Position = track.WinnersCircle;
 		circle.AddChild(Kit.Sign("WINNER'S CIRCLE", Skin.DataBold, 0.42f, Skin.Green, new Vector3(0, 1.83f, -5.56f)));
 		track.AddChild(circle);
 	}

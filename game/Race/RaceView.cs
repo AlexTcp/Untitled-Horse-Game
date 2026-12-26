@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using HorseGame.Barn;
 using HorseGame.Core.Racing;
 using HorseGame.Race.Hud;
 using HorseGame.Race.Scenery;
@@ -65,6 +66,15 @@ public partial class RaceView : Control
 
 	/// <summary>When a finish is close, the time between which its last strides are slowed.</summary>
 	private (double From, double Until) _close = (double.MaxValue, double.MaxValue);
+
+	// The winner's circle, when the player has won: seconds since they came in, below 0 while the race is shown.
+	private double _won = -1;
+	private WinnersCircle _circle;
+	private WinPrint _print;
+	private SubViewport _plate;
+
+	/// <summary>Frames until the picture is taken. It takes a few until everything in it is drawn as it should be.</summary>
+	private int _exposing;
 
 	/// <summary>Before anything is shown the horses pose on the wire for the photo. It takes some frames until they are drawn that way.</summary>
 	private int _posing;
@@ -134,6 +144,8 @@ public partial class RaceView : Control
 			AddChild(_photo);
 			_posing = 3;
 		}
+		if (_show.Win != null)
+			SetUpTheCircle(world);
 		_hud.ShowControls();
 		AddChild(_wipe = Wipe.Create());
 		// In slow motion the stand is a little out of focus, and the horses stand out from it.
@@ -169,6 +181,11 @@ public partial class RaceView : Control
 		if (_paused)
 			return;
 		_wipe.Step(delta);
+		if (_won >= 0)
+		{
+			InTheCircle(delta);
+			return;
+		}
 		if (_again >= 0)
 		{
 			// Slower and slower toward the wire.
@@ -213,6 +230,8 @@ public partial class RaceView : Control
 	public void Seek(double time)
 	{
 		(Time, _again) = (Math.Max(-Opening, time), -1);
+		if (_won >= 0)
+			Among(false);
 		if (time < -Director.ToTheGate || time >= Official)
 			_wipe.Stop();
 		_hud.ShowAgain(false);
@@ -241,12 +260,18 @@ public partial class RaceView : Control
 		_camera.RotateObjectLocal(Vector3.Down, Mathf.Atan(aside * Mathf.Tan(Mathf.DegToRad(view.Fov) / 2) * Size.X / Size.Y));
 		_track.SeenFrom(_camera, now);
 		_life.ShowAt(now, view.Eye);
-		_fill.Basis = _camera.Basis * new Basis(Vector3.Right, -0.35f);
-		_fill.LightEnergy = Mathf.Lerp(_show.Rain ? 0.65f : 0.40f, 0.08f, Mathf.Clamp(_camera.Basis.Z.Dot(_track.ToSun) * 1.6f, 0, 1));
+		LightFromTheCamera(view.Eye);
 		_hud.Update(now, _field.Now, delta, jump);
 		_hud.ShowResult(_again < 0 && Time >= Official);
 		_photo?.ShowAt(_again < 0 && Time < Official ? Time - _wire : -1);
 		(_hooves, CrowdLevel) = (_again >= 0 ? 0 : Hooves(view.Eye), mood * (0.55f + 0.15f * _show.Occasion) * (_again >= 0 ? 0.6f : 1));
+	}
+
+	private void LightFromTheCamera(Vector3 eye)
+	{
+		_fill.Position = eye;
+		_fill.Basis = _camera.Basis * new Basis(Vector3.Right, -0.35f);
+		_fill.LightEnergy = Mathf.Lerp(_show.Rain ? 0.65f : 0.40f, 0.08f, Mathf.Clamp(_camera.Basis.Z.Dot(_track.ToSun) * 1.6f, 0, 1));
 	}
 
 	/// <summary>How loud the hooves are at the camera: every horse adds to it by its speed, and less with distance.</summary>
@@ -275,13 +300,110 @@ public partial class RaceView : Control
 
 	public void Leave() => Done?.Invoke();
 
+	// ---- The winner's circle ----
+
+	private void SetUpTheCircle(Node3D world)
+	{
+		world.AddChild(_circle = WinnersCircle.Create(_show.Win, _track));
+		_circle.Visible = false;
+		AddChild(_plate = new SubViewport { Size = WinnersCircle.Print, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled });
+		_plate.AddChild(_circle.Camera());
+		AddChild(_print = WinPrint.Create(_show, _plate.GetTexture(), Leave).Cover());
+	}
+
+	/// <summary>From the result to where the winner is led in.</summary>
+	public void GoToTheCircle()
+	{
+		_paused = false;
+		if (!_wipe.Busy)
+			_wipe.Run(() => Circle(0));
+	}
+
+	/// <summary>Shows any moment in the winner's circle, by the seconds since they came in.</summary>
+	public void Circle(double time)
+	{
+		if (_circle == null)
+			return;
+		if (_won < 0)
+			Among(true);
+		(_won, _exposing) = (time, 0);
+		if (time >= WinnersCircle.Flash)
+			Press();
+		RenderCircle();
+	}
+
+	/// <summary>Changes between the race and the winner's circle.</summary>
+	private void Among(bool circle)
+	{
+		_won = circle ? 0 : -1;
+		_field.Visible = _kickback.Visible = _life.Visible = _hud.Visible = !circle;
+		_circle.Visible = _print.Visible = circle;
+		if (circle)
+			_track.GiveCup();
+	}
+
+	/// <summary>The photographer presses the button.</summary>
+	private void Press()
+	{
+		(_exposing, _circle.Lit, _fill.Visible) = (4, true, false);
+		_plate.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+		Cue?.Invoke("photo");
+	}
+
+	private void InTheCircle(double delta)
+	{
+		// Nobody moves while the picture is taken.
+		if (_exposing > 0)
+		{
+			if (--_exposing == 0)
+			{
+				_plate.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+				(_circle.Lit, _fill.Visible) = (false, true);
+				Studio.Keep(_show.Win.Key, _plate.GetTexture().GetImage());
+			}
+			return;
+		}
+		var before = _won;
+		_won += delta;
+		if (before < WinnersCircle.Flash && WinnersCircle.Flash <= _won)
+		{
+			_won = WinnersCircle.Flash;
+			Press();
+		}
+		RenderCircle();
+	}
+
+	private void RenderCircle()
+	{
+		_circle.ShowAt(_won);
+		var now = Math.Max(Time, Official) + _won;
+		_track.ShowAt(now, _order, 0.72f);
+		var view = _circle.Look(_won);
+		_camera.Fov = view.Fov;
+		_camera.LookAtFromPosition(view.Eye, view.Target);
+		_camera.Attributes = _lens;
+		_lens.DofBlurFarDistance = view.Eye.DistanceTo(view.Target) + 3.5f;
+		_track.SeenFrom(_camera, now);
+		LightFromTheCamera(view.Eye);
+		_print.ShowAt(_won - WinnersCircle.Flash);
+		(_hooves, CrowdLevel) = (0, 0.34f + 0.10f * _show.Occasion);
+	}
+
 	/// <summary>The runners are walking past the stand, or are about to.</summary>
 	private bool Parading => _field.Parade != null && Time < -Director.ToTheGate;
 
 	/// <summary>A click anywhere ends the parade or the slow motion. Nothing else can be clicked while they run.</summary>
 	public override void _Input(InputEvent input)
 	{
-		if (_again < 0 && !Parading || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+		if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+			return;
+		if (_won is >= 0 and < WinnersCircle.Flash && !_wipe.Busy)
+		{
+			Circle(WinnersCircle.Flash);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (_again < 0 && !Parading)
 			return;
 		GoOn();
 		GetViewport().SetInputAsHandled();
@@ -291,6 +413,17 @@ public partial class RaceView : Control
 	{
 		if (input is not InputEventKey { Pressed: true, Echo: false } key)
 			return;
+		if (_won >= 0)
+		{
+			if (key.Keycode is not (Key.Space or Key.Enter or Key.Escape) || _wipe.Busy)
+				return;
+			if (_won < WinnersCircle.Flash)
+				Circle(WinnersCircle.Flash);
+			else
+				Leave();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if ((_again >= 0 || Parading) && key.Keycode is Key.Space or Key.Enter or Key.Escape)
 		{
 			GoOn();
@@ -306,7 +439,12 @@ public partial class RaceView : Control
 			case Key.Tab: SkipToEnd(); break;
 			case Key.C: NextCamera(); break;
 			case Key.R: Replay(); break;
-			case Key.Enter when _hud.ResultShown: Leave(); break;
+			case Key.Enter when _hud.ResultShown:
+				if (_circle != null)
+					GoToTheCircle();
+				else
+					Leave();
+				break;
 			case Key.Escape:
 				if (_hud.ResultShown)
 					Leave();

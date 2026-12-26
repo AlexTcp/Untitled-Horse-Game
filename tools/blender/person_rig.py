@@ -301,6 +301,36 @@ class Figure:
         q['arms'] = {'.L': ('reach', c + P(.10, .50 + .06 * j, .30) * self.k, P(-.2, -.6, 1.), None), '.R': ('reach', c + P(.14, .56 - .05 * j, -.24) * self.k, P(-.2, -.6, 1.), None)}
         return self.pose(**q)
 
+    def cup(self, t):
+        """Holding something fine before the chest with both hands. The place for it is midway between them."""
+        q = self.rest(t)
+        a = 2 * np.pi * t / 4
+        q['chest'] = (2. + q['chest'][0], *q['chest'][1:])
+        q['head'] = (1. + q['head'][0], 0., self.glance(t, 1.8, 3.1, 14.))
+        c = self.H['Chest'] + P(*q['hips']) * self.k + P(.285, -.075 + .006 * np.sin(a), 0) * self.k
+        q['arms'] = {s: ('reach', c + P(0, 0, .115 * z) * self.k, P(-.35, -1., .75), rx(52.) @ ry(18. * z)) for s, z in (('.L', 1.), ('.R', -1.))}
+        return self.pose(**q)
+
+    def wave(self, t):
+        """One arm up to somebody on the other side of the track."""
+        q = self.rest(t % 4)
+        a = 2 * np.pi * t / 4
+        side = np.sin(3 * a)
+        c = self.H['Chest'] + P(*q['hips']) * self.k
+        q['chest'] = (3., -3., 0.)
+        q['head'] = (5., 0., 0.)
+        q['arms'] = {'.R': ('reach', c + P(.13, .50 - .03 * side ** 2, -.27 + .10 * side) * self.k, P(-.2, -.5, 1.), None), '.L': ('swing', 4., 6., 18., 6.)}
+        return self.pose(**q)
+
+    def shelter(self, t):
+        """Under an umbrella: its handle stands in the right hand, a forearm's length before the shoulder."""
+        q = self.rest(t)
+        a = 2 * np.pi * t / 4
+        c = self.H['Chest'] + P(*q['hips']) * self.k
+        q['head'] = (q['head'][0], 0., self.glance(t, 1.2, 2.7, 16.))
+        q['arms'] = {'.R': ('reach', c + P(.215, .010 + .004 * np.sin(a), -.135) * self.k, P(-.5, -1., .35), rx(4.)), '.L': ('swing', 3., 4., 16., 6.)}
+        return self.pose(**q)
+
     def photo(self, t):
         """A camera at the eye."""
         q = self.rest(t)
@@ -379,4 +409,5 @@ class Figure:
     def clips(self):
         """(name, seconds, pose at a time); all of them loop."""
         return [('stand', 4., self.stand), ('hips', 4., self.pockets), ('folded', 4., self.folded), ('walk', STEP, self.walk), ('lead', STEP, self.lead), ('hold', 4., self.hold), ('clap', 2., self.clap),
-                ('cheer', 1.6, self.cheer), ('photo', 4., self.photo), ('talk', 4., self.talk), ('point', 4., self.point), ('brush', 1.4, self.brush), ('lean', 4., self.lean), ('mount', 4., self.mount), ('sit', 4., self.sit)]
+                ('cheer', 1.6, self.cheer), ('photo', 4., self.photo), ('talk', 4., self.talk), ('point', 4., self.point), ('brush', 1.4, self.brush), ('lean', 4., self.lean), ('mount', 4., self.mount), ('sit', 4., self.sit),
+                ('cup', 4., self.cup), ('wave', 4., self.wave), ('shelter', 4., self.shelter)]

@@ -21,7 +21,7 @@ import tack_data                    # noqa: E402
 OUT = os.path.join(HERE, '..', '..', 'assets', 'models', 'tack.glb')
 COLOURS = {'Leather': ((.105, .033, .014), .45), 'Steel': ((.55, .56, .58), .3), 'Cloth': ((.86, .84, .78), .8), 'Girth': ((.72, .69, .62), .8), 'Blinkers': ((.012, .045, .024), .7),
            'Saddle': ((.105, .033, .014), .45), 'Iron': ((.55, .56, .58), .3), 'Stock': ((.22, .09, .04), .4), 'Blanket': ((.45, .08, .10), .95),
-           'Roll': ((.86, .84, .78), .95), 'Halter': ((.12, .05, .02), .45), 'Brass': ((.62, .42, .16), .3), 'WrapF': ((.80, .80, .78), .9), 'WrapH': ((.80, .80, .78), .9)}
+           'Roll': ((.86, .84, .78), .95), 'Halter': ((.12, .05, .02), .45), 'Brass': ((.62, .42, .16), .3), 'WrapF': ((.80, .80, .78), .9), 'WrapH': ((.80, .80, .78), .9), 'Flower': ((.43, .12, .17), .8), 'Leaf': ((.12, .24, .08), .9)}
 
 
 def main():
@@ -34,7 +34,7 @@ def main():
         v, f, n, uv, w, m = tack_data.only(d, i)
         used = sorted(set(m.tolist()))
         names = [tack_data.MATERIALS[k] for k in used]
-        ob = rigging.mesh(name, v, f, n, [rigging.material(x, *COLOURS[x]) for x in names], [used.index(k) for k in m.tolist()], (uv,) if name == 'Cloth' else ())
+        ob = rigging.mesh(name, v, f, n, [rigging.material(x, *COLOURS[x]) for x in names], [used.index(k) for k in m.tolist()], (uv,) if name in ('Cloth', 'Flowers') else ())
         rigging.skin(ob, rig, horse_rig.NAMES, w)
         obs.append(ob)
         count[name] = len(f)

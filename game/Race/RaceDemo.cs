@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Content;
+using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Nature;
@@ -16,12 +17,15 @@ namespace HorseGame.Race;
 /// Plays a season up to one of its races and shows that race. Arguments after <c>--</c>, as name=value:
 /// <c>seed</c>, <c>race</c> (the first, second, ... race with a horse of the player's), <c>at</c> (seconds after the
 /// start), <c>camera</c> (broadcast, myhorse, overhead) and <c>pause</c>. The same field can be sent over any course with
-/// <c>track</c>, <c>surface</c>, <c>furlongs</c>, <c>going</c>, <c>sky</c>, <c>rain</c>, <c>year</c> and <c>occasion</c>.
+/// <c>track</c>, <c>surface</c>, <c>furlongs</c>, <c>going</c>, <c>sky</c>, <c>rain</c>, <c>year</c> and <c>occasion</c>. With <c>win</c> and a
+/// number the winner is the player's: another number, another picture in the winner's circle.
 /// </summary>
 public partial class RaceDemo : Node
 {
 	private Dictionary<string, string> _options;
 	private RaceView _view;
+	private RaceShow _show;
+	private SeasonEngine _engine;
 
 	public override void _Ready()
 	{
@@ -36,6 +40,9 @@ public partial class RaceDemo : Node
 		show.Rain |= _options.ContainsKey("rain");
 		show.Year = Enum.Parse<TimeOfYear>(Option("year", show.Year.ToString()), true);
 		show.Occasion = int.Parse(Option("occasion", show.Occasion.ToString()));
+		if (_options.TryGetValue("win", out var number))
+			show.Win = Won(engine, show, ulong.Parse(number));
+		(_engine, _show) = (engine, show);
 
 		_view = RaceView.Create(show);
 		_view.Theme = Theming.Make();
@@ -66,6 +73,26 @@ public partial class RaceDemo : Node
 		track.AddChild(camera);
 		camera.LookAtFromPosition(Place(x, y, off), Place(atX, atY, atOff));
 		camera.MakeCurrent();
+	}
+
+	/// <summary>For captures: any moment in the winner's circle.</summary>
+	public void Circle(double time) => _view.Circle(time);
+
+	/// <summary>For captures: the same race won in another way, and the picture of it.</summary>
+	public void Win(int number)
+	{
+		_show.Win = Won(_engine, _show, (ulong)number);
+		_view.Free();
+		AddChild(_view = RaceView.Create(_show));
+		_view.Theme = Theming.Make();
+		_view.Circle(WinnersCircle.Flash);
+	}
+
+	/// <summary>The winner of this race as if it were the player's. With other numbers another picture is taken.</summary>
+	private static WinScene Won(SeasonEngine engine, RaceShow show, ulong number)
+	{
+		var horse = engine.S.Horse(show.Result.Runners[0].Entrant.HorseId);
+		return WinScene.Of(engine.S, horse, new RaceLine { Week = show.Week, Race = (int)number, Jockey = show.Runners[show.Result.Runners[0].Index].Jockey, Post = show.Runners[show.Result.Runners[0].Index].Number }, show);
 	}
 
 	/// <summary>Runs the season with a bot in charge until the race that was asked for.</summary>

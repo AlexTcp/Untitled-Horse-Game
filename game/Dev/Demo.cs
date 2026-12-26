@@ -12,9 +12,9 @@ namespace HorseGame.Dev;
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
-/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, full, cheap, winner, cup) the bot plays on, into
+/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
-/// one of the barn's horses runs in from that week on. `hand=walk_the_course,blowout` puts these cards in hand.
+/// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand.
 /// `demo=Gallery` shows the studio's pictures of many horses.
 /// </summary>
 public static class Demo
@@ -34,7 +34,8 @@ public static class Demo
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var week = Number("week", 1);
 		var phase = Enum.Parse<Phase>(args.GetValueOrDefault("phase", "Planning"));
-		var moment = page == "Race" ? "runner" : args.GetValueOrDefault("until", "");
+		var moment = args.GetValueOrDefault("until", page == "Race" ? "runner" : "");
+		_won = null;
 		var focus = Number("focus", 0);
 		SeasonBot bot = null;
 		for (var seed = (ulong)Number("seed", 5); bot == null || moment != "" && Game.S.Phase == Phase.Over; seed++)
@@ -58,9 +59,12 @@ public static class Demo
 			return Gallery.Of(Enum.Parse<Barn.Shot>(args.GetValueOrDefault("shot", "Head")), Number("wide", 300), Number("high", 375), Number("from", 0));
 		var frame = new SeasonFrame { Opening = page, Focus = focus };
 		if (page == "Race")
-			frame.Ready += () => Callable.From(() => frame.Watch(Game.Engine.Run(Game.S.ThisWeek.First(Mine).Id))).CallDeferred();
+			frame.Ready += () => Callable.From(() => frame.Watch(_won ?? Game.Engine.Run(Game.S.ThisWeek.First(Mine).Id))).CallDeferred();
 		return frame;
 	}
+
+	/// <summary>The race that was looked for, already run.</summary>
+	private static RaceOutcome _won;
 
 	private static bool Mine(RaceCard race) => race.Entries.Any(e => Game.S.Horse(e.Horse).Stable == SeasonState.Mine);
 
@@ -72,6 +76,11 @@ public static class Demo
 			return s.Phase == Phase.Evening && Game.Engine.Outcomes.Values.Any(o => o.Race.Cup && s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine);
 		if (moment == "runner")
 			return s.Phase == Phase.RaceDay && s.ThisWeek.Any(Mine);
+		if (moment.StartsWith("won"))
+			return s.Phase == Phase.RaceDay && s.ThisWeek.Where(r => Mine(r) && !Game.Engine.Outcomes.ContainsKey(r.Id) && (moment == "won" || r.Type == RaceType.Stakes && (moment != "woncup" || r.Cup))).Select(r => Game.Engine.Run(r.Id))
+				.FirstOrDefault(o => s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine) is { } won && (_won = won) != null;
+		if (moment == "win")
+			return s.Phase == Phase.Evening && s.Pictures.Any(p => p.Week == s.Week);
 		// A letter lies on top of everything else.
 		if (s.Phase != Phase.Planning || s.Event is { Choice: < 0 } != (moment == "letter"))
 			return false;

@@ -162,21 +162,14 @@ public sealed partial class Life : Node3D
 		{
 			var (at, offset) = (_path.Distance + 3.4 + i * 1.75 + _rng.Range(-0.2, 0.2), _rng.Range(0, 4));
 			var (before, after) = (Spot(at, -1.35 - 0.35 * (i % 2), 205 + i * 6), Spot(at, -1.35 - 0.35 * (i % 2), 318));
-			var camera = Camera(i == 1);
-			Transform3D? grip = null;
-			var one = Put(Job.Photographer, before, (p, time) =>
+			var (large, late) = (i == 1, i);
+			HeldCamera camera = null;
+			Put(Job.Photographer, before, (p, time) =>
 			{
-				if (grip == null)
-				{
-					p.Show("photo", 0);
-					grip = p.Limb("Hand.R").AffineInverse() * p.Limb("Head") * new Transform3D(Basis.Identity, new Vector3(0, 0.088f, 0.195f));
-				}
-				var up = Ease(_wire - 11, _wire - 9.8, time) * (1 - Ease(_wire + 9, _wire + 10, time));
-				p.Show("stand", time + offset, "photo", time + offset, up);
-				Face(p, before, after, Ease(_wire + 0.15 + i * 0.12, _wire + 1.7 + i * 0.2, time));
-				camera.Transform = p.Limb("Hand.R") * grip.Value;
+				camera ??= new HeldCamera(p, large);
+				camera.Show(time + offset, Ease(_wire - 11, _wire - 9.8, time) * (1 - Ease(_wire + 9, _wire + 10, time)));
+				Face(p, before, after, Ease(_wire + 0.15 + late * 0.12, _wire + 1.7 + late * 0.2, time));
 			});
-			one.AddChild(camera);
 		}
 		_escort = new Escort(this);
 		if (_show.Occasion < 2)
@@ -187,14 +180,6 @@ public sealed partial class Life : Node3D
 			var (at, offset) = (_path.Distance + CupDay.CupAt + side, _rng.Range(0, 4));
 			Put(Job.Official, Spot(at, CupDay.CupOff + 0.25, side < 0 ? -62 : -100), (p, time) => p.Show("stand", time + offset, "clap", time + offset, Ease(_wire + 0.3, _wire + 1.0, time) * (1 - Ease(_wire + 7, _wire + 8, time))));
 		}
-	}
-
-	private static MeshInstance3D Camera(bool large)
-	{
-		var (body, ring) = (new Color("1b1b1e"), new Color("3a3a3e"));
-		var length = large ? 0.24f : 0.13f;
-		return new Shapes().Box(Vector3.Zero, new Vector3(0.145f, 0.10f, 0.072f), body).Box(new Vector3(0, 0.062f, 0), new Vector3(0.055f, 0.035f, 0.06f), body)
-			.Drum(new Vector3(0, -0.005f, 0.03f), new Vector3(0, -0.005f, 0.03f + length), 0.034f, large ? 0.048f : 0.038f, body).Drum(new Vector3(0, -0.005f, 0.03f + length), new Vector3(0, -0.005f, 0.035f + length), 0.030f, 0.030f, ring).Stand(Vector3.Zero);
 	}
 
 	// ---- The backstretch ----

@@ -4,6 +4,7 @@ shader_type spatial;
 // 9 hands, 10 vest, 11 jacket, 12 tie, 13 flat cap, 14 cap, 15 felt hat, 16 sun hat, 17 helmet.
 #include "noise.gdshaderinc"
 #include "silks.gdshaderinc"
+#include "face.gdshaderinc"
 
 uniform float size = 1.0;                    // of the body, against the man of 1.77 m
 uniform vec3 skin : source_color = vec3(0.80, 0.60, 0.48);
@@ -21,6 +22,7 @@ uniform vec3 band : source_color = vec3(0.35, 0.08, 0.11);        // hat band an
 uniform float beard = 0.0;                   // 0 shaved, 0.4 stubble, 1 a full beard
 uniform float moustache = 0.0;
 uniform float age = 0.0;
+uniform float joy = 0.0;                     // 1 beams
 uniform float bald = 0.0;
 uniform bool gloves = false;
 uniform bool boots = false;                  // tall rubber or riding boots over the trousers
@@ -43,14 +45,8 @@ varying vec4 rest;
 void vertex() {
 	rest = CUSTOM0;
 	rest.xyz /= size;
-}
-
-float line(float at, float where, float wide, float soft) {
-	return 1.0 - smoothstep(wide, wide + soft, abs(at - where));
-}
-
-float spot(vec2 at, vec2 where, vec2 wide, float soft) {
-	return 1.0 - smoothstep(1.0 - soft, 1.0 + soft, length((at - where) / wide));
+	if (joy > 0.0 && rest.w < 0.5)
+		VERTEX += NORMAL * joy * cheeks((rest.xyz - vec3(0.0, 1.654, 0.016)) / (size < 0.97 ? 1.01 : 1.0));
 }
 
 void fragment() {
@@ -73,36 +69,8 @@ void fragment() {
 		if (piece == 0) {
 			float front = smoothstep(0.045, 0.070, h.z);
 			vec2 f = vec2(abs(h.x), h.y);
-			// Warm cheeks, nose and ears; the sockets and the underside of the jaw lie deeper.
-			c = mix(c, c * vec3(1.06, 0.74, 0.66), front * 0.55 * spot(f, vec2(0.040, -0.026), vec2(0.026, 0.020), 0.7));
-			c = mix(c, c * vec3(1.05, 0.72, 0.64), 0.50 * spot(f, vec2(0.0, -0.020), vec2(0.016, 0.016), 0.6) * smoothstep(0.095, 0.108, h.z));
-			c = mix(c, c * vec3(1.02, 0.70, 0.62), 0.40 * smoothstep(0.076, 0.082, f.x));
-			c *= 1.0 - 0.30 * front * spot(f, vec2(0.031, 0.006), vec2(0.024, 0.015), 0.6);
-			dark *= mix(1.0, 0.62, smoothstep(-0.080, -0.125, h.y) * smoothstep(0.105, 0.030, h.z));
-			// Eyes under a dark lid.
-			vec2 e = f - vec2(0.0312, 0.0030);
-			float open = 0.0062 - 0.004 * age * 0.4;
-			float ball = (1.0 - smoothstep(0.85, 1.10, length(e / vec2(0.0140, open)))) * front;
-			c = mix(c, vec3(0.64, 0.61, 0.57), ball * 0.92);
-			// Both look the same way.
-			vec2 iris = vec2(h.x - sign(h.x) * 0.0312, h.y - 0.0034);
-			c = mix(c, eyes * 0.75, ball * (1.0 - smoothstep(0.0052, 0.0064, length(iris))));
-			c = mix(c, vec3(0.015), ball * (1.0 - smoothstep(0.0024, 0.0034, length(iris))));
-			c = mix(c, vec3(0.95), ball * (1.0 - smoothstep(0.0008, 0.0016, length(iris - vec2(0.0018, 0.0022)))) * near);
-			float lid = line(e.y, open * (1.0 - 1.0 * (e.x / 0.0155) * (e.x / 0.0155)) + 0.0006, 0.0010, 0.0014) * step(abs(e.x), 0.0160);
-			c = mix(c, hair * 0.25 + skin * 0.10, lid * front * 0.90);
-			// Brows, and with the years lines and grey.
-			float arch = 0.0215 - 9.0 * (f.x - 0.030) * (f.x - 0.030);
-			float brow = line(f.y, arch, mix(0.0026, 0.0012, smoothstep(0.030, 0.050, f.x)), 0.0022) * smoothstep(0.010, 0.015, f.x) * smoothstep(0.052, 0.046, f.x);
-			c = mix(c, hair * 0.62, brow * front * 0.85);
-			float lines = line(f.y, 0.047 + 0.002 * cos(f.x * 90.0), 0.0004, 0.0016) + line(f.y, 0.058 + 0.002 * cos(f.x * 80.0), 0.0004, 0.0016);
-			lines += line(f.y, -0.030 - (f.x - 0.020) * 1.15, 0.0005, 0.0022) * step(0.018, f.x) * step(f.x, 0.034);
-			c *= 1.0 - 0.32 * age * near * front * clamp(lines, 0.0, 1.0);
-			// Mouth: the parting darker than the lips.
-			float smile = f.y + 0.0620 - 5.0 * f.x * f.x;
-			float mouth = (1.0 - smoothstep(0.80, 1.15, length(vec2(f.x / 0.0245, smile / 0.0072)))) * front;
-			c = mix(c, lips, mouth * 0.85);
-			c = mix(c, lips * 0.32, line(smile, 0.0004, 0.0005, 0.0011) * step(f.x, 0.0235) * front * 0.9);
+			float mouth;
+			c = face(h, skin, hair, eyes, lips, age, joy, near, dark, mouth);
 			// What grows on it.
 			float jaw = smoothstep(-0.026, -0.042, h.y + 0.30 * max(0.0, 0.050 - h.z)) * smoothstep(-0.128, -0.112, h.y) * smoothstep(-0.010, 0.010, h.z);
 			jaw *= 1.0 - 0.85 * mouth;

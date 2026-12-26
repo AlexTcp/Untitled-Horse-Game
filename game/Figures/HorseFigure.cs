@@ -40,6 +40,12 @@ public struct Moment
 
 	/// <summary>1 when the rider sits down in the saddle, as on the way to the gate.</summary>
 	public float Sit;
+
+	/// <summary>And there: 1 waves to the people, 1 bends down and pats the neck.</summary>
+	public float Salute, Pat;
+
+	/// <summary>How far the horse has its head turned to its left, and how far the rider, in radians.</summary>
+	public float Turn, Glance;
 }
 
 /// <summary>One horse with optional tack and rider. Origin on the ground under the middle of the barrel, facing +Z.</summary>
@@ -52,12 +58,17 @@ public partial class HorseFigure : Node3D
 	public const double GallopStride = 7.1, CanterStride = 3.4, WalkStride = 1.7;
 
 	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", new HairFlow(), "Coat", "Hair", "Hoof", "Eye"));
-	private static readonly Lazy<FigureModel> Riders = new(() => new FigureModel("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", "Goggle", "Glove"));
-	private static readonly string[] Tacks = ["Leather", "Steel", "Cloth", "Girth", "Blinkers", "Saddle", "Iron", "Stock", "Blanket", "Roll", "Halter", "Brass", "WrapF", "WrapH"];
+	private static readonly Lazy<FigureModel> Riders = new(() => Rider("Goggle")), RidersAfter = new(() => Rider("GoggleUp"));
+	private static FigureModel Rider(string goggles) => new("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", goggles, "Glove", "Chin");
+	private static readonly string[] Tacks = ["Leather", "Steel", "Cloth", "Girth", "Blinkers", "Saddle", "Iron", "Stock", "Blanket", "Roll", "Halter", "Brass", "WrapF", "WrapH", "Flower", "Leaf"];
 	private static readonly Dictionary<string, FigureModel> Worn = [];
 	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride)];
 	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
 	private const string TackModel = "res://assets/models/tack.glb";
+	private static readonly Lazy<FigureModel> Flowers = new(() => new FigureModel(TackModel, [.. Tacks.Select(name => name is "Flower" or "Leaf" ? name : "")]));
+
+	/// <summary>What each part of the neck and the head add to a turn of the head.</summary>
+	private static readonly float[] Turning = [0.10f, 0.24f, 0.32f, 0.34f];
 	private static readonly Shader RiderShader = GD.Load<Shader>("res://game/Figures/rider.gdshader");
 	private static readonly Shader TackShader = GD.Load<Shader>("res://game/Figures/tack.gdshader");
 
@@ -134,6 +145,16 @@ public partial class HorseFigure : Node3D
 		_tack.SetShaderParameter("wrap_hind", gear.Hind ?? Colors.White);
 	}
 
+	/// <summary>Lays a blanket of flowers over the withers, as the winner of a great race is given. Once tacked up.</summary>
+	/// <returns>The flowers, to take them off again.</returns>
+	public Node3D Garland(Color one, Color other, Color heart)
+	{
+		_tack.SetShaderParameter("flower_one", one);
+		_tack.SetShaderParameter("flower_other", other);
+		_tack.SetShaderParameter("flower_heart", heart);
+		return Flowers.Value.Dress(_horse, _tack);
+	}
+
 	/// <summary>Puts somebody else than a jockey into the saddle.</summary>
 	public void Carry(Person hand)
 	{
@@ -142,11 +163,13 @@ public partial class HorseFigure : Node3D
 	}
 
 	/// <summary>Adds the jockey.</summary>
-	public void Ride(Silks silks)
+	/// <param name="name">Who it is: every rider has a face.</param>
+	/// <param name="won">It is over and won: the goggles are up on the cap, and the rider beams.</param>
+	public void Ride(Silks silks, string name = "", bool won = false)
 	{
 		if (_rider == null)
 		{
-			var model = Riders.Value;
+			var model = won ? RidersAfter.Value : Riders.Value;
 			_silks = new ShaderMaterial { Shader = RiderShader };
 			_silks.SetShaderParameter("crown", model.RestInModel(model.Bone("Head")).Origin + new Vector3(0, 0.105f, 0.044f));
 			_rider = model.Make(_silks);
@@ -162,6 +185,14 @@ public partial class HorseFigure : Node3D
 		_silks.SetShaderParameter("cap", (int)silks.Cap);
 		_silks.SetShaderParameter("cap_main", new Color(silks.CapMain));
 		_silks.SetShaderParameter("cap_second", new Color(silks.CapSecond));
+		var face = Faces.Of(name);
+		_silks.SetShaderParameter("skin", new Color(face.Skin));
+		_silks.SetShaderParameter("hair", new Color(face.Hair));
+		_silks.SetShaderParameter("eyes", new Color(face.Eyes));
+		_silks.SetShaderParameter("lips", Person.Lips(face));
+		_silks.SetShaderParameter("age", face.Age);
+		_silks.SetShaderParameter("beard", face.Beard);
+		_silks.SetShaderParameter("joy", won ? 1 : 0);
 		ShowIdle();
 	}
 
@@ -237,6 +268,15 @@ public partial class HorseFigure : Node3D
 		_riderPose.Mix(rides["drive"], m.Strides, m.Drive);
 		_riderPose.Mix(rides["easy"], m.Strides, m.Ease);
 		_riderPose.Mix(rides["sit"], m.Idle, Mathf.Max(m.Sit, 1 - Mathf.SmoothStep(0, 0.5f, (float)m.Jump)));
+		_riderPose.Mix(rides["salute"], m.Idle, m.Salute);
+		_riderPose.Mix(rides["pat"], m.Idle, m.Pat);
+		if (m.Glance != 0)
+		{
+			var rider = Riders.Value;
+			rider.Turn(_riderPose, rider.Bone("Chest"), Vector3.Up, m.Glance * 0.18f);
+			rider.Turn(_riderPose, rider.Bone("Neck"), Vector3.Up, m.Glance * 0.32f);
+			rider.Turn(_riderPose, rider.Bone("Head"), Vector3.Up, m.Glance * 0.50f);
+		}
 		SeatRider();
 	}
 
@@ -256,13 +296,15 @@ public partial class HorseFigure : Node3D
 	}
 
 	/// <summary>Where its right eye is in the pose shown now, in the space the figure stands in.</summary>
-	public Vector3 Eye
+	public Vector3 Eye => OnHead(new Vector3(-0.105f, 1.757f, 1.243f));
+
+	/// <summary>Where a rein or a lead goes on, under the chin on the left or the right.</summary>
+	public Vector3 Bit(bool left) => OnHead(new Vector3(left ? 0.055f : -0.055f, 1.488f, 1.385f));
+
+	private Vector3 OnHead(Vector3 atRest)
 	{
-		get
-		{
-			var head = _neck[^1];
-			return Transform * (_horse.Transform * (Place(head) * _model.RestInModel(head).AffineInverse() * new Vector3(-0.105f, 1.757f, 1.243f)));
-		}
+		var head = _neck[^1];
+		return Transform * (_horse.Transform * (Place(head) * _model.RestInModel(head).AffineInverse() * atRest));
 	}
 
 	/// <summary>
@@ -293,6 +335,8 @@ public partial class HorseFigure : Node3D
 		_pose.Nod(_neck[1], m.Reach * 0.35f);
 		_pose.Nod(_neck[2], m.Reach * 0.20f);
 		_pose.Nod(_neck[3], -m.Reach * 0.55f);
+		for (var i = 0; m.Turn != 0 && i < _neck.Length; i++)
+			_model.Turn(_pose, _neck[i], Vector3.Up, m.Turn * Turning[i]);
 	}
 
 	/// <summary>Leads the hooves to where a stride of this length has them.</summary>

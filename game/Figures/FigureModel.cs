@@ -112,6 +112,14 @@ public sealed class FigureModel
 		return _source.Parents[bone] < 0 ? own : Place(pose, _source.Parents[bone]) * own;
 	}
 
+	/// <summary>Turns a bone, and all that hangs on it, about an axis of the whole model.</summary>
+	public void Turn(Pose pose, int bone, Vector3 axis, float radians)
+	{
+		var parent = _source.Parents[bone] < 0 ? Basis.Identity : Place(pose, _source.Parents[bone]).Basis;
+		var own = (parent.Inverse() * axis).Normalized();
+		pose.Turns[bone] = System.Numerics.Quaternion.CreateFromAxisAngle(new(own.X, own.Y, own.Z), radians) * pose.Turns[bone];
+	}
+
 	/// <summary>A skeleton of its own for one figure, wearing the mesh.</summary>
 	public Skeleton3D Make(Material material)
 	{

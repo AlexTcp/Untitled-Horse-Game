@@ -26,11 +26,12 @@ public sealed partial class CupDay : Node3D
 	private const float Crest = 4.2f;
 
 	private ShaderMaterial _paper;
+	private Node3D _cup;
 	private double _wire;
 
 	public static CupDay Create(Racetrack track, RaceShow show, Crowd crowd)
 	{
-		var day = new CupDay { Name = "CupDay", _wire = show.Result.FinalTime + show.Recording.ClockStart };
+		var day = new CupDay { Name = "CupDay" };
 		var race = NameOf(show);
 		day.Dais(track, race, show.Occasion >= 3);
 		if (show.Occasion < 3)
@@ -40,6 +41,9 @@ public sealed partial class CupDay : Node3D
 		day.Letters(track, race);
 		day.Tents(track);
 		day.Banners(track, show);
+		if (show.Recording == null)
+			return day;
+		day._wire = show.Result.FinalTime + show.Recording.ClockStart;
 		day.Confetti(track, show);
 		return day;
 	}
@@ -51,6 +55,9 @@ public sealed partial class CupDay : Node3D
 		var grade = title.IndexOf(" (", StringComparison.Ordinal);
 		return grade < 0 ? title : title[..grade];
 	}
+
+	/// <summary>Somebody takes the cup away.</summary>
+	public void Give() => _cup.Visible = false;
 
 	public void ShowAt(double time) => _paper?.SetShaderParameter("after", (float)(time - _wire));
 
@@ -71,9 +78,9 @@ public sealed partial class CupDay : Node3D
 			dais.Drum(new Vector3(0, 0.64f, 0) + out_ * 0.535f, new Vector3(0, 1.38f, 0) + out_ * 0.425f, 0.035f, 0.008f, i % 2 == 0 ? cloth : dark, 5);
 		}
 		var stand = dais.Stand(track.WireAt(CupOff) + new Vector3(CupAt, 0, 0));
-		var cup = Trophy.Create(race, great ? 1.05f : 0.72f, great);
-		cup.Position = new Vector3(0, 1.48f, 0);
-		stand.AddChild(cup);
+		_cup = Trophy.Create(race, great ? 1.05f : 0.72f, great);
+		_cup.Position = new Vector3(0, 1.48f, 0);
+		stand.AddChild(_cup);
 		AddChild(stand);
 	}
 

@@ -2,8 +2,8 @@
 import numpy as np
 from cached import cached
 
-MESHES = ['Saddle', 'Cloth', 'Bridle', 'Reins', 'Girth', 'Blinkers', 'Stock', 'Blanket', 'Roll', 'Halter', 'Wraps']
-MATERIALS = ['Leather', 'Steel', 'Cloth', 'Girth', 'Blinkers', 'Saddle', 'Iron', 'Stock', 'Blanket', 'Roll', 'Halter', 'Brass', 'WrapF', 'WrapH']
+MESHES = ['Saddle', 'Cloth', 'Bridle', 'Reins', 'Girth', 'Blinkers', 'Stock', 'Blanket', 'Roll', 'Halter', 'Wraps', 'Flowers']
+MATERIALS = ['Leather', 'Steel', 'Cloth', 'Girth', 'Blinkers', 'Saddle', 'Iron', 'Stock', 'Blanket', 'Roll', 'Halter', 'Brass', 'WrapF', 'WrapH', 'Flower', 'Leaf']
 
 
 def tack(say=print):

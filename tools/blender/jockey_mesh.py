@@ -248,6 +248,7 @@ def goggle(head, helmet):
         rows.append(CAP + (K.on_shell(np.cos(a), np.sin(a), 0 * a, .0025) - CAP) * k + CREST * (z + h)[:, None])
     v, f = sheet(rows)
     out.append(Piece('Goggle', v, *outward_from(v, f, CAP)))
+    out += pushed_up()
     # The chin strap, before the ear and under the jaw.
     line, _ = through([F(.012, .020, .086), F(.022, -.030, .080), F(.030, -.078, .058), F(.034, -.112, .026), F(.034, -.120, 0)], 9)
     line = np.concatenate([line, line[-2::-1] * [-1, 1, 1]])
@@ -257,7 +258,32 @@ def goggle(head, helmet):
         p = head.drop(line + ahead * h, 8)
         rows.append(p + head.normal(p, .004) * .0028)
     v, f = sheet(rows)
-    out.append(Piece('Goggle', v, *outward_from(v, f, F(.02, -.05))))
+    out.append(Piece('Chin', v, *outward_from(v, f, F(.02, -.05))))
+    return out
+
+
+def pushed_up(rise=.80):
+    """The same goggles when the race is over: on the cap above its peak, the strap still round the back."""
+    out = []
+
+    def on(way, off):
+        return K.on_shell(way @ BROW, way @ SIDE, way @ CREST, off)
+    ahead, over = np.cos(rise) * BROW + np.sin(rise) * CREST, np.cos(rise) * CREST - np.sin(rise) * BROW
+    t = np.linspace(-.92, .92, 13)
+    taper = 1 - .55 * smooth((np.abs(t) - .62) / .30)
+    rows = []
+    for h, lift in zip((-.0205, -.0150, .0, .0150, .0205), (-.001, .0095, .0135, .0095, -.001)):
+        e = h * taper / .112
+        rows.append(on(np.cos(e)[:, None] * (np.cos(t)[:, None] * ahead + np.sin(t)[:, None] * SIDE) + np.sin(e)[:, None] * over, lift + .002))
+    v, f = sheet(rows)
+    out.append(Piece('GoggleUp', v, *outward_from(v, f, CAP)))
+    ends = np.cos(.90) * ahead + np.sin(.90) * SIDE
+    first, high = np.arctan2(ends @ SIDE, ends @ BROW), np.arcsin(ends @ CREST)
+    a = np.linspace(first, 2 * np.pi - first, 21)
+    e = spline([first, 1.65, 2.35, np.pi], [high, high * .55, .13, .06], np.minimum(a, 2 * np.pi - a))
+    rows = [on(np.cos(e + s)[:, None] * (np.cos(a)[:, None] * BROW + np.sin(a)[:, None] * SIDE) + np.sin(e + s)[:, None] * CREST, .0028) for s in (-.058, .058)]
+    v, f = sheet(rows)
+    out.append(Piece('GoggleUp', v, *outward_from(v, f, CAP)))
     return out
 
 

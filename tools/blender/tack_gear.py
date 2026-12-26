@@ -1,10 +1,10 @@
-"""What some horses wear and others do not: a sheepskin roll over the nose, bandages on the cannons, and the halter of the barn.
+"""What some horses wear and others do not: a sheepskin roll over the nose, bandages on the cannons, the halter of the barn, and a winner's flowers.
 Laid on the standing horse like the rest of the tack. Numpy only."""
 import numpy as np
 import horse_shape as S
 from horse_shape import H, P
 from jockey_mesh import sheet, smooth_normals
-from sdf import through, unit, unit_rows
+from sdf import smooth, through, unit, unit_rows
 from tack_mesh import FLIP, JOIN, SIDE, Part, facing, ring_of, rigid, strap, under
 
 
@@ -87,5 +87,76 @@ def wraps(clay):
     return out
 
 
+def flowers(clay):
+    """What the winner of a great race is given: a blanket of blossoms over the withers, down both shoulders. On a blossom the first number of the
+    map runs from its heart to the edge of its petals, the second says which one it is; on the green under it both only vary."""
+    from tack_mesh import Barrel
+    barrel = Barrel(clay, ahead=(.30, .761))
+    rng = np.random.default_rng(11)
+    long, rows, across = .66, 15, 6
+
+    def place(s, x, lift):
+        """`s` down from the top, `x` across the blanket: 0 its hind edge, 1 the front one. Lower down it hangs a little further forward."""
+        f = .405 + .055 * smooth(np.asarray(s) / long) + np.asarray(x) * (.225 + .035 * np.asarray(s) / long)
+        return barrel.off(f, np.maximum(0, s), lift)
+    # The green: a ragged mat that hides the coat.
+    ss, xx = np.meshgrid(np.linspace(0, long, 19), np.linspace(-.07, 1.07, 9), indexing='ij')
+    ragged = np.where((np.abs(xx - .5) > .55), 1., 0.)
+    xx = xx + ragged * np.sign(xx - .5) * rng.uniform(-.05, .05, xx.shape)
+    ss = ss + (ss > long * .97) * rng.uniform(-.03, .03, ss.shape)
+    lift = .016 * (1 - ragged * .8) * np.where(ss > long * .95, .2, 1.)
+    p = place(ss, xx, lift)
+    p[0, :, 0] = 0
+    v, f = sheet(p)
+    f = facing(v, f, v[f].mean(1) - np.array([0, 0, 1.25]) * [0, 0, 1] - np.stack([0 * v[f].mean(1)[:, 0], v[f].mean(1)[:, 1], 0 * v[f].mean(1)[:, 0]], 1))
+    uv = rng.uniform(0, 1, (len(f), 1, 2)).repeat(3, 1)
+    mat = Part('Flowers', 'Leaf', v, f, smooth_normals(v, f), uv, under(v))
+    out = [mat, mat.flipped()]
+    # The blossoms, close together, each turned a little its own way.
+    for side in (1, -1):
+        vs, fs, ns, uvs = [], [], [], []
+        for i in range(rows):
+            for j in range(across + i % 2):
+                s = (i + .5 + rng.uniform(-.22, .22)) * long / rows
+                x = (j + .5 * (1 - i % 2) + rng.uniform(-.22, .22)) / across
+                if side < 0 and i == 0 and j % 2:
+                    continue
+                r = rng.uniform(.027, .037)
+                at = place(np.array(s), np.array(x), np.array(.020 + rng.uniform(0, .010)))
+                up = clay.broad_normal(at[None], .03)[0]
+                up = unit(up + rng.normal(0, .22, 3))
+                a = unit(np.cross(up, rng.normal(0, 1, 3)))
+                c = np.cross(up, a)
+                which, spin = rng.uniform(0, 1), rng.uniform(0, 2 * np.pi)
+                petals = 6
+                ring1 = [(.42, .30, k + .5) for k in range(petals)]
+                ring2 = [(1.0 if k % 2 == 0 else .80, -.10 if k % 2 == 0 else .02, k / 2.) for k in range(2 * petals)]
+                pts = [(0., .42, 0.)] + ring1 + ring2
+                base = sum(len(q) for q in vs)
+                place_, normal_, share_ = [], [], []
+                for q, h, k in pts:
+                    ang = spin + 2 * np.pi * k / petals
+                    d = a * np.cos(ang) + c * np.sin(ang)
+                    place_.append(at + (d * q + up * h) * r)
+                    normal_.append(unit(up * (1.15 - .55 * q) + d * q * .9))
+                    share_.append(q)
+                t = [(0, 1 + k, 1 + (k + 1) % petals) for k in range(petals)]
+                for k in range(petals):
+                    one, two = 1 + k, 1 + (k + 1) % petals
+                    m0, m1, m2 = 1 + petals + (2 * k + 1) % (2 * petals), 1 + petals + (2 * k + 2) % (2 * petals), 1 + petals + (2 * k + 3) % (2 * petals)
+                    t += [(one, m0, m1), (one, m1, two), (two, m1, m2)]
+                t = np.array(t)
+                place_, normal_, share_ = np.array(place_), np.array(normal_), np.array(share_)
+                turned = facing(place_, t, np.tile(up, (len(t), 1)))
+                vs.append(place_)
+                ns.append(normal_)
+                fs.append(turned + base)
+                uvs.append(np.stack([share_[turned], np.full(turned.shape, which)], -1))
+        v, f, n, uv = np.concatenate(vs), np.concatenate(fs), np.concatenate(ns), np.concatenate(uvs)
+        p = Part('Flowers', 'Flower', v, f, n, uv, under(v))
+        out.append(p if side > 0 else p.flipped())
+    return out
+
+
 def gear(clay, head):
-    return roll(head) + halter(head) + wraps(clay)
+    return roll(head) + halter(head) + wraps(clay) + flowers(clay)

@@ -60,20 +60,21 @@ public partial class RaceHud : Control
 		hud._running.AddChild(hud._call);
 
 		hud._working.AddChild(hud._controls = hud.Controls());
-		hud.AddChild(hud._again = OnceMore());
+		hud.AddChild(hud._again = Bars("The finish, once more", "Click to go on"));
+		hud._again.Visible = false;
 		if (field.Parade != null)
 			hud._running.AddChild(hud._parade = ParadeCard.Create(show, field.Parade).Cover());
 		return hud;
 	}
 
-	/// <summary>What stands over the finish when it is shown again: two dark bars, as in a film, and what this is.</summary>
-	private static Control OnceMore()
+	/// <summary>What stands over the finish when it is shown again, and over the winner's circle: two dark bars, as in a film, and what this is.</summary>
+	public static Control Bars(string title, string hint)
 	{
-		var over = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false }.Cover();
+		var over = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover();
 		over.AddChild(new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore }.Place(0, 0, 1, 0, 0, 0, 0, 50));
 		over.AddChild(new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore }.Place(0, 1, 1, 1, 0, -50, 0, 0));
-		over.AddChild(Skin.Text("The finish, once more", Skin.TitleItalic, 27, Skin.Paper).Place(0, 0, 0, 0, 30, 4, 0, 46));
-		over.AddChild(Skin.Text("Click to go on", Skin.Data, 19, Skin.BrassLight, HorizontalAlignment.Right).Place(1, 1, 1, 1, -330, -46, -30, -4));
+		over.AddChild(Skin.Text(title, Skin.TitleItalic, 27, Skin.Paper).Place(0, 0, 0, 0, 30, 4, 0, 46));
+		over.AddChild(Skin.Text(hint, Skin.Data, 19, Skin.BrassLight, HorizontalAlignment.Right).Place(1, 1, 1, 1, -330, -46, -30, -4));
 		return over;
 	}
 
@@ -165,7 +166,7 @@ public partial class RaceHud : Control
 		_labels.Visible = _running.Visible = !shown;
 		if (shown)
 		{
-			_result = ResultCard.Create(_show, _view.Replay, _view.Leave).Place(1, 0.5f, 1, 0.5f, -40, 0, -40);
+			_result = ResultCard.Create(_show, _view.Replay, _view.Leave, _view.GoToTheCircle).Place(1, 0.5f, 1, 0.5f, -40, 0, -40);
 			_result.GrowHorizontal = GrowDirection.Begin;
 			_result.GrowVertical = GrowDirection.Both;
 			AddChild(_result);

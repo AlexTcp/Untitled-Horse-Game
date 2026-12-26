@@ -72,7 +72,7 @@ public static class HorsePage
 		{
 			left.AddChild(Sheet.Hair());
 			left.AddChild(Say.Head(wins.Count == 1 ? "A win this season, in your silks" : $"{wins.Count} wins this season, in your silks"));
-			left.AddChild(HorsePicture.Of(horse, 400, 250, Barn.Shot.Win));
+			left.AddChild(HorsePicture.Of(horse, 400, 269, Barn.Shot.Win));
 			foreach (var win in wins)
 				left.AddChild(Say.Para($"Week {win.Week}: {win.Race}, by {Units.Margin(win.Margin)}. {win.Jockey} up.", 16, win.Big ? Skin.Burgundy : Skin.InkSoft));
 		}

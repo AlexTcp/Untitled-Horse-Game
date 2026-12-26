@@ -1,9 +1,9 @@
 """Builds assets/models/jockey.glb: `blender --background --factory-startup --python tools/blender/build_jockey.py`.
 
-One mesh to a material, bound to his own skeleton, whose origin sits on the horse's `Saddle` bone. His rides are worked out against the horse's
+One mesh to a material (his goggles twice, over the eyes and up on the cap), bound to his own skeleton, whose origin sits on the horse's `Saddle` bone. His rides are worked out against the horse's
 own clips (`jockey_rig.py`), so build him again after changing the horse's gaits. Prints how his hands keep to the reins.
 
-`ride` and `drive` belong to the gallops (same phase, either lead), `sit` to `alert`, `easy` to `canter`. Out of the gate, `sit` fades into `ride`
+`ride` and `drive` belong to the gallops (same phase, either lead), `sit`, `salute` and `pat` to `alert`, `easy` to `canter`. Out of the gate, `sit` fades into `ride`
 over about half a second while the horse plays `break`.
 """
 import os
@@ -20,7 +20,7 @@ import rigging                      # noqa: E402
 
 OUT = os.path.join(HERE, '..', '..', 'assets', 'models', 'jockey.glb')
 COLOURS = {'Silk': ((.43, .12, .17), .45), 'Cap': ((.43, .12, .17), .4), 'Breeches': ((.86, .84, .78), .7), 'Boot': ((.03, .025, .025), .25), 'Skin': ((.70, .46, .33), .6),
-           'Goggle': ((.02, .02, .025), .1), 'Glove': ((.82, .78, .70), .7)}
+           'Goggle': ((.02, .02, .025), .1), 'Glove': ((.82, .78, .70), .7), 'GoggleUp': ((.02, .02, .025), .1), 'Chin': ((.05, .05, .055), .5)}
 
 
 def main():

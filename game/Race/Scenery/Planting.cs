@@ -29,7 +29,7 @@ public sealed class Planting
 		var (half, middle) = Stand.Extent(track);
 		Keep(middle, track.StandFront + 2, half + 16, 34);
 		Keep(track.ToteAt.X, track.ToteAt.Z + 6, 26, 22);
-		Keep(track.Wire + 25, _oval.Radius + _oval.InnerEdge - 12, 12, 12);
+		Keep(track.WinnersCircle.X, track.WinnersCircle.Z, 12, 12);
 		if (_oval.Chute > 0)
 			Keep((_oval.Half + _oval.Chute / 2) * _oval.ChuteSide, (-_oval.Radius - _oval.Width / 2) * _oval.ChuteSide, _oval.Chute / 2 + 30, _oval.Width / 2 + 34);
 	}

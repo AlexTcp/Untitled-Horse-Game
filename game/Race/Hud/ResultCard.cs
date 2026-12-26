@@ -8,7 +8,8 @@ namespace HorseGame.Race.Hud;
 /// <summary>The official order of finish, at the side so that the horses can still be seen pulling up.</summary>
 public partial class ResultCard : PanelContainer
 {
-	public static ResultCard Create(RaceShow show, Action replay, Action leave)
+	/// <param name="circle">To the winner's circle, where the player's horse goes when it has won.</param>
+	public static ResultCard Create(RaceShow show, Action replay, Action leave, Action circle)
 	{
 		var card = new ResultCard();
 		card.AddThemeStyleboxOverride("panel", Skin.Box(Skin.Paper, 5, Skin.Brass, 2, 18, 14));
@@ -30,7 +31,9 @@ public partial class ResultCard : PanelContainer
 			new ColorRect { Color = Skin.Brass, CustomMinimumSize = new Vector2(0, 2) },
 			rows,
 			new ColorRect { Color = Skin.PaperEdge, CustomMinimumSize = new Vector2(0, 1) },
-			Lay.Row(10, Buttons.Make("Replay", replay).Wide(), Buttons.Primary("Continue", leave).Wide())));
+			show.Win == null
+				? Lay.Row(10, Buttons.Make("Replay", replay).Wide(), Buttons.Primary("Continue", leave).Wide())
+				: Lay.Column(8, Buttons.Primary("To the winner's circle", circle).Wide(), Lay.Row(10, Buttons.Make("Replay", replay).Wide(), Buttons.Make("Continue", leave).Wide()))));
 		return card;
 	}
 }

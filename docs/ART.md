@@ -99,8 +99,26 @@ Every page that shows a horse shows its portrait: head and upper neck, painted, 
   `horse.gdshader`. Small on the screen they fade out by themselves.
 - Portraits stand upright, about four to five; the frame is a twentieth of the shorter side. Small ones hang in better
   light (`HorsePicture`), or their shadows would swallow the horse.
-- Out of doors stays only the picture of a win.
-- `demo=Gallery week=9 wide=196 high=245` shows the portraits of a season side by side.
+- `demo=Gallery week=9 wide=196 high=245` shows the portraits of a season side by side, `shot=Win` the photos of its wins.
+
+## The winner's circle
+
+When the player's horse has won, the result card leads into the circle past the wire (`Race/WinnersCircle.cs`): the horse is
+led in, the rider pats its neck and waves, everybody lines up, the photographer presses the button, and the print lies on
+its mount with what belongs under a win photo (`Hud/WinPrint.cs`). A click goes straight to the print.
+
+- It is the real ring of that track, in the light, weather and season of the race. Everything follows from `WinScene`: the
+  season's seed, week and race number. `Studio` can therefore take the same photo again after a game has been loaded, at a
+  track built for it alone (`RaceShow.Before`, `Racetrack` without a recording).
+- No two photos are alike: toward the stand or the infield, the horse looking left or right, from the side, half from the
+  front or close, the rider sitting, waving or bent over the neck. The frame closes round whoever is there.
+- The people of the barn (groom in its colours, trainer, owners) are the same all season. A stakes win brings friends, a
+  blanket of flowers in the colours of the race and a cup; rain brings umbrellas.
+- Everybody beams. Rider and people share one painted face (`face.gdshaderinc`) with a `joy` from 0 to 1; riders are who they are by
+  `data/faces.json` (`Faces.Of`), and after a win their goggles are up on the cap.
+- A photo hangs in cream card with a thin line, three to two; a portrait hangs in a gilt frame.
+- `demo=Race until=won` (or `wonstakes`, `woncup`) opens the first race the barn wins. In `race_demo.tscn`, `win=1` gives any winner to
+  the player, and `Win(2)` takes another picture of it.
 
 ## Written over a race
 
@@ -240,13 +258,13 @@ the suspension. Tail streams. Ears half back.
 ## Jockey: `assets/models/jockey.glb`
 
 About 1.6 m tall standing, slight. Own skeleton (`Armature`), whose origin sits on the horse's `Saddle` bone. Meshes by material: `Silk`
-(torso and sleeves), `Cap`, `Breeches`, `Boot`, `Skin`, `Goggle`, `Glove`. 3,000 to 5,000 triangles.
+(torso and sleeves), `Cap`, `Breeches`, `Boot`, `Skin`, `Goggle` (over the eyes) or `GoggleUp` (on the cap), `Chin` (the strap), `Glove`. 3,000 to 5,000 triangles.
 `UV0` on `Silk`: torso `u` 0 to 1 around with 0.5 at the middle of the back, `v` 0 at the waist to 1 at the collar; sleeves use `u` 2 to 3 around and `v`
 0 at the shoulder to 1 at the cuff. The game draws silks patterns with it. No whip.
 
 Clips: `ride-loop` (1.0 s, same phase as the gallop: racing crouch, seat off the saddle, back flat and quiet, knees and hips
 taking the bounce, hands following the horse's head), `drive-loop` (1.0 s: lower, arms pushing with each stride), `sit-loop` (4 s, upright in
-the gate), `easy-loop` (1.0 s, standing in the irons after the wire).
+the gate), `easy-loop` (1.0 s, standing in the irons after the wire), `salute-loop` (4 s, one arm up) and `pat-loop` (1.2 s, bent over the neck).
 
 ## People: `assets/models/man.glb`, `woman.glb`
 
@@ -260,7 +278,8 @@ place of each point. All of them are invented.
   official. The same stream gives the same person.
 - They are modelled with the arms held out by 40 degrees, so that sleeves come free of the body. The clips let them down.
 - Clips, all looping: `stand`, `hips`, `folded`, `walk`, `lead`, `hold`, `clap`, `cheer`, `photo`, `talk`, `point`,
-  `brush`, `lean` (on a rail), `mount` (the origin on the seat), `sit` (on a bench). `walk` and `lead` cover 1.30 m/s.
+  `brush`, `lean` (on a rail), `mount` (the origin on the seat), `sit` (on a bench), `cup` (something fine in both hands), `wave`,
+  `shelter` (an umbrella in the right hand). `walk` and `lead` cover 1.30 m/s.
 - Built by `tools/blender/build_people.py` from `person_shape.py` (form), `person_mesh.py` (garments), `person_rig.py`
   (skeleton, weights, movements). `person_data.py` works out the meshes without Blender.
 
@@ -271,10 +290,10 @@ with balloons are part of the crowd.
 ## Tack: `assets/models/tack.glb`
 
 Skinned to the same bone names as the horse. Meshes: `Saddle`, `Cloth` (saddlecloth; `UV0` 0 to 1 on each side, the
-number reading correctly from both sides), `Bridle`, `Reins`, `Girth`, `Blinkers`, `Stock` and `Blanket` (a pony's), `Roll`, `Halter`
-and `Wraps`. The game puts on what is worn (`HorseFigure.Tack`, `Saddle`, `Halter`) and joins it into one mesh. Materials, in the order
+number reading correctly from both sides), `Bridle`, `Reins`, `Girth`, `Blinkers`, `Stock` and `Blanket` (a pony's), `Roll`, `Halter`,
+`Wraps` and `Flowers` (a winner's; `UV0` runs from the heart of a blossom to its rim, and numbers it). The game puts on what is worn (`HorseFigure.Tack`, `Saddle`, `Halter`) and joins it into one mesh. Materials, in the order
 of the shader's pieces: `Leather`, `Steel`, `Cloth`, `Girth`, `Blinkers`, `Saddle`, `Iron`, `Stock`, `Blanket`, `Roll`, `Halter`, `Brass`,
-`WrapF`, `WrapH`.
+`WrapF`, `WrapH`, `Flower`, `Leaf`.
 
 ## Environment kit: `assets/models/env/*.glb`
 

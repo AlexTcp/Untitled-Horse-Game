@@ -47,9 +47,7 @@ public static class Cast
 			Job.Photographer => plain with { Hat = rng.Chance(0.6) ? Hat.Cap : Hat.None, HatColour = "#3b4450", Vest = true, Coat = "#7d6f52", Shirt = rng.Pick(Shirts), Legs = rng.Pick(Denim), Cut = Under(plain) },
 			Job.Trainer => Dressed(plain, rng, rng.Pick(Suits), tie: rng.Chance(0.5)),
 			Job.Official => Dressed(plain, rng, "#2c3a2f", tie: true) with { Legs = "#8d8060" },
-			_ => woman
-				? plain with { Hat = rng.Chance(0.6) ? Hat.Sunhat : Hat.None, HatColour = "#e2cf9c", Skirt = true, Legs = rng.Pick(Frocks), Shirt = "#efe6dc", Jacket = rng.Chance(0.4), Coat = rng.Pick(Frocks), Cut = plain.Cut }
-				: Dressed(plain, rng, rng.Pick(Suits), tie: true),
+			_ => woman ? InHerBest(plain, rng) : Dressed(plain, rng, rng.Pick(Suits), tie: true),
 		};
 	}
 
@@ -63,6 +61,17 @@ public static class Cast
 		{
 			Hat = hat, HatColour = hat == Hat.FlatCap ? "#6b5f4c" : rng.Pick(["#24402f", "#5b1a22", "#2f3b4d", "#c2b083"]), Weave = rng.Pick([Weave.Plain, Weave.Checks, Weave.Checks, Weave.Stripes]),
 			Shirt = rng.Pick(Shirts), Thread = rng.Pick(Threads), Vest = rng.Chance(0.35), Coat = rng.Pick(["#33523f", "#4c3a2a", "#3a4656"]), Legs = rng.Pick(Denim), Boots = rng.Chance(0.55), Shoes = rng.Pick(["#33281f", "#2b3a30", "#3a2519"]),
+		};
+	}
+
+	/// <summary>A dress, or a skirt with a jacket or a light blouse, and as often as not a hat.</summary>
+	private static Outfit InHerBest(Outfit plain, Rng rng)
+	{
+		var (frock, over, kind) = (rng.Pick(Frocks), rng.Pick(Frocks), rng.Int(0, 3));
+		return plain with
+		{
+			Hat = rng.Chance(0.55) ? Hat.Sunhat : Hat.None, HatColour = rng.Pick(["#e2cf9c", "#efe6d4", frock]), Skirt = true, Legs = frock, Shirt = kind == 0 ? frock : rng.Pick(["#efe6dc", "#e8d9c8", "#dfe4ea"]), Jacket = kind == 1, Coat = over,
+			Weave = kind == 2 && rng.Chance(0.5) ? Weave.Stripes : Weave.Plain, Thread = over, Shoes = rng.Pick(["#3a2519", "#7a2f35", "#e0d6c4"]),
 		};
 	}
 

@@ -1,7 +1,8 @@
 shader_type spatial;
 // Tack. CUSTOM0.w is the piece: 0 leather, 1 steel, 2 the numbered cloth, 3 girth, 4 blinkers, 5 racing saddle, 6 its irons,
 // 7 the stock saddle of a pony, 8 the blanket under it, 9 a sheepskin roll on the nose, 10 the barn's halter, 11 its brass,
-// 12 and 13 bandages before and behind.
+// 12 and 13 bandages before and behind, 14 the blossoms of a winner's blanket (UV.x from the heart of each to its rim, UV.y
+// its own number), 15 the green under them.
 // The cloth's UV runs 0 to 1 on each side so that the number reads the right way round from both.
 #include "noise.gdshaderinc"
 
@@ -15,6 +16,9 @@ uniform vec3 trim : source_color;
 uniform vec3 roll : source_color = vec3(0.9);
 uniform vec3 wrap_front : source_color = vec3(0.9);
 uniform vec3 wrap_hind : source_color = vec3(0.9);
+uniform vec3 flower_one : source_color = vec3(0.48, 0.12, 0.17);
+uniform vec3 flower_other : source_color = vec3(0.95, 0.92, 0.84);
+uniform vec3 flower_heart : source_color = vec3(0.88, 0.69, 0.30);
 uniform float wet = 0.0;
 uniform float mud = 0.0;
 uniform vec3 mud_colour : source_color = vec3(0.37, 0.29, 0.22);
@@ -66,6 +70,14 @@ void fragment() {
 		c = vec3(0.72, 0.50, 0.20);
 		metal = 0.8;
 		rough = 0.22;
+	} else if (piece == 14) {
+		c = mix(flower_one, flower_other, step(0.64, UV.y)) * (0.90 + 0.22 * fract(UV.y * 37.0));
+		c *= mix(0.62, 1.10, smoothstep(0.20, 0.95, UV.x));
+		c = mix(flower_heart, c, smoothstep(0.17, 0.27, UV.x));
+		rough = 0.9;
+	} else if (piece == 15) {
+		c = vec3(0.075, 0.165, 0.050) * (0.6 + 0.9 * UV.y);
+		rough = 0.9;
 	} else if (piece >= 12) {
 		// Turns of the bandage: each lies over the one before.
 		vec2 axis = piece == 12 ? vec2(0.1265, 0.522) : vec2(0.1252, -0.736);

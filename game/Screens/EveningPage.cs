@@ -58,13 +58,13 @@ public partial class EveningPage : Page
 		if (picture.Cup)
 		{
 			// What the whole season was for.
-			var cup = Lay.Column(4, Lay.Row(10, Lay.Push(), Icons.Icon("cup", 30, Skin.Brass), Say.Title($"{picture.Name} wins the Cup!", 30, Skin.Burgundy), Lay.Push()), HorsePicture.Of(horse, 560, 300, Barn.Shot.Win, picture.Week),
+			var cup = Lay.Column(4, Lay.Row(10, Lay.Push(), Icons.Icon("cup", 30, Skin.Brass), Say.Title($"{picture.Name} wins the Cup!", 30, Skin.Burgundy), Lay.Push()), HorsePicture.Of(horse, 560, 376, Barn.Shot.Win, picture.Week),
 				Say.Data(lines[0], 18, Skin.Ink, HorizontalAlignment.Center), Say.Data(lines[1], 17, Skin.InkSoft, HorizontalAlignment.Center));
 			return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.5f), 4, Skin.Brass, 3, 14), cup);
 		}
 		var text = Lay.Column(0, Say.Title($"{picture.Name} wins!", 24, Skin.Burgundy), Say.Data(lines[0], 17), Say.Data(lines[1], 17, Skin.InkSoft)).Wide();
 		text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.65f), 4, Skin.Brass, 2, 10), Lay.Row(14, HorsePicture.Of(horse, 170, 120, Barn.Shot.Win, picture.Week), text));
+		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.65f), 4, Skin.Brass, 2, 10), Lay.Row(14, HorsePicture.Of(horse, 282, 190, Barn.Shot.Win, picture.Week), text));
 	}
 
 	private Control Desk()
