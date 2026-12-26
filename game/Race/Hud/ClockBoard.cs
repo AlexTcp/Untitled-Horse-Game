@@ -7,21 +7,22 @@ using HorseGame.Ui;
 namespace HorseGame.Race.Hud;
 
 /// <summary>The clock with the fractions as they are run, and how far there is to go.</summary>
-public partial class ClockBoard : PanelContainer
+public partial class ClockBoard : VBoxContainer
 {
 	private RaceShow _show;
 	private Label _time, _toGo;
-	private readonly List<(double At, Label Label)> _calls = [];
+	private readonly List<(double At, Control Shown)> _calls = [];
 	private double _final, _finish;
 
 	public static ClockBoard Create(RaceShow show)
 	{
 		var recording = show.Recording;
 		var board = new ClockBoard { _show = show, MouseFilter = MouseFilterEnum.Ignore };
-		board.AddThemeStyleboxOverride("panel", Skin.Box(Skin.GreenDeep, 4, Skin.Brass, 2, 12, 8));
-		board._time = Skin.Text("0:00.0", Skin.DataBold, 46, Skin.Paper, HorizontalAlignment.Right).Sized(150);
-		board._toGo = Skin.Text("", Skin.Data, 19, Skin.BrassLight, HorizontalAlignment.Left).Sized(150);
-		var fractions = Lay.Row(16);
+		board.AddThemeConstantOverride("separation", -4);
+		board._time = Skin.Text("0:00.0", Skin.DataBold, 50, Skin.Paper, HorizontalAlignment.Right).OverPicture();
+		board._toGo = Skin.Text("", Skin.DataBold, 21, Skin.Paper, HorizontalAlignment.Right).OverPicture();
+		var fractions = Lay.Row(12);
+		fractions.Alignment = AlignmentMode.End;
 		foreach (var call in recording.Events)
 		{
 			if (call.Kind != RaceEventKind.Call)
@@ -29,15 +30,15 @@ public partial class ClockBoard : PanelContainer
 			// Calls come at every quarter mile and at the eighth pole.
 			var quarters = recording.At(call.Value + recording.ClockStart, call.Runner).S / (2 * Units.Furlong);
 			var whole = (int)Math.Round(quarters);
-			var name = Math.Abs(quarters - whole) > 0.1 ? "STRETCH" : whole % 4 == 0 ? "MILE" : new[] { "", "1/4", "1/2", "3/4" }[whole % 4];
-			var figure = Skin.Text(Units.Time(call.Value), Skin.DataBold, 19, Skin.Paper);
-			var column = Lay.Column(-4, Skin.Text(name, Skin.Data, 14, Skin.BrassLight), figure);
-			fractions.AddChild(column);
-			board._calls.Add((call.Value + recording.ClockStart, figure));
+			var name = Math.Abs(quarters - whole) > 0.1 ? "Stretch" : whole % 4 == 0 ? "Mile" : new[] { "", "1/4", "1/2", "3/4" }[whole % 4];
+			var shown = Lay.Row(4, Skin.Text(name, Skin.Data, 16, Skin.BrassLight).OverPicture(), Skin.Text(Units.Time(call.Value), Skin.DataBold, 17, Skin.Paper).OverPicture());
+			fractions.AddChild(shown);
+			board._calls.Add((call.Value + recording.ClockStart, shown));
 		}
 		board._final = show.Result.FinalTime;
 		board._finish = show.Result.FinalTime + recording.ClockStart;
-		board.AddChild(Lay.Column(2, Lay.Row(14, board._toGo, Lay.Push(), board._time), fractions));
+		foreach (var part in new Control[] { board._time, board._toGo, fractions })
+			board.AddChild(part);
 		return board;
 	}
 
@@ -46,8 +47,10 @@ public partial class ClockBoard : PanelContainer
 	{
 		var official = Math.Clamp(time - _show.Recording.ClockStart, 0, _final);
 		_time.Text = time >= _finish ? Units.Time(_final) : $"{(int)official / 60}:{official % 60:00.0}";
-		foreach (var (at, label) in _calls)
-			label.Modulate = new Color(1, 1, 1, time >= at ? 1 : 0.0f);
+		// The last two are enough: more would run into the map, and the caller has read out the others.
+		var called = _calls.FindAll(c => time >= c.At).Count;
+		for (var i = 0; i < _calls.Count; i++)
+			_calls[i].Shown.Visible = i < called && i >= called - 2;
 		var path = _show.Recording.Path;
 		var left = (path.Distance - leader) / Units.Furlong;
 		// A race of eight and a half begins with that, then whole furlongs count down.

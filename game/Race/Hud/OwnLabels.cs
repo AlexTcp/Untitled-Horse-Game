@@ -32,18 +32,18 @@ public partial class OwnLabels : Control
 			var at = camera.UnprojectPosition(head) - new Vector2(0, 10);
 			if (at.X < 0 || at.X > Size.X || at.Y < 0 || at.Y > Size.Y)
 				continue;
-			var wide = Skin.DataBold.GetStringSize(runner.Horse, fontSize: 17).X + 16;
-			var box = new Rect2(Mathf.Clamp(at.X - wide / 2, 4, Size.X - wide - 4), at.Y - 42, wide, 24);
+			var wide = Skin.DataBold.GetStringSize(runner.Horse, fontSize: 16).X + 14;
+			var box = new Rect2(Mathf.Clamp(at.X - wide / 2, 4, Size.X - wide - 4), at.Y - 34, wide, 21);
 			// Two of them side by side: the tag of the one behind goes over the other, on a longer stem.
 			while (_taken.Exists(t => t.Grow(2).Intersects(box)))
-				box.Position -= new Vector2(0, 27);
+				box.Position -= new Vector2(0, 23);
 			_taken.Add(box);
 			var foot = box.End.Y - 1;
 			if (at.Y - foot > 20)
 				DrawLine(new Vector2(at.X, foot), at - new Vector2(0, 12), Skin.Burgundy, 2);
-			DrawPolygon([new Vector2(at.X - 6, foot), new Vector2(at.X + 6, foot), new Vector2(at.X, foot + 9)], [Skin.Burgundy]);
-			DrawStyleBox(Skin.Box(Skin.Burgundy, 4, Skin.BrassLight, 1, 0, 4), box);
-			DrawString(Skin.DataBold, box.Position + new Vector2(8, 18), runner.Horse, HorizontalAlignment.Left, -1, 17, Skin.Paper);
+			DrawPolygon([new Vector2(at.X - 5, foot), new Vector2(at.X + 5, foot), new Vector2(at.X, foot + 7)], [Skin.Burgundy]);
+			DrawStyleBox(Skin.Box(Skin.Burgundy, 3), box);
+			DrawString(Skin.DataBold, box.Position + new Vector2(7, 16), runner.Horse, HorizontalAlignment.Left, -1, 16, Skin.Paper);
 		}
 	}
 }

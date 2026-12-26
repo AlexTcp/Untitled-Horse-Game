@@ -7,9 +7,15 @@ using HorseGame.Ui;
 
 namespace HorseGame.Race.Hud;
 
-/// <summary>Everything written over the race: title, clock, running order, map, the caller's words and the controls.</summary>
+/// <summary>
+/// Everything written over the race. It keeps out of the picture: a slim strip along the bottom edge, the course and the
+/// clock in one corner, the caller's words without a box, and buttons that are only there while somebody moves the mouse.
+/// </summary>
 public partial class RaceHud : Control
 {
+	/// <summary>Seconds without mouse or keys after which the buttons and the title go.</summary>
+	private const double Rest = 2.4;
+
 	private RaceShow _show;
 	private RaceView _view;
 	private RaceOrder _order;
@@ -18,11 +24,12 @@ public partial class RaceHud : Control
 	private ClockBoard _clock;
 	private OwnLabels _labels;
 	private Label _call;
-	private PanelContainer _callBox;
 	private Button _pause, _camera;
 	private readonly List<(double Speed, Button Button)> _speeds = [];
-	private Control _running, _working, _result;
+	private Control _running, _working, _title, _controls, _result;
 	private List<Line> _lines;
+	private double _idle, _time;
+	private float _awake = 1;
 
 	public static RaceHud Create(RaceView view, RaceShow show, RaceField field, RaceOrder order)
 	{
@@ -33,26 +40,35 @@ public partial class RaceHud : Control
 		hud.AddChild(hud._labels);
 		hud.AddChild(hud._running);
 
-		var title = Lay.Panel(Skin.Box(Skin.Paper, 4, Skin.Brass, 2, 12, 8), Lay.Column(-2, Skin.Text(show.Title, Skin.Title, 24, Skin.Green), Skin.Text($"{show.Track}.  {show.Terms}", Skin.Data, 18, Skin.InkSoft)));
-		hud._running.AddChild(title.Place(0, 0, 0, 0, 24, 20));
+		hud._running.AddChild(hud._title = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
+		hud._title.AddChild(Shade(0, 760, 250));
+		hud._title.AddChild(Lay.Column(-2, Skin.Text(show.Title, Skin.Title, 32, Skin.Paper).OverPicture(), Skin.Text($"{show.Track}.  {show.Terms}", Skin.DataBold, 20, Skin.Paper).OverPicture()).Place(0, 0, 0, 0, 30, 16));
+
 		hud._running.AddChild(hud._working = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
-		hud._clock = ClockBoard.Create(show).Place(1, 0, 1, 0, -24, 20, -24);
+		hud._working.AddChild(Shade(1, 620, 260));
+		hud._clock = ClockBoard.Create(show).Place(1, 0, 1, 0, -30, 6, -30);
 		hud._clock.GrowHorizontal = GrowDirection.Begin;
 		hud._working.AddChild(hud._clock);
-
-		hud._strip = RunningOrder.Create(show, order).Place(0, 1, 1, 1, 24, -76, -24, -20);
-		hud._working.AddChild(hud._strip);
-		hud._map = TrackMap.Create(show, new Vector2(250, 138)).Place(0, 1, 0, 1, 24, -226, 274, -88);
+		hud._map = TrackMap.Create(show, new Vector2(232, 118)).Place(1, 0, 1, 0, -430, 6, -198, 124);
 		hud._working.AddChild(hud._map);
+		hud._strip = RunningOrder.Create(show, order).Place(0, 1, 1, 1, 0, -RunningOrder.Tall, 0, 0);
+		hud._working.AddChild(hud._strip);
 
-		hud._call = Skin.Text("", Skin.TitleItalic, 25, Skin.Paper, HorizontalAlignment.Center);
-		hud._callBox = Lay.Panel(Skin.Box(new Color(Skin.GreenDeep, 0.82f), 4, null, 1, 10), hud._call).Place(0.5f, 1, 0.5f, 1, 0, -176, 0, -132);
-		hud._callBox.GrowHorizontal = GrowDirection.Both;
-		hud._callBox.MouseFilter = MouseFilterEnum.Ignore;
-		hud._running.AddChild(hud._callBox);
+		hud._call = Skin.Text("", Skin.TitleItalic, 28, Skin.Paper, HorizontalAlignment.Center).OverPicture().Place(0, 1, 1, 1, 0, -106, 0, -62);
+		hud._call.MouseFilter = MouseFilterEnum.Ignore;
+		hud._running.AddChild(hud._call);
 
-		hud._working.AddChild(hud.Controls());
+		hud._working.AddChild(hud._controls = hud.Controls());
 		return hud;
+	}
+
+	/// <summary>A corner of the picture in shade, so that light letters stand out against a bright sky.</summary>
+	private static TextureRect Shade(int right, float wide, float high)
+	{
+		var fade = new Gradient { Offsets = [0, 0.45f, 1], Colors = [new Color(Skin.GreenDeep, 0.70f), new Color(Skin.GreenDeep, 0.36f), new Color(Skin.GreenDeep, 0)] };
+		var texture = new GradientTexture2D { Gradient = fade, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(right, 0), FillTo = new Vector2(right, 1), Width = 128, Height = 64 };
+		var shade = new TextureRect { Texture = texture, MouseFilter = MouseFilterEnum.Ignore, StretchMode = TextureRect.StretchModeEnum.Scale, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
+		return right == 0 ? shade.Place(0, 0, 0, 0, 0, 0, wide, high) : shade.Place(1, 0, 1, 0, -wide, 0, 0, high);
 	}
 
 	private Control Controls()
@@ -73,9 +89,25 @@ public partial class RaceHud : Control
 		// The keys work everywhere, so no button takes the focus from them.
 		foreach (var button in row.GetChildren().OfType<Button>())
 			button.FocusMode = FocusModeEnum.None;
-		row.Place(1, 1, 1, 1, -24, -122, -24, -88);
+		row.Place(1, 1, 1, 1, -24, -148, -24, -114);
 		row.GrowHorizontal = GrowDirection.Begin;
 		return row;
+	}
+
+	public override void _Input(InputEvent happened)
+	{
+		if (happened is InputEventMouseMotion { Relative: var moved } && moved.LengthSquared() > 1 || happened is InputEventMouseButton or InputEventScreenTouch or InputEventKey { Pressed: true })
+			_idle = 0;
+	}
+
+	public override void _Process(double delta)
+	{
+		_idle += delta;
+		var awake = _idle < Rest || _view.Paused;
+		_awake = Mathf.MoveToward(_awake, awake ? 1 : 0, (float)delta * (awake ? 7 : 1.8f));
+		_controls.Modulate = new Color(Colors.White, _awake);
+		// The title is read before the start. After that it comes back together with the buttons.
+		_title.Modulate = new Color(Colors.White, Math.Max(_awake, 1 - (float)Mathf.SmoothStep(-1.0, 0.0, _time)));
 	}
 
 	public void ShowControls()
@@ -89,15 +121,16 @@ public partial class RaceHud : Control
 	/// <param name="jump">The time did not run on from the last call: nothing slides into place.</param>
 	public void Update(double time, Stance[] now, double delta, bool jump)
 	{
+		_time = time;
 		_working.Modulate = new Color(Colors.White, (float)Mathf.SmoothStep(-Director.ToTheGate, -Director.ToTheGate + 0.6, time));
 		_strip.Update(delta, jump);
 		_map.Update(now);
 		_clock.Update(time, _order.Leader);
 		_labels.QueueRedraw();
 		var line = _lines.LastOrDefault(l => l.At <= time);
-		_callBox.Visible = line != null && time < line.Until;
 		if (line != null && _call.Text != line.Text)
 			_call.Text = line.Text;
+		_call.Modulate = new Color(Colors.White, line == null ? 0 : (float)(Mathf.SmoothStep(line.At, line.At + 0.2, time) * (1 - Mathf.SmoothStep(line.Until - 0.35, line.Until, time))));
 	}
 
 	public bool ResultShown => _result != null;

@@ -84,6 +84,14 @@ public static class Skin
 		return label;
 	}
 
+	/// <summary>For letters that stand on a picture instead of on paper: a soft dark edge holds them against anything.</summary>
+	public static Label OverPicture(this Label label)
+	{
+		label.AddThemeConstantOverride("outline_size", 7);
+		label.AddThemeColorOverride("font_outline_color", new Color(GreenDeep, 0.55f));
+		return label;
+	}
+
 	/// <summary>A flat box with rounded corners, an optional edge and an optional soft shadow.</summary>
 	public static StyleBoxFlat Box(Color fill, int radius = 4, Color? edge = null, int edgeWidth = 1, int padding = 0, int shadow = 0)
 	{

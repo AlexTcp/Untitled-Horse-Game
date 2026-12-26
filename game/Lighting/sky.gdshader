@@ -59,6 +59,10 @@ vec4 heaps(float around, float rise, float ring, float count, float foot, float 
 		float half_ = 0.30 + 0.32 * hash(vec2(own, ring * 9.0 + 2.0));
 		float mid = floor(at.x) + float(c) + 0.5 + 0.4 * (hash(vec2(own, ring * 9.0 + 3.0)) - 0.5);
 		float base = foot * (0.80 + 0.5 * hash(vec2(own, ring * 9.0 + 4.0)));
+		// Flat underneath, each by its own foot.
+		float above = smoothstep(base - 0.012, base + 0.03, mix(at.y, loose.y, 0.25));
+		if (above <= 0.0)
+			continue;
 		float crown = (hash(vec2(own, ring * 9.0 + 5.0)) - 0.5) * 0.9;            // where it is highest
 		for (int k = 0; k < 9; k++) {
 			float n = float(k);
@@ -70,7 +74,7 @@ vec4 heaps(float around, float rise, float ring, float count, float foot, float 
 			vec2 d = (loose - ball) / r;
 			float in_ = 1.0 - dot(d, d);
 			if (in_ > 0.0) {
-				solid = max(solid, smoothstep(0.0, 0.16, in_));
+				solid = max(solid, above * smoothstep(0.0, 0.16, in_));
 				float front = sqrt(in_) * r + 0.05 * s * half_;
 				if (front > nearest) {
 					nearest = front;
@@ -79,14 +83,11 @@ vec4 heaps(float around, float rise, float ring, float count, float foot, float 
 				}
 			}
 		}
-		// Flat underneath.
-		if (abs(at.x - mid) < half_ * 1.5)
-			solid *= smoothstep(base - 0.012, base + 0.03, mix(at.y, loose.y, 0.25));
 	}
 	vec3 out_ = vec3(lean, sqrt(max(0.0, 1.0 - dot(lean, lean))));
 	float thick = clamp(nearest / 0.17, 0.0, 1.0);
 	float curl = ringed(at * 27.0 + vec2(0.0, 90.0 + ring), 27.0 * count) - 0.5;
-	float lit = smoothstep(-0.30, 0.75, dot(out_, sun) + 0.35 * (height - 0.35) + 0.45 * curl);
+	float lit = smoothstep(-0.30, 0.75, dot(out_, sun) + 0.35 * (height - 0.35) + 0.34 * curl);
 	// With the sun behind it the light comes through where it is thin, and its heart is dark.
 	float behind = smoothstep(0.1, 0.8, -sun.z);
 	lit = mix(lit, 1.0 - 0.85 * smoothstep(0.10, 0.95, thick + 0.35 * curl), behind);

@@ -6,7 +6,7 @@ using HorseGame.Ui;
 
 namespace HorseGame.Race.Hud;
 
-/// <summary>The course from above with every runner on it. The home stretch is at the bottom, as seen from the stand.</summary>
+/// <summary>The course from above, a thin line with every runner on it. The home stretch is at the bottom, as seen from the stand.</summary>
 public partial class TrackMap : Control
 {
 	private RaceShow _show;
@@ -61,24 +61,20 @@ public partial class TrackMap : Control
 
 	public override void _Draw()
 	{
-		DrawStyleBox(Skin.Box(new Color(Skin.Paper, 0.94f), 4, Skin.PaperEdge, 1, 0, 8), new Rect2(Vector2.Zero, Size));
-		var ground = _show.Recording.Path.Course.Surface switch { Surface.Turf => new Color("6c9149"), Surface.Dirt => new Color("a47c56"), _ => new Color("8c8175") };
-		foreach (var (colour, wide) in new[] { (Skin.PaperEdge, 13f), (ground, 10f) })
+		// Only a line, so that the sky is seen through it. Under it a shade, for when the sky is as bright as the line.
+		foreach (var (colour, wide) in new[] { (new Color(Skin.GreenDeep, 0.45f), 6.5f), (new Color(Skin.Paper, 0.88f), 2.4f) })
 			foreach (var line in new[] { _chute, _line })
 				if (line.Length > 1)
-				{
 					DrawPolyline(line, colour, wide, true);
-					DrawCircle(line[0], wide / 2, colour, antialiased: true);
-				}
-		DrawLine(_wire[0], _wire[1], Skin.Burgundy, 2.5f, true);
+		DrawLine(_wire[0], _wire[1], Skin.BrassLight, 3, true);
 		foreach (var own in new[] { false, true })
 			foreach (var (at, runner) in _dots)
 			{
 				if (_show.Runners[runner].Mine != own)
 					continue;
 				var (cloth, _) = Skin.Cloth(_show.Runners[runner].Number);
-				DrawCircle(at, own ? 6.5f : 4.6f, own ? Skin.Ink : new Color(0, 0, 0, 0.55f), antialiased: true);
-				DrawCircle(at, own ? 5 : 3.6f, cloth, antialiased: true);
+				DrawCircle(at, own ? 8f : 5.4f, own ? Skin.BrassLight : new Color(Skin.GreenDeep, 0.8f), antialiased: true);
+				DrawCircle(at, own ? 5.6f : 4.2f, cloth, antialiased: true);
 			}
 	}
 }

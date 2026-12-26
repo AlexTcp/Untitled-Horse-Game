@@ -65,6 +65,17 @@ it readable and close:
 - A camera close by is held by hand: it sways a little (`Held`), not when "calm motion" is on.
 - Rails: inside the wide cover that leads a fallen rider over the posts, outside a plain pipe to lean on.
 
+## Written over a race
+
+The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:
+
+- One dark strip of 46 px along the bottom edge: every runner in its silks (`Badge`), with its cloth number and the lengths
+  it is behind, in the order they run. The player's own stand on burgundy.
+- In the upper right corner the clock, how far there is to go, the last two fractions, and the course as a thin line with a
+  dot for every runner. No box: the corner is a little darker (`Shade`), and letters have a soft dark edge (`OverPicture`).
+- The caller's words stand over the strip like a subtitle.
+- Title and buttons are there while the mouse moves, a key is pressed or the race is paused, and fade after 2.4 seconds.
+
 ## Seasons
 
 Every meet has a time of year (`TimeOfYear`, after the meet's id), and everything that grows takes its colours from
