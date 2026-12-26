@@ -27,6 +27,9 @@ public partial class CardView : Control
 	/// <summary>Called when it is pressed. Without it the card is only a picture.</summary>
 	public Action Pressed;
 
+	/// <summary>Printed on something else: it throws no shadow of its own.</summary>
+	public bool Flat;
+
 	/// <summary>May be dragged onto a horse.</summary>
 	public bool Draggable;
 
@@ -93,7 +96,7 @@ public partial class CardView : Control
 		var all = new Rect2(Vector2.Zero, Face);
 
 		// Stock: cream inside a coloured frame, brass round a refined one.
-		DrawStyleBox(Skin.Box(Skin.Paper, 9, null, 0, 0, Picked ? 16 : 8), all);
+		DrawStyleBox(Skin.Box(Skin.Paper, 9, null, 0, 0, Flat ? 0 : Picked ? 16 : 8), all);
 		DrawTextureRect(Sheet.Grain, all.Grow(-3), true, new Color(1, 1, 1, 0.5f));
 		var names = Def.Name.Split(", ", 2);
 		var lines = CardText.Lines(Def, withCondition: false);

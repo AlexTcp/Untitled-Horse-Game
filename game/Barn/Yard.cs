@@ -439,14 +439,20 @@ public sealed partial class Yard : Node3D
 
 	// ---- The barn ----
 
+	/// <summary>The colours of a stable on wood: the darker one of its silks on the doors, and woodwork tinted by the lighter one.</summary>
+	public static (Color Door, Color Trim) House(Silks silks)
+	{
+		var (main, second) = (new Color(silks.Main), new Color(silks.Second));
+		var (dark, light) = main.Luminance <= second.Luminance ? (main, second) : (second, main);
+		return (dark.Lerp(new Color("3a3a34"), 0.10f), new Color("f3e9d2").Lerp(light, 0.22f));
+	}
+
 	private Dictionary<string, Color> Paints()
 	{
-		// The darker of the two colours of the silks goes on the doors, the lighter one tints the woodwork.
-		var (main, second) = (new Color(_plan.Silks.Main), new Color(_plan.Silks.Second));
-		var (dark, light) = main.Luminance <= second.Luminance ? (main, second) : (second, main);
+		var (door, trim) = House(_plan.Silks);
 		var paints = new Dictionary<string, Color>(Architecture.Of(_plan.Setting).Barns)
 		{
-			["Door"] = dark.Lerp(new Color("3a3a34"), 0.10f), ["Trim"] = new Color("f3e9d2").Lerp(light, 0.22f),
+			["Door"] = door, ["Trim"] = trim,
 			// The lamps are out by day.
 			["Flame"] = new Color("b59a68"),
 			["Petal"] = _plan.Year switch { TimeOfYear.Spring => new Color("f2a3ba"), TimeOfYear.Fall => new Color("e2912f"), _ => new Color("d9454b") },

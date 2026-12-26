@@ -242,18 +242,15 @@ public abstract partial class Place : SubViewport
 	/// <param name="limb">"Hand.R", "Hand.L", or "Head" for a telephone.</param>
 	protected static T Has<T>(Scene scene, Person person, T thing, string clip, Func<Person, Transform3D> place, string limb = "Hand.R") where T : Node3D
 	{
-		person.Show(clip, 0);
-		var grip = person.Limb(limb).AffineInverse() * place(person);
-		person.AddChild(thing);
-		scene.Acts.Add(_ => thing.Transform = person.Limb(limb) * grip);
+		scene.Acts.Add(Grip.On(person, thing, clip, place, limb));
 		return thing;
 	}
 
 	/// <summary>Something to read, before the chest in both hands. Its top edge leans away from the reader.</summary>
-	protected static Func<Person, Transform3D> Read(float lean = 48, float up = 0) => person => new Transform3D(new Basis(Vector3.Right, Mathf.DegToRad(-lean)), (person.Limb("Hand.L").Origin + person.Limb("Hand.R").Origin) / 2 + new Vector3(0, 0.05f + up, 0.07f));
+	protected static Func<Person, Transform3D> Read(float lean = 48, float up = 0) => Grip.Read(lean, up);
 
 	/// <summary>A telephone at the right ear.</summary>
-	protected static void Rings(Scene scene, Person person) => Has(scene, person, Stuff.Phone(), "phone", p => p.Limb("Head") * new Transform3D(new Basis(Vector3.Right, -0.42f) * new Basis(Vector3.Up, 0.25f), new Vector3(-0.096f, 0.050f, 0.045f)), "Head");
+	protected static void Rings(Scene scene, Person person) => Has(scene, person, Stuff.Phone(), "phone", Grip.Ear, "Head");
 
 	/// <summary>A bucket that hangs from a hand, upright however the arm swings.</summary>
 	protected Node3D Bucket(Scene scene, Person person, Dictionary<string, Color> paints, string limb = "Hand.R")

@@ -11,7 +11,7 @@ namespace HorseGame.Dev;
 
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
-/// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
+/// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given; `calm=1` sets calm motion. The harness goes
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
 /// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand, `until=letter letter=lost_goat` brings this letter.
@@ -33,7 +33,7 @@ public static class Demo
 		if (page == "New")
 			return new NewSeasonScreen();
 		page = page.Replace('_', ' ');
-		Settings.Guide = args.ContainsKey("guide");
+		(Settings.Guide, Settings.CalmMotion) = (args.ContainsKey("guide"), args.ContainsKey("calm"));
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var week = Number("week", 1);
 		var phase = Enum.Parse<Phase>(args.GetValueOrDefault("phase", "Planning"));

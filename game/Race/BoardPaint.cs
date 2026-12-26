@@ -54,22 +54,14 @@ internal sealed partial class BoardPaint : Node
 	/// <summary>The chalk as it was before the last day of racing.</summary>
 	public Texture2D Before() => Picture(NamesBoard.Face.Size, Colors.Black, d => Write(d, then: true));
 
-	private Texture2D Picture(Vector2 metres, Color ground, Action<Drawing> draws)
-	{
-		var size = (Vector2I)(metres * _fine).Ceil();
-		var port = new SubViewport { Size = size, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
-		port.AddChild(new ColorRect { Color = ground, Size = size });
-		port.AddChild(new Drawing { Draws = draws, Size = size });
-		AddChild(port);
-		return port.GetTexture();
-	}
+	private Texture2D Picture(Vector2 metres, Color ground, Action<Letterer> draws) => Letterer.Picture(this, metres * _fine, ground, draws);
 
 	// ---- The face ----
 
 	/// <summary>A place on the face, in points of its picture. Heights count upward.</summary>
 	private Vector2 On(float x, float y) => new((x - NamesBoard.Face.Position.X) * _fine, (NamesBoard.Face.End.Y - y) * _fine);
 
-	private void Letter(Drawing d)
+	private void Letter(Letterer d)
 	{
 		var c = _colours;
 		var horseshoe = Ornament.Get("tail");
@@ -84,7 +76,7 @@ internal sealed partial class BoardPaint : Node
 
 	/// <summary>What changes from week to week is chalked.</summary>
 	/// <param name="then">As it was before the last day of racing.</param>
-	private void Write(Drawing d, bool then)
+	private void Write(Letterer d, bool then)
 	{
 		d.Word(_week, Skin.Hand, 0.100f * _fine, On(-1.095f, 2.400f), White);
 		d.Word(_left, Skin.Hand, 0.100f * _fine, On(NamesBoard.Purses, 2.400f), White, 1);
@@ -105,7 +97,7 @@ internal sealed partial class BoardPaint : Node
 	}
 
 	/// <summary>An arrow for the places won or lost.</summary>
-	private void Mark(Drawing d, int moved, Vector2 at)
+	private void Mark(Letterer d, int moved, Vector2 at)
 	{
 		var (ink, way, u) = (moved > 0 ? Up : Down, moved > 0 ? -1 : 1, _fine);
 		var stem = at + new Vector2(-0.022f, 0) * u;
@@ -127,7 +119,7 @@ internal sealed partial class BoardPaint : Node
 		return new Rect2(all.Position.X + number / rows * each.X, all.End.Y - (number % rows + 1) * each.Y, each);
 	}
 
-	private void Visitors(Drawing d, bool then)
+	private void Visitors(Letterer d, bool then)
 	{
 		var here = then ? _visitors.Where(v => v.Then.Wins > 0).OrderByDescending(v => v.Then.Wins).ThenBy(v => v.Before).ToList() : _visitors;
 		var middle = NamesBoard.Slate.GetCenter().Y;
@@ -153,7 +145,7 @@ internal sealed partial class BoardPaint : Node
 	}
 
 	/// <summary>Somebody had time and a piece of chalk: a horse in one line.</summary>
-	private static void Pony(Drawing d, Vector2 middle, float high)
+	private static void Pony(Letterer d, Vector2 middle, float high)
 	{
 		(float X, float Y)[] line =
 		[
@@ -188,7 +180,7 @@ internal sealed partial class BoardPaint : Node
 		return new Parts(Part(0, NamesBoard.Plank), Part(1, NamesBoard.Tile), Part(2, NamesBoard.Tile), Part(3, NamesBoard.Tile), Part(4, NamesBoard.Tile));
 	}
 
-	private void Hang(Drawing d)
+	private void Hang(Letterer d)
 	{
 		for (var row = 0; row < _regulars.Count; row++)
 		{
@@ -203,7 +195,7 @@ internal sealed partial class BoardPaint : Node
 		}
 	}
 
-	private void Figure(Drawing d, int number, int row, int part, Color ground, Color ink, float high)
+	private void Figure(Letterer d, int number, int row, int part, Color ground, Color ink, float high)
 	{
 		var plate = new Rect2(Lies(row, part) * _fine, NamesBoard.Tile * _fine);
 		d.DrawRect(plate.Grow(0.004f * _fine), ground);
@@ -212,7 +204,7 @@ internal sealed partial class BoardPaint : Node
 	}
 
 	/// <summary>A name in the colours of its stable, with the face of who trains it and the silks.</summary>
-	private void Plank(Drawing d, Stable stable, bool mine, Rect2 all)
+	private void Plank(Letterer d, Stable stable, bool mine, Rect2 all)
 	{
 		var (main, second) = (Color.FromHtml(stable.Silks.Main), Color.FromHtml(stable.Silks.Second));
 		// House paint is a little duller than silk.
@@ -257,69 +249,5 @@ internal sealed partial class BoardPaint : Node
 	{
 		var (x, y) = (a.SrgbToLinear().Luminance + 0.05f, b.SrgbToLinear().Luminance + 0.05f);
 		return x > y ? x / y : y / x;
-	}
-
-	/// <summary>What the letterer draws on.</summary>
-	private sealed partial class Drawing : Control
-	{
-		public Action<Drawing> Draws;
-
-		public override void _Draw() => Draws(this);
-
-		/// <summary>Writes round a height. Returns how wide it came out.</summary>
-		/// <param name="anchor">0 begins at the place, 0.5 has it in the middle, 1 ends there.</param>
-		/// <param name="most">If it would be wider, it is written smaller.</param>
-		public float Word(string text, Font font, float size, Vector2 at, Color ink, float anchor = 0, float most = 0)
-		{
-			var (points, wide) = Fit(text, font, size, most);
-			DrawString(font, Foot(font, points, at, wide * anchor), text, HorizontalAlignment.Left, -1, points, ink);
-			return wide;
-		}
-
-		/// <summary>Writes with a shade to the lower right and a line of the ground between, as sign painters do.</summary>
-		public void Sign(string text, Font font, float size, Vector2 at, Color ink, Color shade, Color ground, float anchor = 0, float most = 0)
-		{
-			var (points, wide) = Fit(text, font, size, most);
-			var foot = Foot(font, points, at, wide * anchor);
-			Shaded(text, font, points, foot, Vector2.One, ink, shade, ground);
-		}
-
-		private void Shaded(string text, Font font, int points, Vector2 foot, Vector2 fall, Color ink, Color shade, Color ground)
-		{
-			const int deep = 5;
-			for (var i = deep; i > 0; i--)
-				DrawString(font, foot + fall * (points * 0.017f * i), text, HorizontalAlignment.Left, -1, points, shade);
-			DrawStringOutline(font, foot, text, HorizontalAlignment.Left, -1, points, Math.Max(2, Mathf.RoundToInt(points * 0.055f)), ground);
-			DrawString(font, foot, text, HorizontalAlignment.Left, -1, points, ink);
-		}
-
-		/// <summary>Writes on an arch, letter for letter, with its middle at the place.</summary>
-		public void Arch(string text, Font font, float size, Vector2 at, float radius, float spread, Color ink, Color shade, Color ground)
-		{
-			var points = Mathf.RoundToInt(size);
-			var wide = text.Select(c => font.GetStringSize(c.ToString(), HorizontalAlignment.Left, -1, points).X + spread).ToArray();
-			var x = -(wide.Sum() - spread) / 2;
-			for (var i = 0; i < text.Length; i++)
-			{
-				var turn = (x + (wide[i] - spread) / 2) / radius;
-				x += wide[i];
-				DrawSetTransform(at + new Vector2(Mathf.Sin(turn), 1 - Mathf.Cos(turn)) * radius, turn);
-				// The shade falls the same way for every letter, however it is turned.
-				Shaded(text[i].ToString(), font, points, Foot(font, points, Vector2.Zero, (wide[i] - spread) / 2), Vector2.One.Rotated(-turn), ink, shade, ground);
-			}
-			DrawSetTransform(Vector2.Zero);
-		}
-
-		private static (int Points, float Wide) Fit(string text, Font font, float size, float most)
-		{
-			var points = Math.Max(6, Mathf.RoundToInt(size));
-			var wide = font.GetStringSize(text, HorizontalAlignment.Left, -1, points).X;
-			while (most > 0 && wide > most && points > 6)
-				wide = font.GetStringSize(text, HorizontalAlignment.Left, -1, --points).X;
-			return (points, wide);
-		}
-
-		/// <summary>Where the line begins on which capitals and figures stand in the middle of a height.</summary>
-		private static Vector2 Foot(Font font, int points, Vector2 at, float back) => new(at.X - back, at.Y + points * (font == Skin.Hand ? 0.30f : 0.352f));
 	}
 }

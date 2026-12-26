@@ -148,6 +148,26 @@ public partial class SmokeTest : Node
 		Check(board.Hung.SequenceEqual(Game.S.Standings().Where(x => !x.Small)), "The names do not hang in the order of the standings");
 	}
 
+	/// <summary>Every kind of card in the deck hangs in the tack room, equal ones over each other.</summary>
+	private void OnTheWall(SeasonFrame frame)
+	{
+		var room = frame.FindChildren("*", "Node3D", true, false).OfType<TackRoom>().Single(r => !r.IsQueuedForDeletion());
+		Check(room.Board.Piles.Count == Game.Engine.Deck.Select(c => (c.Def, c.Refined)).Distinct().Count(), $"{room.Board.Piles.Count} piles of cards hang in the tack room");
+	}
+
+	/// <summary>Lets the first of the crew go, by the slip on the bench. The card that came along leaves the wall.</summary>
+	private async Task LetGo(SeasonFrame frame)
+	{
+		frame.Open("Deck & Crew");
+		await Frames();
+		OnTheWall(frame);
+		var (crew, cards) = (Game.S.Staff.Count, Game.Engine.Deck.Count());
+		await Press(frame, "Let go");
+		await Press(frame, "Let them go");
+		Check(Game.S.Staff.Count == crew - 1 && Game.Engine.Deck.Count() == cards - 1, "Nobody was let go");
+		OnTheWall(frame);
+	}
+
 	private async Task Title()
 	{
 		_main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate<Main>();
@@ -225,6 +245,8 @@ public partial class SmokeTest : Node
 				await Leaf(frame);
 			if (tab == "Standings")
 				await Read(frame);
+			if (tab == "Deck & Crew")
+				OnTheWall(frame);
 		}
 		foreach (var part in new[] { "Stakes calendar", "Week 2", "This week", "The field", "Your horses" })
 			await Press(frame, part);
@@ -358,6 +380,7 @@ public partial class SmokeTest : Node
 	{
 		var bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == "careful"), 11);
 		int steps = 0, letters = 0;
+		var gone = false;
 		while (Game.S.Phase != Phase.Over && steps++ < 400)
 		{
 			var frame = new SeasonFrame();
@@ -371,6 +394,11 @@ public partial class SmokeTest : Node
 				if (steps % 3 == 0)
 					await Frames(1);
 			}
+			if (!gone && Game.S.Phase == Phase.Planning && Game.S.Staff.Count > 1)
+			{
+				await LetGo(frame);
+				gone = true;
+			}
 			foreach (var horse in Game.S.MyHorses.Take(2))
 				frame.OpenHorse(horse.Id);
 			await Frames(1);
@@ -379,6 +407,7 @@ public partial class SmokeTest : Node
 		}
 		Check(Game.S.Phase == Phase.Over, "The season never ended");
 		Check(letters > 0, "Not one letter came in a whole season");
+		Check(gone, "There was never a crew to let anybody go from");
 		GD.Print($"  season: {Game.S.Ending} in week {Game.S.Week}, {Game.S.Me.Wins} wins, {steps} steps");
 		var end = new EndScreen();
 		AddChild(end);

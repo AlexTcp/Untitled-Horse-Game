@@ -273,6 +273,26 @@ the evening light afterwards. The leaflet at the left (`Screens/StandingsPage.cs
 - The place is the paddock with nobody at the fences (`RaceShow.Occasion` 0): up to three of your own horses are walked round behind the board.
 - `demo=Standings seed=5 week=8` opens the green board with many visitors, `week=13 until=runner` the blue one, `week=20` the burgundy one.
 
+## The tack room
+
+Deck & Crew is the tack room of the barn (`Barn/TackRoom.cs`, `Screens/DeckPage.cs`), looked at straight from the front: the deck is pinned to its wall,
+the tack hangs under it, and the crew sits at the long bench.
+
+- The room is built for one size of the window and again when that changes. Everything has its place in the picture: it is laid out in points of the screen
+  and put where the camera sees that point (`At`, `On`; 270 points for a metre at the wall). Nothing is ever cut off or scrolled.
+- `Pinboard` gives the cards their places: a group for each family under its painted sign, in one to three rows, as large as they will go. Families
+  of many cards lie over each other like a hand. Equal cards hang from one pin, with a tag that counts them.
+- The cards are the same drawings as everywhere (`CardView`), drawn once into one picture (`Still`) and laid on bent paper (`pinned_card.gdshader`). The one under
+  the mouse is shown large, with a line about the work under it.
+- A card that has come since you last looked is brought to the wall and pinned up before your eyes, with a knock. With calm motion it simply hangs there.
+- The boards are green in every barn, with a little of the house's own colour in the paint; rails, bench and drawers are in the house's two colours. One bridle
+  hangs there for every horse, with its name on brass, then halters on the free hooks, and your silks where most of them can be seen.
+- Everyone on the payroll sits at the bench with the things of their work (`Stand`, `Mornings/BenchStuff.cs`) and a slip under them that says what they do. Nobody's face is
+  hidden by what they do. Free places have a saddle, the grooming box, the radio and the cat.
+- The sun comes through a window outside the picture, from the left in the morning, from the right on race day. In the evening it is the moon, and the
+  lamp leaves the corners dark. The lamp is nearly white and stays under the level at which cream paper loses its print.
+- `demo=Barn seed=5 week=9` and then the page shows a small deck, `demo=Barn seed=9 week=24 barn=claiming plan=claiming` 26 cards and a crew of four.
+
 ## Portraits of the people
 
 Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn
@@ -494,6 +514,9 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `sales_wall.glb`, `sales_door.glb`, `sales_post.glb` | One of the eight sides of the sales pavilion, 8.4 m wide and 10.14 m from its middle, one with the great door, and the post in a corner with its beam to the middle |
 | `board.glb`, `board_plank.glb`, `board_edge.glb`, `board_tile.glb`, `board_hook.glb` | The names board (parts `Face` and `Slate` are painted by the game), a plank for a name, the brass round yours, a number, a hook. Pieces hang from their origin |
 | `paint_pots.glb` | Three tins, a brush and a rag, for whoever is painting |
+| `tack_bench.glb`, `tack_rail.glb`, `tack_hook.glb`, `tack_sign.glb`, `tack_pin.glb` | The tack room: 4.4 m of the bench (top at y = 0) and of the board for the hooks, a hook, a sign for a family of cards (`Plate` is painted by the game), a pin |
+| `tack_bridle.glb`, `tack_halter.glb`, `tack_silks.glb` | What hangs from the hooks, hook at the origin, wall at z = 0. The silks are painted by the game (nodes `Body`, `Sleeves`, `Cap`) |
+| `tack_saddle.glb`, `tack_box.glb`, `tack_soap.glb`, `tack_rugs.glb`, `tack_jar.glb`, `tack_slate.glb` | What lies on the bench: a saddle on its stand, the grooming box, saddle soap, folded rugs, brushes in a jar, a slate to write on (node `Slate`) |
 | `sales_kerb.glb`, `sales_wheel.glb`, `sales_rostrum.glb`, `sales_stand.glb` | The padded edge of the ring, the wheel of lamps, the desk of the auctioneer with its board, and the steps for the buyers |
 
 ### Placing the pieces
