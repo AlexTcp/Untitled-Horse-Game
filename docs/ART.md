@@ -203,6 +203,8 @@ None is drawn from a picture of somebody else. They are printed from the game's 
   `Behind` or loses the figures' layer, else it is drawn with their strong line. Judge the compositions with `proofs=1` first.
 - The three tracks from above are prints too (`game/Dev/CoursePlace.cs`, `only=courses/`), redrawn as a map: trees, stand and sails larger than they are,
   no mist. `CourseView` is the camera of the picture and of the line `CourseMap` draws on it, so the two always agree.
+- The six barns one can begin with have a print each (`game/Mornings/Homes.cs`, `only=barns/`), 220 by 138: the real yard with its own colours, number of doors
+  and name, in its own light, and what is said of the barn acted out in front of it. They are printed whole, without a figure cut out of the ground.
 - The printer's ornaments (vines behind a number, head and tail pieces) come from `tools/prints/ornaments.py`, in black, and are inked by the page. The damask of the trophy room
   comes from there too: a tile that repeats without a seam.
 - `demo=Cards percent=64 [refined=1] [showing=120]` hangs up all cards and logs the ones with the least room. Whoever adds a card or a letter adds its
@@ -351,6 +353,21 @@ A season ends on a winter evening in a panelled room (`Barn/TrophyRoom.cs`). At 
 - The room is seen straight from the front and built for one size of the window; it is built anew when that changes. The window shows more of itself the wider the screen is.
 - `demo=End seed=5 week=24 phase=Over` (one title), `seed=7 barn=star plan=star` (seven cups), `seed=7 plan=bigbarn` (title and Cup), `seed=3 barn=claiming plan=claiming` (three titles),
   `seed=2 plan=careless` (no stalls) show it; wait 420 frames until all photos are taken.
+
+## Choosing a barn
+
+A new season is filled in on a form (`Screens/NewSeasonScreen.cs`), and between the papers stands what you are filling it in for (`Barn/Fitting.cs`): the yard
+as it will be on the first morning, painted in your colours, with a rider in front who has your jacket on.
+
+- Nothing in the picture is a stand-in. The horses at the doors, their names on brass, the one out on the lawn and its groom are those the season's number
+  brings (`SeasonEngine.HorsesOf`); a unit test holds that to the season that opens. Another barn or another number dissolves into the next one.
+- Whatever is changed on the form is changed out there: dyes and patterns on the rider, the groom's shirt, doors and board, the name on the gable while it is
+  typed. The rider looks down at the new jacket, turns once round in it and smiles, and can be turned by hand.
+- One camera shows both: it stands at the height of a chest, the rider fills two thirds of the picture's height, and the barn's board lies under the upper edge.
+  `Fitting.Aim` works out the places from the part of the screen that the papers leave free, so nothing is hidden in any window.
+- The left paper has the prints of the six barns and the facts, the cards that only this barn starts with are held like a hand, the right one is the form:
+  printed hints in italics, your own writing by hand, and your name again as the signature at its foot.
+- `demo=New [calm=1]` opens the page.
 
 ## Portraits of the people
 

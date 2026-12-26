@@ -13,17 +13,17 @@ namespace HorseGame.Mornings;
 public sealed partial class YardPlace : Place
 {
 	/// <summary>Stalls of the row that are there: more are never seen at once.</summary>
-	private const int Doors = 6;
+	private int Doors { get; init; } = 6;
 
 	private Yard _yard;
 
 	protected override Vector3 ToSun => Daylight.Toward(-33, 15);
 	protected override FogVolume Haze => _yard.Haze;
 
-	public static YardPlace Of(YardPlan plan, List<Lodger> lodgers)
+	public static YardPlace Of(YardPlan plan, List<Lodger> lodgers, int doors = 6)
 	{
-		var place = new YardPlace { Name = "YardPlace" };
-		place.AddChild(place._yard = Yard.Backdrop(plan with { Stalls = Doors }, [.. lodgers.Take(Doors - 1)], mist: true));
+		var place = new YardPlace { Name = "YardPlace", Doors = doors };
+		place.AddChild(place._yard = Yard.Backdrop(plan with { Stalls = doors }, [.. lodgers.Take(doors - 1)], mist: true));
 		place.SetUp();
 		return place;
 	}

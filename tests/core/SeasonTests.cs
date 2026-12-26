@@ -266,6 +266,19 @@ public static class SeasonTests
 	}
 
 	[Test]
+	public static void TheHorsesAreKnownBeforeTheDoorsOpen()
+	{
+		foreach (var barn in Shared.Content.Barns)
+			foreach (var seed in new ulong[] { 1, 4711, 999_983 })
+			{
+				var promised = SeasonEngine.HorsesOf(Shared.Content, barn.Id, seed);
+				var came = Shared.FirstMorning(seed, barn.Id).S.MyHorses.ToList();
+				Check.Equal(string.Join(", ", promised.Select(h => $"{h.Id} {h.Name}")), string.Join(", ", came.Select(h => $"{h.Id} {h.Name}")), $"{barn.Name}, season {seed}: the same horses");
+				Check.Equal(JsonSerializer.Serialize(promised.Select(h => h.Look)), JsonSerializer.Serialize(came.Select(h => h.Look)), $"{barn.Name}, season {seed}: and they look the same");
+			}
+	}
+
+	[Test]
 	public static void ASaveGoesOnExactlyWhereItWas()
 	{
 		var content = Shared.Content;

@@ -1,4 +1,4 @@
-"""Prints the pictures on the training cards and letters: hand-coloured engravings on cream paper.
+"""Prints the pictures on the training cards, letters and barns: hand-coloured engravings on cream paper.
 
     python tools/prints/press.py PLATES [NAME ...] [--out assets/prints]
 
@@ -16,7 +16,7 @@ from scipy import ndimage as nd
 PAPER = np.array([0xF3, 0xE9, 0xD2]) / 255
 INK = np.array([0x2A, 0x22, 0x1E]) / 255
 GREY = np.array([.30, .59, .11])
-CARD, LETTER, RACE, COURSE = (172, 112), (620, 232), (812, 232), (440, 232)          # what they fill in the game, in units of the interface
+CARD, LETTER, RACE, COURSE, BARN = (172, 112), (620, 232), (812, 232), (440, 232), (220, 138)          # what they fill in the game, in units of the interface
 
 # How the figures sit in a print: air above, beside and below them in parts of their height and width, and the least part of
 # the plate's height that is shown. The corners above belong to the tabs of the card.
@@ -128,8 +128,8 @@ def press(folder, name, shape, wide):
     if course:
         d = d / 40
     aspect = shape[0] / shape[1]
-    # Pictures of races were composed when they were taken.
-    whole = course or name.startswith("races/")
+    # Pictures of races and barns were composed when they were taken.
+    whole = course or name.startswith(("races/", "barns/"))
     box, size = (0, 0, figures.shape[1], figures.shape[0]) if whole else frame(figures, aspect, *FRAMES.get(name, WIDE if name.startswith("letters/") else USUAL)), (wide, int(round(wide / aspect)))
     c, n, near = np.clip(take(c, box, size), 0, 1), take(n, box, size), take(1 / d, box, size, False)
     fig = take(figures, box, size, False) > .5
@@ -290,7 +290,7 @@ def pigment(c, fig):
 
 def make(folder, name, out):
     kind = os.path.dirname(name)
-    shape, wide, size = {"letters": (LETTER, 1860, (1240, 464)), "races": (RACE, 2436, (1624, 464)), "courses": (COURSE, 2200, (880, 464))}.get(kind, (CARD, 1100, (512, 332)))
+    shape, wide, size = {"letters": (LETTER, 1860, (1240, 464)), "races": (RACE, 2436, (1624, 464)), "courses": (COURSE, 2200, (880, 464)), "barns": (BARN, 1540, (704, 440))}.get(kind, (CARD, 1100, (512, 332)))
     print_ = press(folder, name, shape, wide).resize(size, Image.LANCZOS)
     print_.save(f"{out}/{name}.webp", quality=88, method=6)
     return name
@@ -300,7 +300,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("plates"); a.add_argument("names", nargs="*"); a.add_argument("--out", default="assets/prints")
     o = a.parse_args()
-    folders = [""] + [d + "/" for d in ("letters", "races", "courses") if os.path.isdir(f"{o.plates}/{d}")]
+    folders = [""] + [d + "/" for d in ("letters", "races", "courses", "barns") if os.path.isdir(f"{o.plates}/{d}")]
     names = o.names or sorted(d + f[:-6] for d in folders for f in os.listdir(f"{o.plates}/{d}") if f.endswith("_c.png"))
     for name in names:
         os.makedirs(os.path.dirname(f"{o.out}/{name}"), exist_ok=True)

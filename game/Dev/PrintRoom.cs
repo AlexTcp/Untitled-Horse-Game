@@ -19,13 +19,13 @@ using HorseGame.Ui;
 namespace HorseGame.Dev;
 
 /// <summary>
-/// Poses the scenes of the training cards and letters for their prints: `demo=Prints to=C:/dir only=swim,farrier,letters/`. Of each it keeps what
+/// Poses the scenes of the training cards, letters and barns for their prints: `demo=Prints to=C:/dir only=swim,farrier,letters/`. Of each it keeps what
 /// the press needs: the picture, which way every surface faces, how far away everything is, the same of the figures alone, and
 /// what steams. `tools/prints/press.py` makes the prints out of that.
 /// </summary>
 public sealed partial class PrintRoom : Control
 {
-	private static readonly Vector2I Plate = new(2304, 1296), RacePlate = new(2450, 700), CoursePlate = new(2432, 1280);
+	private static readonly Vector2I Plate = new(2304, 1296), RacePlate = new(2450, 700), CoursePlate = new(2432, 1280), BarnPlate = new(2080, 1304);
 
 	/// <summary>Horses to choose from. No two neighbours are alike.</summary>
 	private static readonly HorseLook[] Coats =
@@ -41,8 +41,8 @@ public sealed partial class PrintRoom : Control
 	/// <param name="Track">Which of the season's three meets it is taken at.</param>
 	private sealed record Subject(string Name, Where Where, int Track, Color Ink, int Number);
 
-	/// <summary>Views to take that are no scenes of a card: the stakes races, and the courses from above. With proofs only small pictures of them, to look at the compositions.</summary>
-	private Dictionary<string, Func<Place>> _views = [];
+	/// <summary>Views to take that are no scenes of a card: the barns, the stakes races, and the courses from above. With proofs only small pictures of them, to look at the compositions.</summary>
+	private Dictionary<string, Func<(Place Place, Party Party)>> _views = [];
 	private bool _proofs;
 
 	private string _to;
@@ -57,12 +57,14 @@ public sealed partial class PrintRoom : Control
 		// The letters are nobody's: they have the green of the game.
 		all.AddRange(Game.Content.Events.Select(e => e.Id).Append("no_runners").Select((id, i) => new Subject("letters/" + id, Scenes.Of("letters/" + id), i % 3, Skin.GreenMid, i * 3 + 1)));
 		bool Wanted(string name) => wanted.Length == 0 || wanted.Any(w => name == w || w.EndsWith('/') && name.StartsWith(w));
-		var views = new Dictionary<string, Func<Place>>();
+		var views = new Dictionary<string, Func<(Place, Party)>>();
+		foreach (var barn in Game.Content.Barns.Where(b => Wanted("barns/" + b.Id)))
+			views["barns/" + barn.Id] = () => YardPlace.Home(barn);
 		foreach (var meet in Game.Content.Meets.Where(m => m.FirstWeek > 0 && Wanted("courses/" + m.Track)))
-			views["courses/" + meet.Track] = () => CoursePlace.Of(Game.Content.Track(meet.Track), Foliage.Of(meet.Id));
+			views["courses/" + meet.Track] = () => (CoursePlace.Of(Game.Content.Track(meet.Track), Foliage.Of(meet.Id)), null);
 		if (wanted.Length == 0 || wanted.Any(w => w.StartsWith("races/")))
 			foreach (var (name, show) in PaintedRace.Season().Where(r => Wanted(r.Key)))
-				views[name] = () => PaintedRace.Of(name, show);
+				views[name] = () => (PaintedRace.Of(name, show), null);
 		return new PrintRoom { Name = "PrintRoom", _to = to, _views = views, _proofs = proofs, _subjects = [.. all.Where(s => Wanted(s.Name)).OrderBy(s => (s.Where, s.Track, s.Ink.ToHtml()))] };
 	}
 
@@ -71,29 +73,29 @@ public sealed partial class PrintRoom : Control
 
 	public override async void _Ready()
 	{
-		foreach (var folder in new[] { "letters", "races", "courses" })
+		foreach (var folder in new[] { "letters", "races", "courses", "barns" })
 			Directory.CreateDirectory($"{_to}/{folder}");
 		foreach (var group in _subjects.GroupBy(s => (s.Where, s.Track, s.Ink)))
 		{
 			var place = Build(group.Key.Where, group.Key.Track, Barn(group.Key.Ink));
 			AddChild(place);
 			foreach (var subject in group)
-				await Take(place, subject);
+				await Take(place, subject, new Party([.. Enumerable.Range(0, 6).Select(i => Lodger(subject.Number + i))], [], Barn(subject.Ink), 5));
 			place.QueueFree();
 		}
 		foreach (var (name, make) in _views)
 		{
-			var place = make();
+			var (place, party) = make();
 			AddChild(place);
 			if (_proofs)
 			{
-				place.Play(name, null);
-				place.Appear(PlateOf(place) * 2 / 5, 0);
+				place.Play(name, party);
+				place.Appear(PlateOf(place, name) * 2 / 5, 0);
 				place.ShowAt(place.Scene.Still, still: true);
 				await Keep(place, $"{name}_c");
 			}
 			else
-				await Take(place, new Subject(name, Where.Track, 0, Skin.Burgundy, 0));
+				await Take(place, new Subject(name, Where.Track, 0, Skin.Burgundy, 0), party);
 			place.QueueFree();
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 		}
@@ -117,15 +119,14 @@ public sealed partial class PrintRoom : Control
 		return Scenes.Build(where, at, year, yard, [.. Enumerable.Range(0, 5).Select(i => Lodger(track * 3 + i + 4))]);
 	}
 
-	private static Vector2I PlateOf(Place place) => place switch { PaintedRace => RacePlate, CoursePlace => CoursePlate, _ => Plate };
+	private static Vector2I PlateOf(Place place, string name) => place switch { PaintedRace => RacePlate, CoursePlace => CoursePlate, _ => name.StartsWith("barns/") ? BarnPlate : Plate };
 
 	private static Lodger Lodger(int which) => new(which + 1, Names[which % Names.Length], Coats[which % Coats.Length], false, 0.4f);
 
-	private async Task Take(Place place, Subject subject)
+	private async Task Take(Place place, Subject subject, Party party)
 	{
-		var horses = Enumerable.Range(0, 6).Select(i => Lodger(subject.Number + i)).ToList();
-		place.Play(subject.Name, new Party(horses, [], Barn(subject.Ink), 5));
-		place.Appear(PlateOf(place), 0);
+		place.Play(subject.Name, party);
+		place.Appear(PlateOf(place, subject.Name), 0);
 		var time = place.Scene.Still;
 		place.ShowAt(time, still: true);
 		await Keep(place, $"{subject.Name}_c");

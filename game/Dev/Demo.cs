@@ -29,12 +29,13 @@ public static class Demo
 		var args = (words ?? OS.GetCmdlineUserArgs()).Select(a => a.Split('=', 2)).Where(a => a.Length == 2).ToDictionary(a => a[0], a => a[1]);
 		if (!args.TryGetValue("demo", out var page))
 			return null;
+		Settings.CalmMotion = args.ContainsKey("calm");
 		if (page == "Title")
 			return new TitleScreen();
 		if (page == "New")
 			return new NewSeasonScreen();
 		page = page.Replace('_', ' ');
-		(Settings.Guide, Settings.CalmMotion) = (args.ContainsKey("guide"), args.ContainsKey("calm"));
+		Settings.Guide = args.ContainsKey("guide");
 		int Number(string name, int other) => args.TryGetValue(name, out var text) ? int.Parse(text) : other;
 		var week = Number("week", 1);
 		var phase = Enum.Parse<Phase>(args.GetValueOrDefault("phase", "Planning"));

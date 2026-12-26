@@ -21,13 +21,15 @@ namespace HorseGame.Barn;
 public sealed record YardPlan(string Name, Silks Silks, int Stalls, TimeOfYear Year, Setting Setting, Outfit Groom)
 {
 	/// <summary>Your own, this week.</summary>
-	public static YardPlan Now
+	public static YardPlan Now => At(Game.S.Week, Game.S.Me.Name, Game.S.Me.Silks, Game.S.Stalls, Game.S.Seed);
+
+	/// <summary>The one a season with this number opens with.</summary>
+	public static YardPlan First(string name, Silks silks, int stalls, ulong seed) => At(1, name, silks, stalls, seed);
+
+	private static YardPlan At(int week, string name, Silks silks, int stalls, ulong seed)
 	{
-		get
-		{
-			var (s, meet) = (Game.S, Game.Content.Meet(Game.S.Week));
-			return new YardPlan(s.Me.Name, s.Me.Silks, s.Stalls, Foliage.Of(meet.Id), Land.Of(Game.Content.Track(meet.Track).Name), Cast.Groom(Rng.Derive(s.Seed, "people"), s.Me.Silks));
-		}
+		var meet = Game.Content.Meet(week);
+		return new YardPlan(name, silks, stalls, Foliage.Of(meet.Id), Land.Of(Game.Content.Track(meet.Track).Name), Cast.Groom(Rng.Derive(seed, "people"), silks));
 	}
 }
 
@@ -166,9 +168,14 @@ public sealed partial class Yard : Node3D
 	}
 
 	/// <summary>Whether bales, barrow and saddles stand about in front of the row, or the walk is clear.</summary>
-	public void Clear(bool walk) => _things.Visible = !walk;
+	/// <param name="ends">Whether the flowers at the ends of the row are out of the way too.</param>
+	public void Clear(bool walk, bool ends = false)
+	{
+		_things.Visible = !walk;
+		_flowers.Visible = !ends;
+	}
 
-	private Node3D _things;
+	private Node3D _things, _flowers;
 
 	/// <summary>Where a door is along the row.</summary>
 	public float X(int door) => At(door, Doors);
@@ -202,6 +209,77 @@ public sealed partial class Yard : Node3D
 		_chosen = 0;
 		Visit(chosen, true);
 	}
+
+	/// <summary>Another barn takes the place of this one: other stalls and horses, other colours, and another name on the gable.</summary>
+	public void Become(YardPlan plan, List<Lodger> lodgers)
+	{
+		_plan = plan;
+		Build(lodgers);
+	}
+
+	/// <summary>The barn is painted in other colours, and there may be another name on its gable. The paint takes a moment to come.</summary>
+	public void Paint(Silks silks, string name)
+	{
+		_plan = _plan with { Silks = silks, Name = name };
+		_coats ??= Own();
+		var (from, to) = (_coat, House(silks));
+		void Coat(float share)
+		{
+			_coat = (from.Door.Lerp(to.Door, share), from.Trim.Lerp(to.Trim, share));
+			foreach (var (paint, door) in _coats)
+				paint.AlbedoColor = door ? _coat.Door : _coat.Trim;
+			Gable();
+		}
+		_fresh?.Kill();
+		if (Settings.CalmMotion || from == to)
+			Coat(1);
+		else
+			(_fresh = CreateTween()).TweenMethod(Callable.From<float>(Coat), 0f, 1f, 0.35);
+	}
+
+	/// <summary>The colours of the stable on the barn as they are at the moment.</summary>
+	private (Color Door, Color Trim) _coat;
+
+	/// <summary>Whatever is painted in them, and whether like the doors or like the woodwork. Null while the paint is that of the kit.</summary>
+	private List<(BaseMaterial3D Paint, bool Door)> _coats;
+	private Tween _fresh;
+
+	/// <summary>Gives this yard paint of its own. That of the kit is shared by all yards in the same colours.</summary>
+	private List<(BaseMaterial3D, bool)> Own()
+	{
+		var coats = new List<(BaseMaterial3D, bool)>();
+		foreach (var row in _stalls.GetChildren().OfType<MultiMeshInstance3D>())
+		{
+			var mesh = (ArrayMesh)row.Multimesh.Mesh.Duplicate();
+			for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+				if (mesh.SurfaceGetMaterial(i) is BaseMaterial3D { ResourceName: "Door" or "Trim" } old)
+				{
+					var paint = (BaseMaterial3D)old.Duplicate();
+					mesh.SurfaceSetMaterial(i, paint);
+					coats.Add((paint, paint.ResourceName == "Door"));
+				}
+			row.Multimesh.Mesh = mesh;
+		}
+		// The pieces with parts of their own were painted one by one.
+		foreach (var piece in _barn.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+			for (var i = 0; i < piece.GetSurfaceOverrideMaterialCount(); i++)
+				if (piece.GetSurfaceOverrideMaterial(i) is BaseMaterial3D { ResourceName: "Door" or "Trim" } paint)
+					coats.Add((paint, paint.ResourceName == "Door"));
+		return coats;
+	}
+
+	/// <summary>The name of the stable on a board across the gable.</summary>
+	private void Gable()
+	{
+		_board?.QueueFree();
+		_barn.AddChild(_board = new Node3D { Name = "Board" });
+		const float letters = 0.42f, high = 4.26f;
+		var wide = Skin.Title.GetStringSize(_plan.Name, fontSize: 96).X * letters / 96 + 0.55f;
+		_board.AddChild(new Shapes().Box(new Vector3(0, high, 0.62f), new Vector3(wide, 0.60f, 0.05f), _coat.Door.Darkened(0.18f)).Box(new Vector3(0, high, 0.60f), new Vector3(wide + 0.10f, 0.70f, 0.04f), new Color("c79a4b")).Stand(Vector3.Zero));
+		_board.AddChild(Kit.Sign(_plan.Name, Skin.Title, letters, new Color("f6ecd2"), new Vector3(0, high + 0.01f, 0.655f)));
+	}
+
+	private Node3D _stalls, _board;
 
 	// ---- What is where on the screen ----
 
@@ -464,6 +542,8 @@ public sealed partial class Yard : Node3D
 	{
 		_barn?.QueueFree();
 		_house?.QueueFree();
+		_fresh?.Kill();
+		(_board, _coats, _coat) = (null, null, House(_plan.Silks));
 		_row.Clear();
 		AddChild(_barn = new Node3D { Name = "Row" });
 		AddChild(_house = new Node3D { Name = "Horses" });
@@ -496,8 +576,9 @@ public sealed partial class Yard : Node3D
 			boarder.In.Play(lodgers[i].Resting ? Gait.Stand : Gait.Stall, 0);
 			_house.AddChild(boarder.In);
 		}
-		_barn.Strew(Kit.Mesh("yard_stall_a", paints), baskets, square: 200);
-		_barn.Strew(Kit.Mesh("yard_stall_b", paints), lamps, square: 200);
+		_barn.AddChild(_stalls = new Node3D { Name = "Stalls" });
+		_stalls.Strew(Kit.Mesh("yard_stall_a", paints), baskets, square: 200);
+		_stalls.Strew(Kit.Mesh("yard_stall_b", paints), lamps, square: 200);
 		var half = doors * Wide / 2;
 		foreach (var side in new[] { -1, 1 })
 		{
@@ -510,11 +591,7 @@ public sealed partial class Yard : Node3D
 		var vane = Kit.Piece("yard_vane").In(new Dictionary<string, Color> { ["Iron"] = new("171b1d") });
 		vane.Transform = new Transform3D(new Basis(Vector3.Up, -0.25f).Scaled(Vector3.One * 0.62f), new Vector3(-half * 0.62f, 5.22f, -3.1f));
 		_barn.AddChild(vane);
-		// The name of the stable on a board across the gable.
-		const float letters = 0.42f, high = 4.26f;
-		var wide = Skin.Title.GetStringSize(_plan.Name, fontSize: 96).X * letters / 96 + 0.55f;
-		_barn.AddChild(new Shapes().Box(new Vector3(0, high, 0.62f), new Vector3(wide, 0.60f, 0.05f), paints["Door"].Darkened(0.18f)).Box(new Vector3(0, high, 0.60f), new Vector3(wide + 0.10f, 0.70f, 0.04f), new Color("c79a4b")).Stand(Vector3.Zero));
-		_barn.AddChild(Kit.Sign(_plan.Name, Skin.Title, letters, new Color("f6ecd2"), new Vector3(0, high + 0.01f, 0.655f)));
+		Gable();
 		About(half, paints);
 	}
 
@@ -522,11 +599,12 @@ public sealed partial class Yard : Node3D
 	private void About(float half, Dictionary<string, Color> paints)
 	{
 		_barn.AddChild(_things = new Node3D { Name = "Things" });
+		_barn.AddChild(_flowers = new Node3D { Name = "Flowers" });
 		void Put(string model, float x, float z, float turn = 0, float size = 1, float y = 0)
 		{
 			var piece = Kit.Piece(model).In(paints);
 			piece.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(turn)).Scaled(Vector3.One * size), new Vector3(x, y, z));
-			(model is "hay_bale" or "wheelbarrow" or "saddle_rack" ? _things : _barn).AddChild(piece);
+			(model switch { "hay_bale" or "wheelbarrow" or "saddle_rack" => _things, "flower_tub" => _flowers, _ => _barn }).AddChild(piece);
 		}
 		foreach (var side in new[] { -1, 1 })
 		{

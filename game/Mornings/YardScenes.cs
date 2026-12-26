@@ -13,6 +13,8 @@ public sealed partial class YardPlace
 	{
 		if (card.StartsWith("letters/"))
 			return Letter(card[8..], party);
+		if (card.StartsWith("barns/"))
+			return Barn(card[6..], party);
 		_yard.Without([.. party.Horses.Select(h => h.Id)]);
 		_yard.Night(card is "early_start" or "film_study");
 		_yard.Clear(card is "race_routine" or "quiet_morning" or "feed_program" or "point_for_race" or "pedigree_study" or "film_study" or "repeat_dose" or "favourite_groom" or "rider_up");

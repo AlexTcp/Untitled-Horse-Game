@@ -67,6 +67,17 @@ public sealed partial class SeasonEngine
 		return engine;
 	}
 
+	/// <summary>
+	/// Which horses will stand in a barn when its season opens: the number of the season and the barn decide that alone. For
+	/// whoever is still choosing, so only what can be seen of them.
+	/// </summary>
+	public static List<(int Id, string Name, HorseLook Look)> HorsesOf(GameContent content, string barn, ulong seed)
+	{
+		var engine = new SeasonEngine(content, new SeasonState { Seed = seed, Barn = barn });
+		engine.MakeMine();
+		return [.. engine.S.Horses.Select(h => (h.Id, h.Name, h.Look))];
+	}
+
 	/// <summary>One of the season's random streams.</summary>
 	private Rng Stream(string name) => Rng.Stream(S.Seed, name);
 
@@ -98,9 +109,7 @@ public sealed partial class SeasonEngine
 		foreach (var def in Content.Trainers)
 			S.Stables.Add(new Stable { Id = S.Stables.Count, Def = def.Id, Name = def.Stable, Trainer = def.Trainer, Silks = def.Silks, Small = def.Small });
 
-		var rng = Stream("world");
-		foreach (var plan in barn.Horses)
-			AddMine(rng, plan);
+		var rng = MakeMine();
 		var harder = (S.Class - 1) * 1.5 - 0.7;
 		foreach (var stable in S.Stables.Skip(1))
 		{
@@ -113,6 +122,15 @@ public sealed partial class SeasonEngine
 				AddRival(rng, stable.Id, level, star);
 			}
 		}
+	}
+
+	/// <summary>The horses of the starting barn. The rest of the world comes out of the same stream after them.</summary>
+	private Rng MakeMine()
+	{
+		var rng = Stream("world");
+		foreach (var plan in Barn.Horses)
+			AddMine(rng, plan);
+		return rng;
 	}
 
 	private int DrawAge(Rng rng, TrainerDef def)

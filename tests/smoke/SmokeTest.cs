@@ -217,15 +217,27 @@ public partial class SmokeTest : Node
 		title = await Screen<TitleScreen>();
 		await Press(title, "New season");
 		setup = await Screen<NewSeasonScreen>();
+		// Every barn is looked at, and the first one taken.
+		var yard = setup.FindChildren("Fitting", "", true, false).OfType<Fitting>().Single();
+		for (var i = Game.Content.Barns.Count - 1; i >= 0; i--)
+		{
+			setup.Choose(Game.Content.Barns[i]);
+			await Frames();
+			Check(yard.Names.Count == Game.Content.Barns[i].Horses.Count, $"{Game.Content.Barns[i].Name} shows {yard.Names.Count} horses");
+		}
 		foreach (var pattern in ButtonsOf(setup).Where(b => b.Text == "" && b.Icon != null).ToList())
 			pattern.EmitSignal(BaseButton.SignalName.Pressed);
 		// Always the same season, so that a failure can be looked at again.
 		var number = setup.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Last(f => f.IsVisibleInTree());
 		number.Text = "4711";
+		var before = yard.Names[0];
 		number.EmitSignal(LineEdit.SignalName.TextChanged, "4711");
+		await Until(() => yard.Names[0] != before ? yard : null, "The horses of another season number");
+		var promised = yard.Names.ToList();
 		await Press(setup, "Open the barn");
 		await Screen<SeasonFrame>();
 		Check(Game.S.Seed == 4711, $"The season number was not taken: {Game.S.Seed}");
+		Check(Game.S.MyHorses.Select(h => h.Name).SequenceEqual(promised), $"Other horses came than stood at the doors: {string.Join(", ", promised)}");
 	}
 
 	private async Task Week()

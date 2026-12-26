@@ -151,20 +151,39 @@ public sealed partial class Person : Node3D
 		paint.SetShaderParameter("boots", o.Boots);
 		paint.SetShaderParameter("tweed", o.Tweed);
 		paint.SetShaderParameter("covered", o.Jacket);
-		if (o.Silks is { } silks)
-		{
-			paint.SetShaderParameter("pattern", (int)silks.Pattern);
-			Colour("main_colour", silks.Main);
-			Colour("second_colour", silks.Second);
-			paint.SetShaderParameter("sleeves", (int)silks.Sleeves);
-			Colour("sleeve_main", silks.SleeveMain);
-			Colour("sleeve_second", silks.SleeveSecond);
-			paint.SetShaderParameter("cap", (int)silks.Cap);
-			Colour("cap_main", silks.CapMain);
-			Colour("cap_second", silks.CapSecond);
-			Colour("hat", silks.CapMain);
-		}
+		if (o.Silks != null)
+			Paint(paint, o.Silks);
 		return paint;
+	}
+
+	private static void Paint(ShaderMaterial paint, Silks silks)
+	{
+		void Colour(string name, string hex) => paint.SetShaderParameter(name, new Color(hex));
+		paint.SetShaderParameter("pattern", (int)silks.Pattern);
+		Colour("main_colour", silks.Main);
+		Colour("second_colour", silks.Second);
+		paint.SetShaderParameter("sleeves", (int)silks.Sleeves);
+		Colour("sleeve_main", silks.SleeveMain);
+		Colour("sleeve_second", silks.SleeveSecond);
+		paint.SetShaderParameter("cap", (int)silks.Cap);
+		Colour("cap_main", silks.CapMain);
+		Colour("cap_second", silks.CapSecond);
+		Colour("hat", silks.CapMain);
+	}
+
+	/// <summary>A jockey on foot changes into other colours.</summary>
+	public void Wear(Silks silks)
+	{
+		Outfit = Outfit with { Silks = silks };
+		Paint(_paint, silks);
+	}
+
+	/// <summary>Another shirt and cap of the same cut.</summary>
+	public void Wear(string shirt, string hat)
+	{
+		Outfit = Outfit with { Shirt = shirt, HatColour = hat };
+		_paint.SetShaderParameter("shirt", new Color(shirt));
+		_paint.SetShaderParameter("hat", new Color(hat));
 	}
 
 	public static Color Lips(Outfit o) => new Color(o.Skin).Lerp(new Color(o.Woman ? "a8383c" : "9a5248"), o.Woman ? 0.62f : 0.42f);
