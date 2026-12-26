@@ -15,6 +15,7 @@ namespace HorseGame.Dev;
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
 /// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand, `until=letter letter=lost_goat` brings this letter.
+/// `demo=Horse` opens the album of `focus=ID` or of `lot=1` in the sale, with `scouted=1` as a clocker has seen it.
 /// `demo=Prints to=C:/dir` poses the scenes for the pictures on the cards.
 /// `demo=Cards percent=64` hangs up all training cards.
 /// `demo=Gallery` shows the studio's pictures of many horses, `demo=Press` the paper's photos of many races,
@@ -73,9 +74,13 @@ public static class Demo
 		if (page == "Cards")
 			return CardWall.Of(Number("percent", 64) / 100f, args.ContainsKey("refined"), Number("showing", 0), Number("from", 0));
 		if (page == "Press")
-			return PressWall.Of(bot, Number("count", 12));
+			return PressWall.Of(bot, Number("count", 12), Number("again", 0) > 0);
 		if (page == "Gallery")
 			return Gallery.Of(Enum.Parse<Barn.Shot>(args.GetValueOrDefault("shot", "Head")), Number("wide", 300), Number("high", 375), Number("from", 0));
+		if (Number("lot", 0) is > 0 and var lot)
+			focus = Game.S.Market[lot - 1].Horse;
+		if (args.ContainsKey("scouted"))
+			Game.S.Scouted[focus] = 2;
 		var frame = new SeasonFrame { Opening = page, Focus = focus };
 		if (page == "Race")
 			frame.Ready += () => Callable.From(() => frame.Watch(_won ?? Game.Engine.Run(Game.S.ThisWeek.First(Mine).Id))).CallDeferred();

@@ -11,13 +11,14 @@ namespace HorseGame.Ui;
 public partial class Booklet : Control
 {
 	/// <summary>Paper left free at the edge of a page, and what the cover and the leaves take up around it.</summary>
-	private const int Margin = 24, Round = 13;
+	private const int Margin = 24;
+	private int Round => _album ? 21 : 13;
 
 	/// <summary>A booklet is not made any wider than this, however wide the desk is.</summary>
 	private const float Widest = 1790;
 
 	private Color _cover;
-	private bool _single;
+	private bool _single, _album;
 	private ColorRect _paper;
 	private int _foot;
 	private readonly List<(Button Tab, bool Open)> _index = [];
@@ -32,6 +33,9 @@ public partial class Booklet : Control
 
 	public static Booklet Page(Color? cover = null, int page = 0) => new() { _cover = cover ?? Skin.Green, _single = true, _foot = page };
 
+	/// <summary>An album for photos: a heavier cover with brass on its corners, and leaves of card.</summary>
+	public static Booklet Album(Color cover) => new() { _cover = cover, _album = true };
+
 	public Booklet() => MouseFilter = MouseFilterEnum.Ignore;
 
 	public override void _Ready()
@@ -42,6 +46,8 @@ public partial class Booklet : Control
 		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Ui/booklet.gdshader") };
 		material.SetShaderParameter("cover", _cover);
 		material.SetShaderParameter("grain", Sheet.Grain);
+		material.SetShaderParameter("album", _album);
+		material.SetShaderParameter("board", _album ? 15 : 7);
 		AddChild(_paper = new ColorRect { Material = material, MouseFilter = MouseFilterEnum.Ignore }.Cover());
 		if (!_single)
 			AddChild(Left = new Control { Name = "Left", MouseFilter = MouseFilterEnum.Ignore }.Place(0, 0, 0.5f, 1, Round + Margin, Round + 11, -Margin - 4, -Round - 11));

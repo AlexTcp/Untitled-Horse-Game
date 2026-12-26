@@ -280,7 +280,8 @@ public static class Paper
 	}
 
 	/// <summary>How the race went for one horse, from the calls of the chart.</summary>
-	private static string Trip(Horse horse, RaceLine line, double margin)
+	/// <param name="margin">Lengths between the first two.</param>
+	public static string Trip(Horse horse, RaceLine line, double margin)
 	{
 		var (he, his) = (Cap(horse.He), horse.His);
 		var (first, turn, finish) = (line.Places[0], line.Places[Math.Max(0, line.Places.Count - 2)], line.Finish);

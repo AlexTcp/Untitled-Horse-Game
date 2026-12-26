@@ -67,6 +67,9 @@ public partial class HorseFigure : Node3D
 	private static readonly Dictionary<string, FigureModel> Worn = [];
 	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride), ("trot", TrotStride)];
 	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
+
+	/// <summary>Metres each foot stands forward of its place when a horse is stood up to be seen from its left: fore left, fore right, hind left, hind right.</summary>
+	private static readonly float[] StoodUp = [0.05f, -0.15f, -0.20f, 0.16f];
 	private const string TackModel = "res://assets/models/tack.glb";
 	private static readonly Lazy<FigureModel> Flowers = new(() => new FigureModel(TackModel, [.. Tacks.Select(name => name is "Flower" or "Leaf" ? name : "")]));
 
@@ -302,10 +305,16 @@ public partial class HorseFigure : Node3D
 	/// <param name="clip">"stand", "alert", "stall" with a hind foot resting, or "shod" with the left forefoot up in somebody's hands.</param>
 	/// <param name="low">How low it carries its head, see <see cref="Moment.Reach"/>. At 1.75 it grazes.</param>
 	/// <param name="aside">How far it looks to its left, in radians.</param>
-	public void Rest(string clip, double seconds, float low = 0, float aside = 0)
+	/// <param name="apart">1 stands it up as for a photographer on its left: the feet apart, so that all four legs are seen.</param>
+	public void Rest(string clip, double seconds, float low = 0, float aside = 0, float apart = 0)
 	{
 		SetProcess(false);
 		_pose.Mix(_model.Clips[clip], seconds);
+		for (var leg = 0; leg < Legs.Count && apart > 0; leg++)
+		{
+			var (forward, high) = Steps.Value.Hoof(_pose, leg);
+			Steps.Value.Lead(_pose, leg, forward + apart * StoodUp[leg], high);
+		}
 		CarryHead(low, aside);
 		_pose.Write(_horse);
 		SeatHand();

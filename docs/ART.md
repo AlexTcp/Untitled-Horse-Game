@@ -293,6 +293,26 @@ the tack hangs under it, and the crew sits at the long bench.
   lamp leaves the corners dark. The lamp is nearly white and stays under the level at which cream paper loses its print.
 - `demo=Barn seed=5 week=9` and then the page shows a small deck, `demo=Barn seed=9 week=24 barn=claiming plan=claiming` 26 cards and a crew of four.
 
+## The album of a horse
+
+A horse's page is an album (`Screens/HorseAlbum.cs`): cloth with brass on its corners, leaves of cream card laced with a cord (`Booklet.Album`), index tabs with
+a horse, a leaf and a cup. Photos have a white edge and are held by four paper corners (`Corners`). What is written beside them by hand belongs to the barn.
+
+- **The horse** stands on the lawn before its own barn, stood up as for a buyer: the feet apart so that all four legs are seen (`HorseFigure.Rest`, `apart`), the groom always
+  on the far side of its head (`Barn/Showing.cs`). One drags to walk round it, and the wheel comes closer. It never turns on a plate: the one who looks moves. A rival
+  stands before its own barn, in the colours of its house.
+- **Its races** are a strip of photos, the newest first. They are taken again from the charts (`Race/Remembered.cs`): in the last furlong everybody is where the chart has them, with
+  the number, the rider and the silks of that day. How they got there is made up, and so is the company in races nobody wrote down. The winter is black and white.
+  A click shows one large, on a card with scrolls in its corners, with what the chart says.
+- **Its family** is an engraved oak (`Screens/FamilyTree.cs`): the horse on the trunk, the sire at the left, the dam and her sire at the right, names on ribbons. The oak is cut by
+  `tools/prints/oak.py`; the places of its frames stand there and in `FamilyTree`. The heads are the real figures under the burin (`Studio.Cut`, `burin.gdshader`): lines run
+  round the form and swell with the dark, creases and edges are drawn, level lines behind. White in that picture is ink. What nobody ever saw is
+  drawn by lot from the name, but a grey always has a grey parent.
+- Beside the trunk stand the horses of the season with the same sire or the same dam's sire. They are links; one comes back with "Back to".
+- Everything about it that can be known is on the first leaf. Of a rival nobody has watched that is little, so its photos stand in rows of two.
+- `demo=Horse seed=5 week=9` shows an own horse, `lot=1` one of the sale, `focus=40` a rival, `scouted=1` one a clocker has watched, `demo=Gallery shot=Cut` the engraved heads,
+  `demo=Press week=1 again=1` photos from the charts beside the real ones.
+
 ## Portraits of the people
 
 Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn

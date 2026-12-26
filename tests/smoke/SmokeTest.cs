@@ -6,6 +6,7 @@ using Godot;
 using HorseGame.App;
 using HorseGame.Barn;
 using HorseGame.Core.Bots;
+using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
@@ -148,6 +149,35 @@ public partial class SmokeTest : Node
 		Check(board.Hung.SequenceEqual(Game.S.Standings().Where(x => !x.Small)), "The names do not hang in the order of the standings");
 	}
 
+	/// <summary>Turns over the leaves of a horse's album, looks up a relative and comes back, and walks round the horse.</summary>
+	private async Task Browse(SeasonFrame frame, Horse horse)
+	{
+		frame.OpenHorse(horse.Id);
+		await Frames();
+		HorseAlbum Album() => frame.FindChildren("HorseAlbum*", "", true, false).OfType<HorseAlbum>().Single(a => !a.IsQueuedForDeletion());
+		var table = Album().FindChildren("Turntable", "", true, false).OfType<Turntable>().Single();
+		table.Look(120, 10, 0.8f);
+		await Frames(2);
+		ButtonsOf(Album()).Single(b => b.TooltipText.StartsWith("Its family")).EmitSignal(BaseButton.SignalName.Pressed);
+		await Frames();
+		var kin = Game.S.Horses.Where(h => h.Id != horse.Id && (h.Sire == horse.Sire || h.DamSire == horse.DamSire)).ToList();
+		var tree = Album().FindChildren("*", "Control", true, false).OfType<FamilyTree>().Single();
+		if (kin.Count > 0)
+		{
+			tree.Visit(kin[0].Id);
+			await Frames();
+			await Press(Album(), $"Back to {horse.Name}");
+			Check(Album().FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Contains(horse.Dam)), "The album did not come back from a relative");
+		}
+		if (horse.Lines.Count > 0)
+		{
+			Album().Enlarge(horse.Lines.Count - 1);
+			await Frames();
+			await Press(frame, "Back to the album");
+		}
+		await Press(frame, "Close");
+	}
+
 	/// <summary>Every kind of card in the deck hangs in the tack room, equal ones over each other.</summary>
 	private void OnTheWall(SeasonFrame frame)
 	{
@@ -259,9 +289,7 @@ public partial class SmokeTest : Node
 		if (s.EnteredIn(runner.Id) == null)
 			await Press(frame, "Enter anyway"); // a tag well below what the horse is worth is asked about first
 		Check(s.EnteredIn(runner.Id) == race, "The entry was not taken");
-		frame.OpenHorse(runner.Id);
-		await Frames();
-		await Press(frame, "Close");
+		await Browse(frame, runner);
 
 		await Press(frame, "Barn");
 		await Press(frame, "Go racing");

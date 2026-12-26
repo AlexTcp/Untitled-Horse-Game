@@ -15,8 +15,8 @@ namespace HorseGame.Screens;
 using Figures = HorseGame.Core.Season.Figures;
 
 /// <summary>
-/// Everything known about one horse, on one sheet. Your own show what the barn believes; for a rival's horse there is
-/// only what anyone can read in the past performances.
+/// Everything known about one horse. Your own show what the barn believes; for a rival's horse there is only what anyone can
+/// read in the past performances. <see cref="HorseAlbum"/> puts it on its pages.
 /// </summary>
 public static class HorsePage
 {
@@ -29,103 +29,26 @@ public static class HorsePage
 		(Attr.Sense, "Racing Sense", "Settles, saves energy, takes openings and does what the rider asks."),
 	];
 
+	/// <summary>Opens its album over the page.</summary>
 	public static Overlay Open(SeasonFrame frame, int id)
 	{
 		Overlay sheet = null;
-		sheet = Overlay.Of(() => Build(frame, Game.S.Horse(id), () => sheet), new Vector2(1240, 810));
+		var reading = new HorseAlbum.Reading { Horse = id };
+		sheet = Overlay.Of(() => HorseAlbum.Of(frame, reading, () => sheet), HorseAlbum.Whole);
 		return sheet;
 	}
 
-	private static Control Build(SeasonFrame frame, Horse horse, Func<Overlay> sheet)
-	{
-		var s = Game.S;
-		var mine = horse.Stable == SeasonState.Mine;
-		var stable = s.Stables[horse.Stable];
-		var sale = s.Market.Find(m => m.Horse == horse.Id);
-		var insight = mine || sale != null || s.Scouted.ContainsKey(horse.Id);
-
-		// Left: the picture and who it is.
-		var wins = s.Pictures.Where(p => p.Horse == horse.Id).Reverse().ToList();
-		var left = Lay.Column(8, HorsePicture.Of(horse, 400, 340), Plate.Of(horse.Name, 24, 400));
-		left.AddChild(Say.Data($"{Words.Kind(horse)}{(horse.BarnName != "" && mine ? $"  ·  \"{horse.BarnName}\" in the barn" : "")}", 18, Skin.Ink, HorizontalAlignment.Center));
-		left.AddChild(Say.Data($"By {horse.Sire} out of {horse.Dam}, by {horse.DamSire}", 17, Skin.InkSoft, HorizontalAlignment.Center));
-		left.AddChild(mine
-			? Lay.Row(8, Lay.Push(), Badge.Of(stable.Silks, 30), Say.Data(stable.Name, 17), Lay.Push())
-			: Lay.Row(12, Portrait.Of(stable.Trainer, 76), Lay.Column(0, Lay.Row(8, Say.Bold(stable.Trainer, 19), Badge.Of(stable.Silks, 24)), Say.Data(stable.Name, 16, Skin.InkSoft), Game.Content.Trainers.Find(t => t.Id == stable.Def)?.About is { Length: > 0 } about ? Say.Quote(about, 15) : null).Wide().Level()));
-		left.AddChild(Sheet.Hair());
-		if (Game.Content.Sire(horse.Sire) is { Text: not "" } sire)
-			left.AddChild(Note("quill", $"{horse.Sire}: {sire.Text}"));
-		if (horse.Origin != "" && mine)
-			left.AddChild(Note("letter", horse.Origin));
-		if (insight)
-		{
-			left.AddChild(Note("heart", horse.Known.KnowsTemper ? Effects.Speak(horse, Advice.TemperText(horse.Temperament)) : "Nobody can say yet what sort of character this is."));
-			foreach (var quirk in horse.Quirks.Where(horse.Known.KnowsQuirk).Select(Game.Content.Quirk))
-				left.AddChild(Note(quirk.Good > 0 ? "star" : quirk.Good < 0 ? "eye" : "leaf", Words.Habit(horse, quirk)));
-			if (Advice.RunText(horse) is { } run)
-				left.AddChild(Note("bolt", Effects.Speak(horse, run)));
-			if (horse.Known.Growth >= 1)
-				left.AddChild(Note("easy", horse.Growth switch { Growth.Early => "An early sort: what you see now is most of it.", Growth.Late => "A late sort: give it time, and it will repay you.", _ => "Comes on at an ordinary pace." }));
-			if (horse.Known.Response >= 1)
-				left.AddChild(Note("work", horse.Response > 1.15 ? "Learns fast: every lesson counts double with this one." : horse.Response < 0.85 ? "Learns slowly. Be patient." : "Takes to work like most horses."));
-		}
-
-		if (wins.Count > 0)
-		{
-			left.AddChild(Sheet.Hair());
-			left.AddChild(Say.Head(wins.Count == 1 ? "A win this season, in your silks" : $"{wins.Count} wins this season, in your silks"));
-			left.AddChild(HorsePicture.Of(horse, 400, 269, Barn.Shot.Win));
-			foreach (var win in wins)
-				left.AddChild(Say.Para($"Week {win.Week}: {win.Race}, by {Units.Margin(win.Margin)}. {win.Jockey} up.", 16, win.Big ? Skin.Burgundy : Skin.InkSoft));
-		}
-
-		// Right: ability, trips, surfaces, remarks.
-		var right = Lay.Column(8);
-		if (insight)
-			right.AddChild(Lay.Row(24, Ability(horse, mine).Wide(1.25f), Suits(horse).Wide()));
-		else
-			right.AddChild(Lay.Row(20, Lay.Column(4, Say.Head("From the past performances"), Say.Data($"Usually runs as: {Words.Style(horse)}", 18), Say.Data($"Best recent figure: {(horse.Lines.Count == 0 ? "none" : horse.Lines.TakeLast(6).Max(l => l.Figure))}", 18), Say.Data($"Worth about {Words.Money(Figures.Value(horse))}", 18)).Wide(), Say.Quote("Not your horse: this is what the public knows. A clocker's notebook tells you more.", 16).Wide()));
-		right.AddChild(Lay.Row(8, Say.Head("Past performances"), Lay.Push(), Say.Data($"Career {Words.Record(horse)}", 17, Skin.InkSoft)));
-		right.AddChild(Past(horse).Tall(1.6f));
-		if (insight && horse.Known.Remarks.Count > 0)
-		{
-			var remarks = Lay.Column(3);
-			foreach (var remark in horse.Known.Remarks.AsEnumerable().Reverse().Take(16))
-				remarks.AddChild(Lay.Row(8, Say.Data(remark.Week < 1 ? "Winter" : $"Week {remark.Week}", 15, Skin.InkSoft).Sized(54).Top(), Say.Para(remark.Text, 16), Say.Data(remark.Who, 15, Skin.InkSoft).Top()));
-			right.AddChild(Say.Head("What has been said"));
-			right.AddChild(Lay.Scroll(Lay.Pad(remarks, 0, 0, 8, 0)).Tall());
-		}
-
-		var foot = Lay.Row(8);
-		if (mine)
-		{
-			foot.AddChild(Buttons.Make("Barn name", () => frame.Put(Rename(frame, horse)), icon: "pen"));
-			foot.AddChild(Buttons.Make($"Sell for {Words.Money(Game.Engine.SalePrice(horse))}", () => Sell(frame, horse, sheet), icon: "coin")
-				.Unless(s.Phase is not (Phase.Planning or Phase.Break) ? "Not while racing is on" : s.MyHorses.Count() <= 1 ? "A barn needs at least one horse" : null));
-			foot.AddChild(Say.Data(Market(horse), 16, Skin.InkSoft));
-			if (horse.PointedAt > 0)
-				foot.AddChild(Say.Data($"Pointed at week {horse.PointedAt}", 17, Skin.Plum));
-			if (s.Week < horse.JailUntil)
-				foot.AddChild(Say.Data($"Must run for {Words.Money(horse.JailTag)} or more until week {horse.JailUntil}", 17, Skin.InkSoft));
-		}
-		foot.AddChild(Lay.Push());
-		foot.AddChild(Buttons.Primary("Close", () => sheet().Close()));
-
-		var columns = Lay.Row(26, Lay.Scroll(left).Sized(410), right.Wide());
-		return Sheet.Of(Lay.Column(12, columns.Tall(), foot), 26);
-	}
-
 	/// <summary>What buyers see in the horse against what the barn sees: the moment to sell is when they see more.</summary>
-	private static string Market(Horse horse)
+	internal static string Market(Horse horse)
 	{
 		var (theirs, ours) = (Figures.InTheMarket(horse), Figures.Trips.Max(f => Figures.Rating(Advice.Now(horse), f)));
 		return Math.Abs(theirs - ours) < 1.5 ? $"Buyers take {horse.Him} for a {theirs:0}, and so do we."
 			: $"Buyers {(horse.Lines.Count > 0 ? $"go by {horse.His} last races and see" : $"have never seen {horse.Him} run and hope for")} a {theirs:0}. We make {horse.Him} a {ours:0}.";
 	}
 
-	private static Control Note(string icon, string text) => Lay.Row(8, Icons.Icon(icon, 18, Skin.Green).Top(), Say.Para(text, 16));
+	internal static Control Note(string icon, string text) => Lay.Row(8, Icons.Icon(icon, 18, Skin.Green).Top(), Say.Para(text, 16).Top());
 
-	private static Control Ability(Horse horse, bool mine)
+	internal static Control Ability(Horse horse, bool mine)
 	{
 		var grid = Lay.Grid(3, 10, 5);
 		foreach (var (attr, name, hint) in Abilities)
@@ -142,7 +65,7 @@ public static class HorsePage
 			Say.Para("Green: today, as near as the barn can tell. Brass: what it may grow into. 60 is a useful racehorse.", 14, Skin.InkSoft, Skin.Data));
 	}
 
-	private static Control Suits(Horse horse)
+	internal static Control Suits(Horse horse)
 	{
 		var known = horse.Known;
 		var grid = Lay.Grid(2, 12, 0);
@@ -159,39 +82,44 @@ public static class HorsePage
 	}
 
 	/// <summary>Past performances, newest first, the way they are printed: every race on one line and its note under it.</summary>
-	public static Control Past(Horse horse, int most = 30)
+	/// <param name="open">Shows the race of a line, by its number among all of the horse.</param>
+	/// <param name="slim">The rider goes to the note, where a line is too short for both.</param>
+	internal static Control Past(Horse horse, Action<int> open, bool slim)
 	{
 		(string Name, float Width, HorizontalAlignment Align)[] columns =
 		[
-			("WEEK", 42, HorizontalAlignment.Left), ("TRACK", 38, HorizontalAlignment.Left), ("TRIP", 48, HorizontalAlignment.Left), ("GOING", 56, HorizontalAlignment.Left), ("CLASS", 58, HorizontalAlignment.Left),
-			("CALLS", 56, HorizontalAlignment.Left), ("FINISH", 56, HorizontalAlignment.Left), ("BEHIND", 42, HorizontalAlignment.Right), ("FIG", 26, HorizontalAlignment.Right), ("RIDER", 90, HorizontalAlignment.Left),
+			("WEEK", 44, HorizontalAlignment.Left), ("TRACK", 40, HorizontalAlignment.Left), ("TRIP", 54, HorizontalAlignment.Left), ("GOING", 58, HorizontalAlignment.Left), ("CLASS", 74, HorizontalAlignment.Left),
+			("CALLS", 60, HorizontalAlignment.Left), ("FINISH", 58, HorizontalAlignment.Left), ("BEHIND", 44, HorizontalAlignment.Right), ("FIG", 28, HorizontalAlignment.Right), ("RIDER", 80, HorizontalAlignment.Left),
 		];
-		var head = Lay.Row(8);
-		foreach (var (name, width, align) in columns)
-			head.AddChild(Say.Cell(name, width, 13, Skin.InkSoft, align, bold: true));
-		head.AddChild(Say.Cell("COMMENT", 60, 13, Skin.InkSoft, bold: true).Wide());
+		if (slim)
+			columns = columns[..^1];
+		Label Wide(Label cell, int column) => column == 9 ? cell.Wide() : cell;
+		var head = Lay.Row(slim ? 6 : 8);
+		for (var i = 0; i < columns.Length; i++)
+			head.AddChild(Wide(Say.Cell(columns[i].Name, columns[i].Width, 13, Skin.InkSoft, columns[i].Align, bold: true), i));
 		var rows = Lay.Column(1);
-		foreach (var line in horse.Lines.AsEnumerable().Reverse().Take(most))
+		for (var number = horse.Lines.Count - 1; number >= 0; number--)
 		{
+			var (line, chosen) = (horse.Lines[number], number);
 			var won = line.Finish == 1;
 			string[] cells =
 			[
 				line.Week < 1 ? "Winter" : line.Week.ToString(), line.Track, Units.ShortDistance(line.Furlongs), $"{line.Going}{(line.Surface == Surface.Turf ? " T" : line.Surface == Surface.Synthetic ? " S" : "")}", line.Class,
 				string.Join(" ", line.Places.Take(Math.Max(0, line.Places.Count - 1))), $"{SeasonEngine.Ordinal(line.Finish)} of {line.Field}", won ? "–" : Units.ShortMargin(line.Behind), line.Figure.ToString(), Words.Charted(line.Jockey),
 			];
-			var row = Lay.Row(8);
+			var row = Lay.Row(slim ? 6 : 8);
 			for (var i = 0; i < columns.Length; i++)
-				row.AddChild(Say.Cell(cells[i], columns[i].Width, 16, won && i is 6 or 8 ? Skin.Burgundy : Skin.Ink, columns[i].Align, bold: i is 6 or 8));
-			row.AddChild(Say.Note(line.Note + (line.ClaimedBy != "" ? $". Claimed by {line.ClaimedBy}" : line.Tag > 0 && line.Class.StartsWith("OC") ? ". In for the tag" : "")).Wide().Hint($"{line.Note}\nWon by {line.Winner}{(line.Second != "" ? $" from {line.Second}" : "")} in {Units.Time(line.WinningTime)}{(line.Earned > 0 ? $". Earned {Words.Money(line.Earned)}" : "")}"));
-			rows.AddChild(row);
+				row.AddChild(Wide(Say.Cell(cells[i], columns[i].Width, 17, won && i is 6 or 8 ? Skin.Burgundy : Skin.Ink, columns[i].Align, bold: i is 6 or 8), i));
+			var note = Say.Note((slim ? $"{cells[9]}: " : "") + line.Note + (line.ClaimedBy != "" ? $". Claimed by {line.ClaimedBy}" : line.Tag > 0 && line.Class.StartsWith("OC") ? ". In for the tag" : ""));
+			rows.AddChild(Pick.Row(Lay.Column(-3, row, Lay.Pad(note.Wide(), (int)columns[0].Width + (slim ? 6 : 8), 0, 0, 0)), false, () => open(chosen), slim: true, printed: true).Hint($"Won by {line.Winner}{(line.Second != "" ? $" from {line.Second}" : "")} in {Units.Time(line.WinningTime)}{(line.Earned > 0 ? $". Earned {Words.Money(line.Earned)}" : "")}"));
 			rows.AddChild(Sheet.Hair(new Color(Skin.PaperEdge, 0.4f)));
 		}
 		if (horse.Lines.Count == 0)
 			rows.AddChild(Say.Quote(horse.Career().Starts == 0 ? "Has never run." : "Ran far from here, and nobody has the charts.", 17));
-		return Lay.Column(2, head, Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
+		return Lay.Column(2, Lay.Pad(head, 7, 0, 0, 0), Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall());
 	}
 
-	private static Overlay Rename(SeasonFrame frame, Horse horse)
+	internal static Overlay Rename(SeasonFrame frame, Horse horse)
 	{
 		Overlay sheet = null;
 		sheet = Overlay.Of(() =>
@@ -210,7 +138,7 @@ public static class HorsePage
 		return sheet;
 	}
 
-	private static void Sell(SeasonFrame frame, Horse horse, Func<Overlay> page) =>
+	internal static void Sell(SeasonFrame frame, Horse horse, Func<Overlay> page) =>
 		frame.Put(Ask.Open($"Sell {horse.Name}?", horse.Off
 			? $"Somebody with time and a paddock pays {Words.Money(Game.Engine.SalePrice(horse))} for {horse.Name} as things are. Sound, it would be a good deal more."
 			: $"A buyer pays {Words.Money(Game.Engine.SalePrice(horse))} today and the van comes this afternoon. {horse.Name} will be racing for someone else."
