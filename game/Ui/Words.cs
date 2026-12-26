@@ -21,6 +21,9 @@ public static class Words
 		return $"most likely runs {low:0} to {high:0}";
 	}
 
+	/// <summary>How a race was won: "by 2½ lengths", "in a dead heat".</summary>
+	public static string By(double lengths) => lengths < 0.01 ? "in a dead heat" : $"by {Units.Margin(lengths)}";
+
 	/// <summary>"4yo bay filly".</summary>
 	public static string Kind(Horse horse) => $"{horse.Age}yo {horse.CoatName} {horse.SexName}";
 

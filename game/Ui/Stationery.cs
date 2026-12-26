@@ -63,7 +63,7 @@ public partial class PadLeaf : PanelContainer
 		DrawStyleBox(Skin.Box(new Color("f4ebbd"), 3, null, 0, 0, 13), all);
 		DrawTextureRect(Sheet.Grain, all, true, new Color(1, 1, 1, 0.45f));
 		for (var y = Head + 3 + Pitch; y < Size.Y - 6; y += Pitch)
-			DrawLine(new Vector2(0, y), new Vector2(Size.X, y), new Color("7fa3b8", 0.42f), 1);
+			DrawLine(new Vector2(0, y), new Vector2(Size.X, y), new Color("7fa3b8", 0.42f), this.Thin());
 		// The strip it was glued to, with the row of small holes it is torn off by.
 		DrawStyleBox(Skin.Box(new Color("5d2a2c"), 3), new Rect2(0, 0, Size.X, Head - 3));
 		DrawLine(new Vector2(3, 1.5f), new Vector2(Size.X - 3, 1.5f), new Color(1, 1, 1, 0.22f), 1);

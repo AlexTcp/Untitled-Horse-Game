@@ -277,9 +277,9 @@ public partial class Between : Label
 		var free = (Size.X - _font.GetStringSize(Text, fontSize: _size).X) / 2 - 12;
 		if (free < 8 || GetLineCount() > 1)
 			return;
-		var (y, ink) = (Mathf.Round(Size.Y / 2) + 0.5f, new Color(Skin.InkSoft, 0.55f));
-		DrawLine(new Vector2(0, y), new Vector2(free, y), ink, 1);
-		DrawLine(new Vector2(Size.X - free, y), new Vector2(Size.X, y), ink, 1);
+		var (y, ink) = (Mathf.Round(Size.Y / 2), new Color(Skin.InkSoft, 0.55f));
+		DrawRect(new Rect2(0, y, free, this.Thin()), ink);
+		DrawRect(new Rect2(Size.X - free, y, free, this.Thin()), ink);
 	}
 }
 

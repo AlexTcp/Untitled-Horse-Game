@@ -68,7 +68,14 @@ public partial class Sheet : PanelContainer
 	public static Control Rule(Color? color = null) => new Ruler { Ink = color ?? Skin.Green, CustomMinimumSize = new Vector2(0, 7), MouseFilter = MouseFilterEnum.Ignore };
 
 	/// <summary>One hair line, the full width.</summary>
-	public static Control Hair(Color? color = null) => new ColorRect { Color = color ?? new Color(Skin.PaperEdge, 0.8f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = MouseFilterEnum.Ignore };
+	public static Control Hair(Color? color = null) => new Thread { Ink = color ?? new Color(Skin.PaperEdge, 0.8f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = MouseFilterEnum.Ignore };
+
+	private partial class Thread : Control
+	{
+		public Color Ink;
+
+		public override void _Draw() => DrawRect(new Rect2(0, 0, Size.X, Math.Max(Size.Y, this.Thin())), Ink);
+	}
 
 	private partial class Ruler : Control
 	{
@@ -77,7 +84,7 @@ public partial class Sheet : PanelContainer
 		public override void _Draw()
 		{
 			DrawRect(new Rect2(0, 0, Size.X, 3), Ink);
-			DrawRect(new Rect2(0, 5, Size.X, 1), Ink);
+			DrawRect(new Rect2(0, 5, Size.X, this.Thin()), Ink);
 		}
 	}
 }

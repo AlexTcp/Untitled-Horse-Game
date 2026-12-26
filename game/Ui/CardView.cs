@@ -130,7 +130,7 @@ public partial class CardView : Control
 		Effects(lines, size, text - less, true);
 
 		// Foot: whom it is for.
-		DrawLine(new Vector2(16, foot - 15), new Vector2(Face.X - 16, foot - 15), new Color(Skin.PaperEdge, 0.9f), 1);
+		DrawLine(new Vector2(16, foot - 15), new Vector2(Face.X - 16, foot - 15), new Color(Skin.PaperEdge, 0.9f), this.Thin());
 		DrawString(Skin.DataBold, new Vector2(10, foot), Target(), HorizontalAlignment.Left, 110, 13, Skin.InkSoft);
 		if (Def.Rarity != Rarity.Starter && _showing == Face.X)
 			DrawString(Skin.DataBold, new Vector2(Face.X - 80, foot), Def.Rarity.ToString(), HorizontalAlignment.Right, 70, 13, Def.Rarity switch { Rarity.Rare => Skin.Burgundy, Rarity.Uncommon => Skin.Brass.Darkened(0.2f), _ => Skin.InkSoft });

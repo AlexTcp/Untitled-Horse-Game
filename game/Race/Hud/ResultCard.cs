@@ -30,7 +30,7 @@ public partial class ResultCard : PanelContainer
 			Lay.Row(12, Badge.Of(show.Runners[show.Result.Runners[0].Index].Silks, 46), Skin.Text("Official Result", Skin.TitleHeavy, 28, Skin.Green), Lay.Push(), Skin.Text(Units.Time(show.Result.FinalTime), Skin.DataBold, 28, Skin.Burgundy)),
 			new ColorRect { Color = Skin.Brass, CustomMinimumSize = new Vector2(0, 2) },
 			rows,
-			new ColorRect { Color = Skin.PaperEdge, CustomMinimumSize = new Vector2(0, 1) },
+			Sheet.Hair(Skin.PaperEdge),
 			show.Win == null
 				? Lay.Row(10, Buttons.Make("Replay", replay).Wide(), Buttons.Primary("Continue", leave).Wide())
 				: Lay.Column(8, Buttons.Primary("To the winner's circle", circle).Wide(), Lay.Row(10, Buttons.Make("Replay", replay).Wide(), Buttons.Make("Continue", leave).Wide()))));

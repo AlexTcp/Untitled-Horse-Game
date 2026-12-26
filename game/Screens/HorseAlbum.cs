@@ -285,7 +285,7 @@ internal sealed partial class HorseAlbum : Control
 		name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		name.CustomMinimumSize = new Vector2(60, 0);
 		name.AddThemeConstantOverride("line_spacing", -4);
-		return Lay.Column(-1, name, Say.Para($"Week {win.Week}, by {Units.Margin(win.Margin)}. {win.Jockey} up, {Words.Money(win.Earned)}.", text, Skin.Navy, Skin.Hand));
+		return Lay.Column(-1, name, Say.Para($"Week {win.Week}, {Words.By(win.Margin)}. {win.Jockey} up, {Words.Money(win.Earned)}.", text, Skin.Navy, Skin.Hand));
 	}
 }
 

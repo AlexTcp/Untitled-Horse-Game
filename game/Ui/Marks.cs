@@ -106,7 +106,7 @@ public partial class Band : Control
 		var middle = Size.Y / 2;
 		DrawStyleBox(Skin.Box(Skin.PaperShade.Darkened(0.08f), 3), new Rect2(0, middle - 4, Size.X, 8));
 		for (var tick = 40; tick < 100; tick += 10)
-			DrawLine(new Vector2(At(tick), middle - 4), new Vector2(At(tick), middle + 4), new Color(Skin.Paper, 0.75f), 1);
+			DrawLine(new Vector2(At(tick), middle - 4), new Vector2(At(tick), middle + 4), new Color(Skin.Paper, 0.75f), this.Thin());
 		if (_ceiling != null)
 			Smear(At(_ceiling.Band.Low), At(_ceiling.Band.High), middle, 4, new Color(Skin.Brass, 0.62f));
 		Smear(At(_now.Band.Low), At(_now.Band.High), middle, Size.Y / 2, Skin.GreenMid);
@@ -150,10 +150,10 @@ public partial class TripCurve : Control
 		}
 		DrawColoredPolygon([new Vector2(X(5), floor), .. line, new Vector2(X(12), floor)], new Color(Skin.GreenMid, 0.28f));
 		DrawPolyline([.. line], Skin.Green, 2.2f, true);
-		DrawLine(new Vector2(X(5), floor), new Vector2(X(12), floor), new Color(Skin.Ink, 0.5f), 1);
+		DrawLine(new Vector2(X(5), floor), new Vector2(X(12), floor), new Color(Skin.Ink, 0.5f), this.Thin());
 		foreach (var f in new[] { 5, 6, 7, 8, 9, 10, 12 })
 		{
-			DrawLine(new Vector2(X(f), floor), new Vector2(X(f), floor + 3), new Color(Skin.Ink, 0.5f), 1);
+			DrawLine(new Vector2(X(f), floor), new Vector2(X(f), floor + 3), new Color(Skin.Ink, 0.5f), this.Thin());
 			DrawString(Skin.Data, new Vector2(X(f) - 20, Size.Y - 2), Units.ShortDistance(f), HorizontalAlignment.Center, 40, 14, Skin.InkSoft);
 		}
 		if (_mark > 0)

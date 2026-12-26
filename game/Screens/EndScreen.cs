@@ -79,7 +79,7 @@ public partial class EndScreen : Control
 	private static string Moment(Horse horse)
 	{
 		if (S.Pictures.Where(p => p.Horse == horse.Id).OrderByDescending(p => p.Cup).ThenByDescending(p => p.Big).ThenByDescending(p => p.Earned).FirstOrDefault() is { } win)
-			return win.Big ? $"Week {win.Week}: the {win.Race}!" : $"Week {win.Week}: won by {Units.Margin(win.Margin)}!";
+			return win.Big ? $"Week {win.Week}: the {win.Race}!" : $"Week {win.Week}: won {Words.By(win.Margin)}!";
 		var best = Raced(horse).Where(l => l.Finish > 0).OrderBy(l => l.Finish).ThenByDescending(l => l.Earned).FirstOrDefault();
 		return best == null ? "Next year, then." : $"{SeasonEngine.Ordinal(best.Finish)} of {best.Field} in week {best.Week}. Next year, then.";
 	}
@@ -166,7 +166,7 @@ public partial class EndScreen : Control
 			}
 			var race = Say.Title(win.Race, 26, win.Big ? Skin.Burgundy : null);
 			Say.Fit(race, wide - 330, 26, 17);
-			var told = Lay.Column(-1, Say.Bold(win.Name, 21), race, Say.Para($"Week {win.Week}, by {Units.Margin(win.Margin)}. {win.Jockey} up, {Words.Money(win.Earned)}.", 24, Skin.Navy, Skin.Hand));
+			var told = Lay.Column(-1, Say.Bold(win.Name, 21), race, Say.Para($"Week {win.Week}, {Words.By(win.Margin)}. {win.Jockey} up, {Words.Money(win.Earned)}.", 24, Skin.Navy, Skin.Hand));
 			var foot = Lay.Row(8, Buttons.Make("Earlier", () => Leaf(-1), icon: "left", sound: "page").Unless(index == 0 ? "This was the first win of the season" : null), Buttons.Make("Later", () => Leaf(1), icon: "right", sound: "page").Unless(index == S.Pictures.Count - 1 ? "This was the last win of the season" : null), Buttons.Primary("Back", () => sheet.Close()));
 			return Cabinet.Of(Lay.Column(10, HorsePicture.Of(S.Horse(win.Horse), wide, Mathf.Round(wide / 1.5f), Shot.Win, win.Week), Lay.Row(16, told.Wide(), foot.Level()).Sized(wide)));
 		}, new Vector2(wide + 110, 880));
@@ -247,7 +247,7 @@ public partial class EndScreen : Control
 		{
 			var title = Say.Cell(win.Name, 60, 19, win.Big ? Skin.Burgundy : null, bold: true).Wide();
 			var row = Lay.Panel(Skin.Box(new Color(0, 0, 0, 0), 3, null, 0, 6, 0), Lay.Row(10, Lay.Column(-3, Say.Data("Week", 14, Skin.InkSoft, HorizontalAlignment.Center), Say.Bold(win.Week.ToString(), 21, Skin.InkSoft, HorizontalAlignment.Center)).Sized(36).Level(),
-				Lay.Column(-2, Lay.Row(6, title, win.Big ? Icons.Icon("cup", 18, Skin.Brass).Level() : null, Say.Data(Words.Money(win.Earned), 17)), Say.Cell(win.Race.Replace("Allowance Optional", "Optional"), 60, 17).Wide(), Say.Cell($"by {Units.Margin(win.Margin)}, {win.Jockey} up", 60, 16, Skin.InkSoft).Wide()).Wide()));
+				Lay.Column(-2, Lay.Row(6, title, win.Big ? Icons.Icon("cup", 18, Skin.Brass).Level() : null, Say.Data(Words.Money(win.Earned), 17)), Say.Cell(win.Race.Replace("Allowance Optional", "Optional"), 60, 17).Wide(), Say.Cell($"{Words.By(win.Margin)}, {win.Jockey} up", 60, 16, Skin.InkSoft).Wide()).Wide()));
 			(row.MouseFilter, row.MouseDefaultCursorShape) = (MouseFilterEnum.Pass, CursorShape.PointingHand);
 			row.MouseEntered += () =>
 			{

@@ -8,6 +8,9 @@ public static class Lay
 	/// <summary>Whether a page has less width than usual, because everything is shown larger. Pages then leave out what matters least.</summary>
 	public static bool Narrow(Control page) => page.GetViewportRect().Size.X < 1500;
 
+	/// <summary>How thick a hair line is drawn here: one unit, but never less than a pixel of the screen. In a small window it would fall between two of them.</summary>
+	public static float Thin(this CanvasItem item) => Mathf.Max(1, 1 / Mathf.Max(0.1f, item.GetViewportTransform().Scale.Y * item.GetGlobalTransform().Scale.Y));
+
 	public static HBoxContainer Row(int gap, params Control[] children) => Stack(new HBoxContainer(), gap, children);
 
 	public static VBoxContainer Column(int gap, params Control[] children) => Stack(new VBoxContainer(), gap, children);

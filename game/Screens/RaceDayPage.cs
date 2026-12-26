@@ -189,7 +189,7 @@ public partial class RaceDayPage : Page
 		var (line, runner) = (outcome.Lines[0], outcome.Result.Runners[0]);
 		var horse = S.Horse(runner.Entrant.HorseId);
 		var stable = S.Stables[horse.Stable];
-		var second = outcome.Lines.Count > 1 ? $" by {Units.Margin(outcome.Lines[1].Behind)}" : "";
+		var second = outcome.Lines.Count > 1 ? $" {Words.By(outcome.Lines[1].Behind)}" : "";
 		return Lay.Column(12, Lay.Row(18, Badge.Of(stable.Silks, 128), Lay.Column(3, Say.Title($"{horse.Name} wins{second}", 25), Say.Data($"{Words.Kind(horse)}, trained by {stable.Trainer}, {line.Jockey} up", 17, Skin.InkSoft), Say.Para($"{line.Note[..1].ToUpperInvariant()}{line.Note[1..]}.", 17)).Wide().Level()));
 	}
 
@@ -242,7 +242,7 @@ public partial class RaceDayPage : Page
 		{
 			var middle = Size.X / 2;
 			var wide = (float)Math.Min(1, Math.Abs(Lengths) / 6) * (middle - 26);
-			DrawLine(new Vector2(middle, 1), new Vector2(middle, Size.Y - 1), Skin.InkSoft, 1);
+			DrawLine(new Vector2(middle, 1), new Vector2(middle, Size.Y - 1), Skin.InkSoft, this.Thin());
 			var good = Lengths > 0;
 			DrawRect(new Rect2(good ? middle : middle - wide, 4, wide, Size.Y - 8), good ? Skin.GreenMid : Skin.BurgundyLight);
 			DrawString(Skin.DataBold, good ? new Vector2(middle + wide + 4, Size.Y - 4) : new Vector2(middle - wide - 34, Size.Y - 4), $"{(good ? "+" : "−")}{Math.Abs(Lengths):0.#}", good ? HorizontalAlignment.Left : HorizontalAlignment.Right, 30, 15, Skin.Ink);

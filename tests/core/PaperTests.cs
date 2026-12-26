@@ -83,6 +83,34 @@ public static class PaperTests
 			}
 	}
 
+	/// <summary>Two noses on the wire together come once in many seasons. Here everybody does it.</summary>
+	[Test]
+	public static void ADeadHeatReadsWell()
+	{
+		var engine = SeasonEngine.Start(Shared.Content, new SeasonOptions { Seed = 611, Barn = "star" });
+		var bot = new SeasonBot(engine, Shared.Plan("star"), 611);
+		var hairs = 0;
+		while (engine.S.Phase != Phase.Over)
+		{
+			bot.Step();
+			if (engine.S.Phase != Phase.Evening)
+				continue;
+			var s = Saves.Read(Saves.Write(engine.S));
+			foreach (var race in s.Results.Where(r => r.Week == s.Week && r.Behind.Count > 1))
+				race.Behind[1] = 0;
+			foreach (var line in s.Horses.SelectMany(h => h.Lines).Where(l => l.Week == s.Week && l.Finish == 2))
+				line.Behind = 0;
+			var page = Paper.Of(s, Shared.Content.Track(Shared.Content.Meet(s.Week).Track).Name);
+			Check.That(page.Headline.Length <= Paper.Longest, $"\"{page.Headline}\" has {page.Headline.Length} letters");
+			foreach (var text in page.Story.Concat([page.Headline, page.Deck, page.AtTheWire, page.Caption]).Concat(Paper.Results(s).Select(r => r.Text)).Concat(page.Others.Select(o => o.Text)))
+			{
+				Check.That(!text.Contains("dead heat", StringComparison.OrdinalIgnoreCase), $"week {s.Week}: \"{text}\"");
+				hairs += text.Contains("width of a hair", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+			}
+		}
+		Check.That(hairs > 40, $"{hairs} margins of a hair");
+	}
+
 	[Test]
 	public static void ThePaperIsTrue()
 	{

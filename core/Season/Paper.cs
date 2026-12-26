@@ -84,8 +84,8 @@ public static class Paper
 		var page = new FrontPage { Horse = horse, Line = line, Race = race, Others = [.. mine.Skip(1).Select(r => new FrontPage.Runner(r.Horse, r.Line, Short(r.Line, RaceOf(s, r.Line))))] };
 		(page.Headline, page.Deck) = line.Finish == 1 ? Won(s, horse, line, race, [.. mine.Where(r => r.Line.Finish == 1).Select(r => r.Horse.Name)], track, rng) : Beaten(s, horse, line, race, track, rng);
 		page.Story = Tell(s, horse, line, race, rng);
-		page.AtTheWire = line.Finish == 1 ? $"{horse.Name} at the wire{(race.Names.Count > 1 ? $", {Units.Margin(Margin(race))} ahead of {race.Names[1]}" : "")}. {line.Jockey} is up."
-			: line.Finish == 2 && line.Behind < 1 ? $"{line.Winner} beats {horse.Name} by {Units.Margin(line.Behind)}."
+		page.AtTheWire = line.Finish == 1 ? $"{horse.Name} at the wire{(race.Names.Count > 1 ? $", {Gap(Margin(race))} ahead of {race.Names[1]}" : "")}. {line.Jockey} is up."
+			: line.Finish == 2 && line.Behind < 1 ? $"{line.Winner} beats {horse.Name} by {Gap(line.Behind)}."
 			: $"{horse.Name} in the stretch, with {line.Jockey} up.";
 		page.Caption = $"{horse.Name}, {(line.Finish == 1 ? "winner of" : $"{Ordinal(line.Finish)} in")} {Called(race)}.";
 		return page;
@@ -95,6 +95,9 @@ public static class Paper
 
 	/// <summary>By how much a race was won.</summary>
 	private static double Margin(PastRace race) => race.Behind.Count > 1 ? race.Behind[1] : 0;
+
+	/// <summary>A margin as the paper prints it. Where the judges saw none, the paper still finds one.</summary>
+	private static string Gap(double lengths) => lengths < 0.01 ? "the width of a hair" : Units.Margin(lengths);
 
 	/// <summary>What the editor puts first.</summary>
 	private static double Worth(RaceLine line, PastRace race) => line.Earned / 1000.0 + (line.Finish, race.Cup, line.Stakes) switch
@@ -156,7 +159,7 @@ public static class Paper
 	{
 		var (name, margin, first) = (horse.Name, Margin(race), line.Places[0]);
 		var trainer = Trainer(s).Short;
-		var by = Units.Margin(margin);
+		var by = Gap(margin);
 		var (all, near, far) = (line.Places.All(p => p == 1), margin is > 0.01 and < 0.38, margin >= 5);
 		var headline = "";
 		if (line.Stakes)
@@ -192,7 +195,7 @@ public static class Paper
 	{
 		var (name, winner, finish) = (horse.Name, line.Winner, line.Finish);
 		var trainer = Trainer(s).Short;
-		var by = Units.Margin(line.Behind);
+		var by = Gap(line.Behind);
 		var (near, faded) = (line.Behind is > 0.01 and < 0.38, finish > 3 && line.Places[0] <= 2);
 		var headline = finish switch
 		{
@@ -221,7 +224,7 @@ public static class Paper
 			page.Caption = page.AtTheWire = $"The shedrow at {track} on Saturday evening.";
 			return page;
 		}
-		var (winner, second, title, by) = (race.Names[0], race.Names[1], Plain(race.Title), Units.Margin(Margin(race)));
+		var (winner, second, title, by) = (race.Names[0], race.Names[1], Plain(race.Title), Gap(Margin(race)));
 		var who = s.Stables[race.Stables[0]].Trainer;
 		var (head, whole) = InHead(title, winner);
 		page.Race = race;
@@ -241,7 +244,7 @@ public static class Paper
 	{
 		var (name, he, his, him) = (horse.Name, horse.He, horse.His, horse.Him);
 		var (won, margin) = (line.Finish == 1, Margin(race));
-		var (called, by) = (Called(race), Units.Margin(won ? margin : line.Behind));
+		var (called, by) = (Called(race), Gap(won ? margin : line.Behind));
 		// Another one of yours is called that.
 		string One(int place) => race.Names.Count <= place ? "" : race.Stables[place] == SeasonState.Mine ? $"{his} stablemate {race.Names[place]}" : race.Names[place];
 		var led = line.Places.All(p => p == 1);
@@ -286,7 +289,7 @@ public static class Paper
 		var (he, his) = (Cap(horse.He), horse.His);
 		var (first, turn, finish) = (line.Places[0], line.Places[Math.Max(0, line.Places.Count - 2)], line.Finish);
 		var back = line.Margins.Count > 0 ? line.Margins[0] : 0;
-		var off = back >= 0.4 ? $", {Units.Margin(back)} off the pace," : "";
+		var off = back >= 0.4 ? $", {Gap(back)} off the pace," : "";
 		if (finish == 1)
 			return (first, turn) switch
 			{
@@ -304,7 +307,7 @@ public static class Paper
 		if (gained <= -3)
 			return $"{he} was {Ordinal(first)} early and lost {his} place when the running began.";
 		if (back - line.Behind >= 1.5)
-			return $"{he} was {Ordinal(first)} early{off} and had cut that to {Units.Margin(line.Behind)} at the wire.";
+			return $"{he} was {Ordinal(first)} early{off} and had cut that to {Gap(line.Behind)} at the wire.";
 		if (turn <= 2 && finish > 2)
 			return $"{he} had every chance at the head of the stretch.";
 		if (gained > 0)
@@ -359,7 +362,7 @@ public static class Paper
 	// ---- The rest of the page ----
 
 	/// <summary>One of your other runners in a few words.</summary>
-	private static string Short(RaceLine line, PastRace race) => line.Finish == 1 ? $"won {Called(race)} by {Units.Margin(Margin(race))}, {line.Jockey} up" : $"{Ordinal(line.Finish)} of {Number(line.Field)} in {Called(race)}, beaten {Units.Margin(line.Behind)}";
+	private static string Short(RaceLine line, PastRace race) => line.Finish == 1 ? $"won {Called(race)} by {Gap(Margin(race))}, {line.Jockey} up" : $"{Ordinal(line.Finish)} of {Number(line.Field)} in {Called(race)}, beaten {Gap(line.Behind)}";
 
 	/// <param name="Head">What kind of race it was.</param>
 	/// <param name="Text">Who won it, by how much, who came next, and the time.</param>
@@ -371,6 +374,6 @@ public static class Paper
 		var line = s.Horses.Find(h => h.Id == race.Order[0])?.Lines.FindLast(l => l.Week == race.Week && l.Race == race.Number);
 		var called = Called(race);
 		var trip = line == null ? "" : $", {Units.ShortDistance(line.Furlongs)} {(line.Surface == Surface.Synthetic ? "all-weather" : line.Surface.ToString().ToLowerInvariant())}";
-		return new Result(race, Cap(called[(called.IndexOf(' ') + 1)..]) + trip, $"{race.Names[0]}{(race.Names.Count > 1 ? $" by {Units.Margin(Margin(race))}" : "")}{string.Concat(race.Names.Skip(1).Take(2).Select(n => $", {n}"))}. {Units.Time(race.Time)}");
+		return new Result(race, Cap(called[(called.IndexOf(' ') + 1)..]) + trip, $"{race.Names[0]}{(race.Names.Count > 1 ? $" by {Gap(Margin(race))}" : "")}{string.Concat(race.Names.Skip(1).Take(2).Select(n => $", {n}"))}. {Units.Time(race.Time)}");
 	})];
 }

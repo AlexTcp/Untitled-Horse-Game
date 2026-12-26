@@ -26,6 +26,8 @@ public partial class Main : Control
 		this.Cover();
 		Theme = Theming.Make();
 		GetTree().Root.MinSize = new Vector2I(960, 540);
+		// Hair lines are never thinner than a pixel of the screen (Lay.Thin), and that has another size now.
+		GetTree().Root.SizeChanged += () => Redraw(this);
 		AddChild(new Sound());
 		AddChild(new Studio());
 		Settings.Load();
@@ -38,6 +40,14 @@ public partial class Main : Control
 		_curtain.AddChild(_patience);
 		Put(Demo.Start() ?? new TitleScreen());
 		Fade(0);
+	}
+
+	private static void Redraw(Control control)
+	{
+		control.QueueRedraw();
+		foreach (var child in control.GetChildren())
+			if (child is Control inner)
+				Redraw(inner);
 	}
 
 	/// <summary>Leaves the present screen for another.</summary>
