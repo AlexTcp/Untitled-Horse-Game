@@ -36,14 +36,21 @@ public sealed class FigureModel
 
 	/// <param name="path">The model.</param>
 	/// <param name="pieces">Material names in the order of the numbers the shader knows them by. Pieces not named are left out.</param>
-	public FigureModel(string path, params string[] pieces)
+	public FigureModel(string path, params string[] pieces) : this(path, null, pieces)
+	{
+	}
+
+	/// <param name="path">The model.</param>
+	/// <param name="hair">The way its hair lies, if it has a coat.</param>
+	/// <param name="pieces">As above.</param>
+	public FigureModel(string path, HairFlow hair, params string[] pieces)
 	{
 		if (!Sources.TryGetValue(path, out _source))
 			Sources[path] = _source = Read(path);
 		var joined = new JoinedMesh();
 		foreach (var (name, surface) in _source.Surfaces)
 			if (Array.IndexOf(pieces, name) is >= 0 and var piece)
-				joined.Add(surface, piece);
+				joined.Add(surface, piece, hair);
 		_mesh = joined.Build();
 		Front = joined.Front;
 	}

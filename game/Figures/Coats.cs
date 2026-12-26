@@ -7,6 +7,7 @@ namespace HorseGame.Figures;
 public static class Coats
 {
 	private static readonly Shader Shader = GD.Load<Shader>("res://game/Figures/horse.gdshader");
+	private static readonly Texture2D Relief = GD.Load<Texture2D>("res://assets/textures/horse_relief.png");
 
 	/// <summary>The coat itself, a bay's black parts, the nose, mane and tail, and the soft colour inside the legs.</summary>
 	private readonly record struct Paint(Color Body, Color Points, Color Muzzle, Color Hair, Color Flank);
@@ -26,6 +27,8 @@ public static class Coats
 			_ => (0.2f, 0f, 0.45f, Mathf.Lerp(0.66f, 0.48f, shade)),
 		};
 		var m = new ShaderMaterial { Shader = Shader };
+		m.SetShaderParameter("relief", Relief);
+		m.SetShaderParameter("sheen", SheenOf(look.Coat, shade));
 		m.SetShaderParameter("body", paint.Body);
 		m.SetShaderParameter("points", paint.Points);
 		m.SetShaderParameter("muzzle", paint.Muzzle);
@@ -35,6 +38,14 @@ public static class Coats
 		m.SetShaderParameter("sooty", sooty);
 		m.SetShaderParameter("gloss", gloss);
 		m.SetShaderParameter("roan", roan);
+		var own = Own(look);
+		m.SetShaderParameter("own", own);
+		m.SetShaderParameter("bloom", look.Coat is Coat.Grey or Coat.Roan ? 0 : 0.35f + 0.65f * own.Z);
+		m.SetShaderParameter("flecks", look.Coat == Coat.Grey ? Mathf.SmoothStep(0.45f, 0.1f, shade) * own.W : 0);
+		// A sprinter's quarters and shoulder or the long lean lines of a stayer; a heavy crest or a fine one; belly tucked up or not.
+		var build = (float)look.Build;
+		m.SetShaderParameter("frame", new Vector4(0.020f * build, 0.011f * build, 0.010f * build + 0.010f * (own.X - 0.5f), -0.022f * build + 0.016f * (own.Y - 0.5f)));
+		m.SetShaderParameter("profile", 0.020f * (own.W - 0.55f));
 		// Dapples show best on a grey of middle age and are lost in a white one.
 		m.SetShaderParameter("dapple", (float)look.Dapple * (look.Coat == Coat.Grey ? Mathf.SmoothStep(-0.15f, 0.6f, shade) : 0.6f));
 		m.SetShaderParameter("face", (int)look.Face);
@@ -43,17 +54,33 @@ public static class Coats
 		return m;
 	}
 
+	/// <summary>Four numbers from 0 to 1 that are always the same for the same horse, out of what is known of its looks: for everything too small to be kept with it.</summary>
+	public static Vector4 Own(HorseLook look) => new(Part(look.Shade * 7919 + look.FaceSize * 104.7), Part(look.FaceSize * 6151 + look.Height * 311), Part(look.Build * 4327 + look.Shade * 97), Part(look.Height * 9973 + look.Build * 53));
+
+	private static float Part(double x) => (float)(x - System.Math.Floor(x));
+
+	/// <summary>The colour of the light a coat throws back: gold from a bay, copper from a chestnut, blue from a black.</summary>
+	private static Color SheenOf(Coat coat, float shade) => coat switch
+	{
+		Coat.Bay => Between("#ffc58a", "#f0a878", shade),
+		Coat.DarkBay => Between("#e8b48c", "#c8a898", shade),
+		Coat.Chestnut => Between("#ffcf96", "#f0a070", shade),
+		Coat.Black => Hex("#a9b4c8"),
+		Coat.Grey => Between("#ffffff", "#c8d2de", shade),
+		_ => Hex("#f0cdb8"),
+	};
+
 	private static Paint PaintOf(Coat coat, float shade)
 	{
 		switch (coat)
 		{
 			case Coat.Bay:
-				return new Paint(Between("#96592f", "#5a2a15", shade), Hex("#15100d"), Hex("#1b1410"), Hex("#120e0c"), Hex("#8a5a34"));
+				return new Paint(Between("#8a5029", "#4f2513", shade), Hex("#15100d"), Hex("#1b1410"), Hex("#120e0c"), Hex("#8a5a34"));
 			case Coat.DarkBay:
 				return new Paint(Between("#4f2c1a", "#2a1810", shade), Hex("#0f0c0a"), Hex("#4a3122"), Hex("#0d0a09"), Hex("#7d5230"));
 			case Coat.Chestnut:
 				// Mane and tail are the coat's own colour. A light chestnut's are flaxen.
-				var body = Between("#b0683a", "#6b3119", shade);
+				var body = Between("#b56a34", "#702f16", shade);
 				var mane = shade < 0.4f ? Between("#d2a870", "#a9683c", shade / 0.4f) : Between("#9a5a30", "#582812", (shade - 0.4f) / 0.6f);
 				return new Paint(body, body.Darkened(0.18f), Between("#a8694a", "#5a3022", shade), mane, Hex("#cf8a4a"));
 			case Coat.Grey:

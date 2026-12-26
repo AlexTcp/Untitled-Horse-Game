@@ -35,7 +35,7 @@ public sealed partial class RaceField : Node3D
 		{
 			var runner = show.Runners[i];
 			var horse = field._horses[i] = HorseFigure.Create(runner.Look);
-			horse.Tack(runner.Number, runner.Blinkers);
+			horse.Tack(runner.Number, Gear.Of(runner.Look, runner.Silks, runner.Blinkers));
 			horse.Ride(runner.Silks);
 			foreach (var mesh in horse.FindChildren("*", nameof(MeshInstance3D), true, false))
 				((MeshInstance3D)mesh).Layers |= Layer;

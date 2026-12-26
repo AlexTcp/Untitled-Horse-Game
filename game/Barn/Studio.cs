@@ -93,11 +93,13 @@ public partial class Studio : Node
 		switch (shot)
 		{
 			case Shot.Head:
+				figure.Halter();
 				figure.Play(Gait.Alert, 0);
 				_camera.Fov = 17;
 				_camera.LookAtFromPosition(new Vector3(3.3f, 2.0f, 4.3f), new Vector3(0, 1.86f * figure.Height, 1.02f));
 				break;
 			case Shot.Side:
+				figure.Halter();
 				figure.Play(Gait.Stand, 0);
 				_camera.Fov = 26;
 				_camera.LookAtFromPosition(new Vector3(7.2f, 1.45f, 0.75f), new Vector3(0, 1.02f, 0.16f));
@@ -117,7 +119,7 @@ public partial class Studio : Node
 					_circle.AddChild(_sign);
 				}
 				_sign.Text = track.ToUpperInvariant().Replace(' ', '\n');
-				figure.Tack(number, blinkers);
+				figure.Tack(number, Gear.Of(look, silks, blinkers));
 				figure.Ride(silks);
 				figure.Play(Gait.Alert, 0);
 				_camera.Fov = 30;

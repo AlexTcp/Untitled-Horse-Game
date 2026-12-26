@@ -172,7 +172,7 @@ public partial class Press : Node
 				Aim(18.2f, new Vector3(8.6f, 1.45f, 1.0f), new Vector3(0, 1.12f, 0.15f));
 				break;
 			case "blinkers":
-				Loose(0, 0, new Moment { Idle = 0.4 }).Tack(1, blinkers: true);
+				Loose(0, 0, new Moment { Idle = 0.4 }).Tack(1, new Gear { Blinkers = true });
 				Aim(11.9f, new Vector3(6.4f, 2.0f, 4.0f), new Vector3(0, 1.66f, 0.95f));
 				break;
 			case "stand":

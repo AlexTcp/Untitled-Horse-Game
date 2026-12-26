@@ -91,6 +91,7 @@ public partial class BarnView : Node3D
 		for (var i = 0; i < _lodgers.Count; i++)
 		{
 			var figure = HorseFigure.Create(_lodgers[i].Look);
+			figure.Halter();
 			// Chest just behind the door, head and neck out over it.
 			figure.Position = new Vector3(i * Step, 0.05f, -1.30f);
 			figure.Play(_lodgers[i].Resting ? Gait.Stand : Gait.Stall, 0);

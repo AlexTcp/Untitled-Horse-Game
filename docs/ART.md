@@ -124,6 +124,16 @@ stifle, gaskin), not by fine lines.
 | `UV0` | Face map for markings, only on the front of the face: `u` across the face (0.5 = midline, 0 to 1 = eye to eye), `v` from 0 at the poll to 1 at the lip. Everything else (2, 2) |
 | `UV1` | Leg map for socks: `x` = leg (1 left fore, 2 right fore, 3 left hind, 4 right hind, 0 none), `y` = 0 at the hoof top to 1 at the knee or hock |
 
+**Muscles and coat**: the model carries the broad planes, `assets/textures/horse_relief.png` the rest: muscles, tendons, veins and
+the bones of the face as a relief drawn from the side (`tools/textures/horse.py`), laid on by resting place and turned with the
+skin. `assets/models/horse_hair.json` says how the hair lies; the relief's strands and the tangent of the mesh come from it, and
+`horse.gdshader` stretches the shine across it in the colour of the coat (`sheen`): gold on a bay, copper on a chestnut, blue on a
+black. No plastic highlights.
+
+**One of its own**: `Coats.Own(look)` gives four numbers that never change for a horse. They shape its star or blaze, the edge of its
+socks, dapples, a crest, a hollow or an arched face. `HorseLook.Build` widens quarters and shoulder or leaves them lean. `Gear.Of`
+picks what it wears from the same numbers: bridle, sheepskin roll, bandages, in its stable's colours. Blinkers come from the game only.
+
 **Skeleton** (`Armature`), rest pose standing square. Names are the contract:
 `Root` (ground, never animated) > `Body` (centre of the barrel; carries bounce and pitch) >
 `Pelvis`, `Spine`, `Chest`; `Chest` > `Neck1` > `Neck2` > `Neck3` > `Head` > `Jaw`, `Ear.L`, `Ear.R`;
@@ -196,7 +206,10 @@ with balloons are part of the crowd.
 ## Tack: `assets/models/tack.glb`
 
 Skinned to the same bone names as the horse. Meshes: `Saddle`, `Cloth` (saddlecloth; `UV0` 0 to 1 on each side, the
-number reading correctly from both sides), `Bridle`, `Reins`, `Girth`, `Blinkers` (hidden by the game unless worn).
+number reading correctly from both sides), `Bridle`, `Reins`, `Girth`, `Blinkers`, `Stock` and `Blanket` (a pony's), `Roll`, `Halter`
+and `Wraps`. The game puts on what is worn (`HorseFigure.Tack`, `Saddle`, `Halter`) and joins it into one mesh. Materials, in the order
+of the shader's pieces: `Leather`, `Steel`, `Cloth`, `Girth`, `Blinkers`, `Saddle`, `Iron`, `Stock`, `Blanket`, `Roll`, `Halter`, `Brass`,
+`WrapF`, `WrapH`.
 
 ## Environment kit: `assets/models/env/*.glb`
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using HorseGame.Core.Horses;
 
@@ -46,11 +48,10 @@ public partial class HorseFigure : Node3D
 	/// <summary>Metres one full stride of each gait covers on a horse of ordinary height.</summary>
 	public const double GallopStride = 7.1, CanterStride = 3.4, WalkStride = 1.7;
 
-	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", "Coat", "Hair", "Hoof", "Eye"));
+	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", new HairFlow(), "Coat", "Hair", "Hoof", "Eye"));
 	private static readonly Lazy<FigureModel> Riders = new(() => new FigureModel("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", "Goggle", "Glove"));
-	private static readonly Lazy<FigureModel> Racing = new(() => new FigureModel(TackModel, "Leather", "Steel", "Cloth", "Girth", "", "Saddle", "Iron"));
-	private static readonly Lazy<FigureModel> Working = new(() => new FigureModel(TackModel, "Leather", "Steel", "", "Girth", "", "", "", "Stock", "Blanket"));
-	private static readonly Lazy<FigureModel> Hoods = new(() => new FigureModel(TackModel, "", "", "", "", "Blinkers"));
+	private static readonly string[] Tacks = ["Leather", "Steel", "Cloth", "Girth", "Blinkers", "Saddle", "Iron", "Stock", "Blanket", "Roll", "Halter", "Brass", "WrapF", "WrapH"];
+	private static readonly Dictionary<string, FigureModel> Worn = [];
 	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride)];
 	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
 	private const string TackModel = "res://assets/models/tack.glb";
@@ -61,7 +62,7 @@ public partial class HorseFigure : Node3D
 	private Skeleton3D _horse, _rider;
 	private Person _hand;
 	private ShaderMaterial _coat, _tack, _silks;
-	private MeshInstance3D _hood;
+	private MeshInstance3D _worn;
 	private Pose _pose, _last, _riderPose;
 	private int _saddle;
 	private int[] _neck;
@@ -90,30 +91,44 @@ public partial class HorseFigure : Node3D
 		return figure;
 	}
 
-	/// <summary>Saddle, numbered cloth, bridle and reins. Tacking up again changes the number.</summary>
-	public void Tack(int number, bool blinkers = false)
+	/// <summary>Saddle, numbered cloth, bridle and reins, and the horse's own gear. Tacking up again changes it.</summary>
+	public void Tack(int number, Gear gear = null)
 	{
-		if (_tack == null)
-		{
-			_tack = new ShaderMaterial { Shader = TackShader };
-			_tack.SetShaderParameter("numbers", ClothNumbers.Sheet);
-			Racing.Value.Dress(_horse, _tack);
-			_hood = Hoods.Value.Dress(_horse, _tack);
-		}
+		gear ??= new Gear();
+		Wear(gear, "Leather", "Steel", "Cloth", "Girth", "Saddle", "Iron", gear.Blinkers ? "Blinkers" : "");
 		var (cloth, figure) = Ui.Skin.Cloth(number);
+		_tack.SetShaderParameter("numbers", ClothNumbers.Sheet);
 		_tack.SetShaderParameter("cloth", cloth);
 		_tack.SetShaderParameter("number_colour", figure);
 		_tack.SetShaderParameter("number", number);
-		_hood.Visible = blinkers;
 	}
 
 	/// <summary>A deep saddle over a blanket and a bridle, for a pony that works at the track.</summary>
 	public void Saddle(Color blanket, Color border)
 	{
-		_tack = new ShaderMaterial { Shader = TackShader };
+		Wear(new Gear(), "Leather", "Steel", "Girth", "Stock", "Blanket");
 		_tack.SetShaderParameter("cloth", blanket);
 		_tack.SetShaderParameter("number_colour", border);
-		Working.Value.Dress(_horse, _tack);
+	}
+
+	/// <summary>A leather halter with brass, as in the barn, and the bandages if it stands in them.</summary>
+	public void Halter(Gear gear = null) => Wear((gear ?? new Gear()) with { Roll = null }, "Halter", "Brass");
+
+	private void Wear(Gear gear, params string[] pieces)
+	{
+		var all = pieces.Append(gear.Roll == null ? "" : "Roll").Append(gear.Front == null ? "" : "WrapF").Append(gear.Hind == null ? "" : "WrapH").ToHashSet();
+		var key = string.Concat(Tacks.Select(name => all.Contains(name) ? '1' : '0'));
+		if (!Worn.TryGetValue(key, out var model))
+			Worn[key] = model = new FigureModel(TackModel, [.. Tacks.Select(name => all.Contains(name) ? name : "")]);
+		_tack ??= new ShaderMaterial { Shader = TackShader };
+		_worn?.QueueFree();
+		_worn = model.Dress(_horse, _tack);
+		_tack.SetShaderParameter("bridle", gear.Bridle);
+		_tack.SetShaderParameter("hood", gear.Hood);
+		_tack.SetShaderParameter("trim", gear.Trim);
+		_tack.SetShaderParameter("roll", gear.Roll ?? Colors.White);
+		_tack.SetShaderParameter("wrap_front", gear.Front ?? Colors.White);
+		_tack.SetShaderParameter("wrap_hind", gear.Hind ?? Colors.White);
 	}
 
 	/// <summary>Puts somebody else than a jockey into the saddle.</summary>

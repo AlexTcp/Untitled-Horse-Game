@@ -54,16 +54,26 @@ public partial class FigurePreview : Node3D
 				}
 				Aim(new Vector3(0, 11.5f, 27), new Vector3(0, 0.7f, -4.2f));
 				break;
+			case "close":
+				for (var i = 0; i < 6; i++)
+					Put(new HorseLook
+					{
+						Coat = (Coat)i, Shade = 0.15 + i * 37 % 10 * 0.07, Face = (FaceMark)((i + 1) % 6), FaceSize = 0.3 + 0.13 * i, Dapple = i == 3 ? 0.9 : 0.2, Build = i * 0.4 - 1,
+						Socks = i % 3 == 0 ? [0, 0.3, 0.6, 0] : i % 3 == 1 ? [0, 0.2, 0.4, 0.4] : [0, 0, 0, 0],
+					}, i % 3 * 2.75f - 2.75f, i / 3 * -5, Gait.Stand).Halter(i == 1 ? new Gear { Hind = Gear.White, Front = Gear.White } : null);
+				Aim(new Vector3(0, 4.6f, 17.5f), new Vector3(0, 1.0f, -1.6f));
+				break;
 			case "riders":
 				for (var i = 0; i < 14; i++)
 				{
 					var horse = Put(new HorseLook { Coat = (Coat)(i % 6), Shade = 0.4, Face = (FaceMark)(i % 6), Dapple = 0.5 }, i % 5 * 3.5f - 7, i / 5 * -4.4f, Gait.Gallop);
-					horse.Tack(i % 12 + 1, i % 4 == 0);
-					horse.Ride(new Silks
+					var silks = new Silks
 					{
 						Pattern = (SilksPattern)i, Main = i % 2 == 0 ? "#1A6FB5" : "#D3273E", Second = i % 2 == 0 ? "#F6D743" : "#F7F4EC", Sleeves = (SleevePattern)(i % 5),
 						SleeveMain = i % 2 == 0 ? "#1A6FB5" : "#D3273E", SleeveSecond = i % 2 == 0 ? "#F6D743" : "#F7F4EC", Cap = (CapPattern)(i % 4), CapMain = i % 2 == 0 ? "#F6D743" : "#D3273E", CapSecond = "#1F3D2B",
-					});
+					};
+					horse.Tack(i % 12 + 1, Gear.Of(new HorseLook { Shade = i * 0.137, FaceSize = i * 0.071, Height = 1 + i * 0.0031, Build = i * 0.0417 }, silks, i % 4 == 0));
+					horse.Ride(silks);
 				}
 				Aim(new Vector3(0, 10, 29), new Vector3(0, 0.7f, -4.4f));
 				break;

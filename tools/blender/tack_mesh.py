@@ -613,6 +613,7 @@ def welded(parts):
 
 
 def tack(say=print):
+    import tack_gear
     import tack_stock
     clay = S.horse()
     head = Clay()
@@ -622,7 +623,7 @@ def tack(say=print):
     towel = cloth(b)
     out = saddle(b, towel[0]) + towel + girth(b) + bridle(head)
     lines, long = rein(clay)
-    out += lines + welded(hood(head)) + tack_stock.stock(b)
+    out += lines + welded(hood(head)) + tack_stock.stock(b) + tack_gear.gear(clay, head)
     total = {}
     for p in out:
         total[p.mesh] = total.get(p.mesh, 0) + len(p.f)

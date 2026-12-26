@@ -12,10 +12,17 @@ public sealed class JoinedMesh
 	private readonly List<Vector2> _uv = [], _uv2 = [];
 	private readonly List<float> _rest = [], _weights = [];
 	private readonly List<int> _bones = [], _indices = [];
+	private readonly List<float> _tangents = [], _lie = [];
 
 	public Vector3 Front { get; private set; }
 
-	public void Add(Godot.Collections.Array surface, int piece)
+	/// <param name="surface">Its arrays.</param>
+	/// <param name="piece">The number the shader knows it by.</param>
+	/// <param name="hair">
+	/// The way hair lies on it, if it has any. It becomes the tangent, which turns with the bones, and in CUSTOM1 stand the
+	/// height and the forward part of tangent and binormal at rest: with both the shader can lay a relief drawn from the side on the skin.
+	/// </param>
+	public void Add(Godot.Collections.Array surface, int piece, HairFlow hair = null)
 	{
 		var first = _points.Count;
 		var points = (Vector3[])surface[(int)Mesh.ArrayType.Vertex];
@@ -35,6 +42,19 @@ public sealed class JoinedMesh
 		}
 		foreach (var i in (int[])surface[(int)Mesh.ArrayType.Index])
 			_indices.Add(first + i);
+		if (hair == null)
+			return;
+		for (var i = first; i < _points.Count; i++)
+		{
+			var normal = _normals[i].Normalized();
+			var way = hair.Way(_points[i], piece);
+			way = (way - normal * way.Dot(normal)).Normalized();
+			if (way == Vector3.Zero)
+				way = normal.Cross(Vector3.Right).Normalized();
+			var across = normal.Cross(way);
+			_tangents.AddRange([way.X, way.Y, way.Z, 1]);
+			_lie.AddRange([way.Y, way.Z, across.Y, across.Z]);
+		}
 	}
 
 	private static Vector2[] Map(Variant uv, int count) => uv.VariantType == Variant.Type.Nil ? new Vector2[count] : (Vector2[])uv;
@@ -59,9 +79,16 @@ public sealed class JoinedMesh
 		arrays[(int)Mesh.ArrayType.Bones] = _bones.ToArray();
 		arrays[(int)Mesh.ArrayType.Weights] = _weights.ToArray();
 		arrays[(int)Mesh.ArrayType.Index] = _indices.ToArray();
+		var flags = (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift;
+		if (_tangents.Count > 0)
+		{
+			arrays[(int)Mesh.ArrayType.Tangent] = _tangents.ToArray();
+			arrays[(int)Mesh.ArrayType.Custom1] = _lie.ToArray();
+			flags |= (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift;
+		}
 		// The importer's own mesh knows how to make thinner versions for the distance.
 		var mesh = new ImporterMesh();
-		mesh.AddSurface(Mesh.PrimitiveType.Triangles, arrays, flags: (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+		mesh.AddSurface(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
 		mesh.GenerateLods(60, 25, []);
 		return mesh.GetMesh();
 	}

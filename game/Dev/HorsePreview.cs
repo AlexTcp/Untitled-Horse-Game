@@ -136,6 +136,7 @@ public partial class HorsePreview : Node3D
 			_skeleton.AddChild(piece);
 			piece.Skeleton = new NodePath("..");
 			_tack.Add(piece);
+			piece.Visible = (string)piece.Name is "Saddle" or "Cloth" or "Bridle" or "Reins" or "Girth";
 		}
 		tack.QueueFree();
 
@@ -202,7 +203,7 @@ public partial class HorsePreview : Node3D
 	public void Bare(bool bare)
 	{
 		foreach (MeshInstance3D piece in _tack.Where(p => p.Name != "Blinkers"))
-			piece.Visible = !bare;
+			piece.Visible = !bare && (string)piece.Name is ("Saddle" or "Cloth" or "Bridle" or "Reins" or "Girth");
 	}
 
 	/// <summary>
