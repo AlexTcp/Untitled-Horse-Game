@@ -12,6 +12,8 @@ from skeleton import Skeleton, rx, ry, rz
 
 FLIP = np.array([-1., 1., 1.])
 WALK, STEP = 1.30, 1.10                          # metres a second, and the seconds of one round of both feet
+LONG, PALM = P(.23, -.80, .56), P(-.14, -.54, -.83)  # the left hand at rest: where its fingers point and where its palm looks
+CAMERA = (.170, .088, 0.)                        # the middle of a camera at the eye, from the head's joint; HeldCamera in the game puts it there
 
 
 def skeleton(b):
@@ -146,7 +148,8 @@ class Figure:
 
     def pose(self, hips=(0., 0., 0.), tilt=(0., 0., 0.), spine=(0., 0., 0.), chest=(0., 0., 0.), neck=(0., 0., 0.), head=(0., 0., 0.), arms=None, feet=None):
         """`hips`: shift forward, up, left. Every turn: nose up, lean to the left, round to the left, in degrees, against the bone below. `arms`, per side:
-        ('swing', forward, out, bend, twist) or ('reach', wrist place, elbow's way, hand turn). `feet`, per side: (forward, up, out, toes up, toes out)."""
+        ('swing', forward, out, bend, twist), ('reach', wrist place, elbow's way, hand turn) or ('hold', wrist place, elbow's way, where the fingers point,
+        where the palm looks). `feet`, per side: (forward, up, out, toes up, toes out)."""
         def turn(t):
             return rz(t[2]) @ ry(-t[1]) @ rx(t[0])
         H = self.H
@@ -173,10 +176,13 @@ class Figure:
                 drop = cr @ (P(0, -.020, -.014) * s * self.k * low)
                 start, e, w = start + drop, e + drop, w + drop
             else:
-                place, way, hand = arm
+                place, way, *hand = arm
                 u, f, e = self.reach(['UpperArm' + side, 'Forearm' + side, 'Hand' + side], start, place, way * s)
                 w = e + f @ (H['Hand' + side] - H['Forearm' + side])
-                hand = f if hand is None else f @ ry(sign * OUT) @ hand @ ry(-sign * OUT)
+                if kind == 'hold':
+                    hand = frame(*hand) @ frame(LONG * s, PALM * s).T
+                else:
+                    hand = f if hand[0] is None else f @ ry(sign * OUT) @ hand[0] @ ry(-sign * OUT)
             out['UpperArm' + side], out['Forearm' + side], out['Hand' + side] = (u, start), (f, e), (hand, w)
             go, up, wide, toes, outward = (feet or {}).get(side, (0., 0., 0., 0., 6.))
             t = rz(sign * outward) @ rx(toes)
@@ -332,7 +338,7 @@ class Figure:
         return self.pose(**q)
 
     def photo(self, t):
-        """A camera at the eye."""
+        """A camera at the eye: one hand at its side, the other under the lens."""
         q = self.rest(t)
         a = 2 * np.pi * t / 4
         q['spine'] = (-4., 1., 0.)
@@ -340,8 +346,13 @@ class Figure:
         q['neck'], q['head'] = (2., 0., 0.), (4., 3., 0.)
         q['feet'] = {'.L': (.13, 0., .05, 0., 8.), '.R': (-.10, 0., .05, 0., 22.)}
         q['hips'] = (.01, -.030, .0)
-        eye = self.b.F(.135, .000) + P(-.030, .010, 0) * self.k
-        q['arms'] = {'.L': ('reach', eye + P(.015, -.135, .062) * self.k, P(-.1, -1., .20), rx(12.)), '.R': ('reach', eye + P(.000, -.125, -.078) * self.k, P(-.1, -1., .30), rx(12.))}
+        turned, joint = self.pose(**q)['Head']
+
+        def of(*p):
+            return turned @ P(*p)
+        camera = joint + of(*CAMERA)
+        q['arms'] = {'.L': ('hold', camera + of(.034, -.088, .052), P(.05, -1., .30), of(.88, .16, -.45), of(-.15, 1., .12)),
+                     '.R': ('hold', camera + of(-.040, -.078, -.096), P(.05, -1., .50), of(.66, .74, .10), of(-.05, 0., 1.))}
         return self.pose(**q)
 
     def talk(self, t):

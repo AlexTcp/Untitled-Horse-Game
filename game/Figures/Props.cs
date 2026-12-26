@@ -53,9 +53,9 @@ public sealed class HeldCamera
 	{
 		(_person, _camera) = (person, Props.Camera(large));
 		person.AddChild(_camera);
-		// At the eye, it sits so in the hand.
+		// At the eye, it sits so in the hand. The clip lays the hands round it at this place (CAMERA in tools/blender/person_rig.py).
 		person.Show("photo", 0);
-		_grip = person.Limb("Hand.R").AffineInverse() * person.Limb("Head") * new Transform3D(Basis.Identity, new Vector3(0, 0.088f, 0.195f));
+		_grip = person.Limb("Hand.R").AffineInverse() * person.Limb("Head") * new Transform3D(Basis.Identity, new Vector3(0, 0.088f, 0.170f));
 	}
 
 	/// <summary>It can be put away.</summary>

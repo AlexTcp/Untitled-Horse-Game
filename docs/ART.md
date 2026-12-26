@@ -574,6 +574,8 @@ place of each point. All of them are invented.
   `hose` (the right hand forward), `phone` (at the right ear). `walk`, `lead` and `carry` cover 1.30 m/s.
 - Built by `tools/blender/build_people.py` from `person_shape.py` (form), `person_mesh.py` (garments), `person_rig.py`
   (skeleton, weights, movements). `person_data.py` works out the meshes without Blender.
+- An arm swings, reaches for a place or holds a thing: `('hold', wrist, elbow's way, where the fingers point, where the palm looks)`. A camera at the eye (`photo`) lies at `CAMERA`
+  from the joint of the head, and `HeldCamera` in the game puts it at the same place: change both together.
 
 `Life` (`game/Race/Scenery/Life.cs`) puts them round the track: starter and crew at the gate, outriders on ponies,
 photographers on the wire, grooms along the backstretch, and geese on the water that go up as the field passes. Children

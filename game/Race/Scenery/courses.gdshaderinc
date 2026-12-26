@@ -11,6 +11,7 @@ uniform float chute_side = 1.0;           // 1 on the backstretch, -1 on the hom
 uniform vec2 outside = vec2(20.0, 34.0);  // outer edge of the last course, and the front of the stand
 uniform vec2 paved = vec2(-60.0, 60.0);   // the paving in front of the stand runs from here to there
 uniform vec4 yard = vec4(1.0, 1.0, -1.0, -1.0);   // one more paved place, from a corner (x, z) to the other
+uniform vec3 circle = vec3(0.0);          // the floor of the winner's circle, which lies on the lawn: its middle (x, z) and radius
 uniform float strip = 7.0;                // how wide the strips are that the mower leaves on the lawns
 
 uniform vec3 turf_light : source_color = vec3(0.455, 0.620, 0.290);

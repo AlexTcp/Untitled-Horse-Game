@@ -133,6 +133,7 @@ public sealed partial class Racetrack : Node3D
 		var (half, middle) = Stand.Extent(this);
 		material.SetShaderParameter("outside", new Vector2(Oval.Edge, Oval.Edge + Apron));
 		material.SetShaderParameter("paved", new Vector2(middle - half - 12, Math.Max(middle + half + 12, Wire + 50)));
+		material.SetShaderParameter("circle", new Vector3(WinnersCircle.X, WinnersCircle.Z, 5.7f));
 		Foliage.Lawn(material, Year);
 	}
 
