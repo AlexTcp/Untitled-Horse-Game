@@ -42,15 +42,16 @@ public partial class Main : Control
 	}
 
 	/// <summary>Leaves the present screen for another.</summary>
-	public static void Go(Control screen) => _it.Change(() => _it.Put(screen));
+	/// <param name="slow">It takes a while: whoever waits is told why.</param>
+	public static void Go(Control screen, bool slow = false) => _it.Change(() => _it.Put(screen), slow: slow);
 
 	/// <summary>Leaves for a screen that needs something long to be done first. It is done beside the picture, so nothing stands still.</summary>
-	public static void Go(Action work, Func<Control> screen) => _it.Change(() => _it.Put(screen()), work);
+	public static void Go(Action work, Func<Control> screen, bool slow = false) => _it.Change(() => _it.Put(screen()), work, slow);
 
 	/// <summary>Changes something big in the dark: the curtain falls, the change, the curtain rises.</summary>
-	public static void Cut(Action change) => _it.Change(change);
+	public static void Cut(Action change, bool slow = false) => _it.Change(change, slow: slow);
 
-	private async void Change(Action change, Action work = null)
+	private async void Change(Action change, Action work = null, bool slow = false)
 	{
 		if (_changing)
 			return;
@@ -58,10 +59,14 @@ public partial class Main : Control
 		_curtain.MouseFilter = MouseFilterEnum.Stop;
 		var ready = work == null ? Task.CompletedTask : Task.Run(work);
 		await ToSignal(Fade(1), Tween.SignalName.Finished);
-		_patience.Visible = !ready.IsCompleted;
+		_patience.Visible = slow || !ready.IsCompleted;
 		await ready;
-		_patience.Visible = false;
+		// The words have to be on the screen before the change begins.
+		if (slow)
+			for (var i = 0; i < 2; i++)
+				await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 		change();
+		_patience.Visible = false;
 		// What the old screen still asked for was dropped. The new one may ask at once.
 		_changing = false;
 		// The first picture of something new takes longest. It is over before the light comes back.

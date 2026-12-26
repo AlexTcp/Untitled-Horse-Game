@@ -6,6 +6,7 @@ using HorseGame.Audio;
 using HorseGame.Barn;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
+using HorseGame.Mornings;
 using HorseGame.Nature;
 using HorseGame.Ui;
 
@@ -87,7 +88,7 @@ public partial class TitleScreen : Control
 	{
 		BookPage.Forget();
 		if (Game.Load(slot))
-			Main.Go(Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame());
+			Main.Go(Game.S.Phase == Phase.Over ? new EndScreen() : new SeasonFrame(), slow: Game.S.Phase == Phase.Planning && Stage.Open);
 	}
 
 	/// <summary>The three places a season can be kept.</summary>

@@ -29,6 +29,7 @@ uniform float bald = 0.0;
 uniform bool gloves = false;
 uniform bool boots = false;                  // tall rubber or riding boots over the trousers
 uniform bool tweed = false;
+uniform bool covered = false;                // a jacket over the shirt
 uniform float wet = 0.0;
 
 // Racing silks, for a jockey on foot.
@@ -50,6 +51,12 @@ void vertex() {
 	// Under a jockey's cap the hair lies flat.
 	if (weave == 3 && rest.w > 0.5 && rest.w < 3.5)
 		VERTEX -= NORMAL * 0.013 * smoothstep(1.625, 1.665, rest.y);
+	// Under a jacket the sleeves and shoulders of the shirt lie close, so that they do not come through when the arms go up.
+	if (covered && rest.w > 3.5 && rest.w < 4.5) {
+		float out_ = abs(rest.x);
+		float cuff = dot(vec2(out_ - 0.176, rest.y - 1.414), vec2(0.6428, -0.7660));
+		VERTEX -= NORMAL * 0.030 * max(smoothstep(0.085, 0.125, out_), smoothstep(0.03, -0.02, rest.z) * smoothstep(1.47, 1.42, rest.y)) * (1.0 - smoothstep(0.42, 0.47, cuff));
+	}
 	if (joy > 0.0 && rest.w < 0.5)
 		VERTEX += NORMAL * joy * cheeks((rest.xyz - vec3(0.0, 1.654, 0.016)) / (size < 0.97 ? 1.01 : 1.0));
 }

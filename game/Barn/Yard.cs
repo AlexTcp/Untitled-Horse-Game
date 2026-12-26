@@ -18,7 +18,18 @@ namespace HorseGame.Barn;
 /// <summary>Whose yard it is and where it stands at the moment.</summary>
 /// <param name="Stalls">How many there are. The row shows as many of them as it needs.</param>
 /// <param name="Groom">Who looks after the horses.</param>
-public sealed record YardPlan(string Name, Silks Silks, int Stalls, TimeOfYear Year, Setting Setting, Outfit Groom);
+public sealed record YardPlan(string Name, Silks Silks, int Stalls, TimeOfYear Year, Setting Setting, Outfit Groom)
+{
+	/// <summary>Your own, this week.</summary>
+	public static YardPlan Now
+	{
+		get
+		{
+			var (s, meet) = (Game.S, Game.Content.Meet(Game.S.Week));
+			return new YardPlan(s.Me.Name, s.Me.Silks, s.Stalls, Foliage.Of(meet.Id), Land.Of(Game.Content.Track(meet.Track).Name), Cast.Groom(Rng.Derive(s.Seed, "people"), s.Me.Silks));
+		}
+	}
+}
 
 /// <summary>
 /// The stable yard early in the morning, seen straight from the front like a stage: one door for every stall with a horse
@@ -83,20 +94,92 @@ public sealed partial class Yard : Node3D
 
 	public static Yard Of(YardPlan plan, List<Lodger> lodgers)
 	{
-		var yard = new Yard { Name = "Yard", _plan = plan };
-		yard.Light();
+		var yard = Backdrop(plan, lodgers);
 		yard.AddChild(yard._camera = new Camera3D { Name = "Camera", Fov = Fov, Near = 0.2f, Far = 600 });
-		yard.Lay();
-		yard.Trees();
-		yard.Build(lodgers);
+		yard.Shades();
 		yard.AddChild(yard._groom = Person.Create(plan.Groom));
 		yard.AddChild(yard._shank = new Strap());
 		yard._groom.Visible = yard._shank.Visible = false;
 		return yard;
 	}
 
+	/// <summary>The yard as a place where something else goes on: no camera, and nobody is led out.</summary>
+	/// <param name="mist">Whether the night's mist still lies on the lawn.</param>
+	public static Yard Backdrop(YardPlan plan, List<Lodger> lodgers, bool mist = false)
+	{
+		var yard = new Yard { Name = "Yard", _plan = plan };
+		yard.Light(mist);
+		yard.Lay();
+		yard.Trees(mist);
+		yard.Build(lodgers);
+		return yard;
+	}
+
+	/// <summary>The mist on the lawn, if there is any.</summary>
+	public FogVolume Haze { get; private set; }
+
+	/// <summary>What the barn is painted with, by the names of the materials.</summary>
+	public Dictionary<string, Color> Colours => Paints();
+
+	/// <summary>The kind of fence they have here, in panels of three metres.</summary>
+	public string Fence => _plan.Setting switch { Setting.Town => "fence_cinder", Setting.Park => "fence_meridian", _ => "fence_alder" };
+
+	/// <summary>Four in the morning: a little light in the sky, and the lamps on the posts burn. Or it is day again.</summary>
+	public void Night(bool dark)
+	{
+		if (dark && _night == null)
+		{
+			_night = Daylight.Night.Sky(ToSun, new Color("2c3a3c"), _plan.Setting switch { Setting.Shore => 0, Setting.Town => 1, Setting.Lake => 2, _ => 3 });
+			Mist.In(_night, _sun);
+			AddChild(_lamps = new Node3D { Name = "Lamps" });
+			for (var i = 1; i < Doors; i += 2)
+			{
+				var at = new Vector3(At(i, Doors) + Wide / 2, 1.98f, 0.36f);
+				_lamps.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.055f, Height = 0.13f }, Position = at with { Z = 0.27f }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color("ffd58a") * 5 } });
+				_lamps.AddChild(new OmniLight3D { Position = at + new Vector3(0, 0.05f, 0.62f), LightColor = new Color("ffb45e"), LightEnergy = 4.6f, OmniRange = 10, OmniAttenuation = 1.0f, LightVolumetricFogEnergy = 1.6f, ShadowEnabled = true, LightSpecular = 0.5f });
+			}
+		}
+		_world.Environment = dark ? _night : _day;
+		(_sun.LightColor, _sun.LightEnergy, _sun.LightVolumetricFogEnergy) = dark ? (Daylight.Night.Sun, Daylight.Night.Strength, 1.5f) : _sunny;
+		if (_lamps != null)
+			_lamps.Visible = dark;
+	}
+
+	private WorldEnvironment _world;
+	private DirectionalLight3D _sun;
+	private Godot.Environment _day, _night;
+	private (Color, float, float) _sunny;
+	private Node3D _lamps;
+
+	/// <summary>Horses that are not in their stalls at the moment. The others look out.</summary>
+	public void Without(List<int> away)
+	{
+		foreach (var b in _row.Where(b => b.In != null))
+			b.In.Visible = !away.Contains(b.Who.Id);
+	}
+
+	/// <summary>All stalls are empty: somebody else puts horses into them.</summary>
+	public void Empty()
+	{
+		foreach (var b in _row.Where(b => b.In != null))
+			b.In.Visible = false;
+	}
+
+	/// <summary>Whether bales, barrow and saddles stand about in front of the row, or the walk is clear.</summary>
+	public void Clear(bool walk) => _things.Visible = !walk;
+
+	private Node3D _things;
+
+	/// <summary>Where a door is along the row.</summary>
+	public float X(int door) => At(door, Doors);
+
+	/// <summary>What is only there close to a camera.</summary>
+	public void SeenFrom(Camera3D camera, double time) => _grass.ShowAt(camera.Position, -camera.Basis.Z, time);
+
 	public override void _Ready()
 	{
+		if (_camera == null)
+			return;
 		_camera.Current = true;
 		Aim();
 	}
@@ -112,6 +195,8 @@ public sealed partial class Yard : Node3D
 		}
 		_plan = _plan with { Stalls = stalls };
 		Build(lodgers);
+		if (_camera == null)
+			return;
 		Aim();
 		var chosen = _chosen;
 		_chosen = 0;
@@ -270,6 +355,8 @@ public sealed partial class Yard : Node3D
 		_time += delta;
 		foreach (var b in _row)
 			Mind(b, (float)delta);
+		if (_camera == null)
+			return;
 		Lead((float)delta);
 		_grass.ShowAt(_camera.Position, -_camera.Basis.Z, Settings.CalmMotion ? 0 : _time);
 	}
@@ -428,11 +515,12 @@ public sealed partial class Yard : Node3D
 	/// <summary>What stands about: flowers or pumpkins, hay, a barrow, the trough.</summary>
 	private void About(float half, Dictionary<string, Color> paints)
 	{
+		_barn.AddChild(_things = new Node3D { Name = "Things" });
 		void Put(string model, float x, float z, float turn = 0, float size = 1, float y = 0)
 		{
 			var piece = Kit.Piece(model).In(paints);
 			piece.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(turn)).Scaled(Vector3.One * size), new Vector3(x, y, z));
-			_barn.AddChild(piece);
+			(model is "hay_bale" or "wheelbarrow" or "saddle_rack" ? _things : _barn).AddChild(piece);
 		}
 		foreach (var side in new[] { -1, 1 })
 		{
@@ -483,7 +571,8 @@ public sealed partial class Yard : Node3D
 		AddChild(_grass = Grass.Create(Path, Plan, new Vector2(1, -1), Going.Fast));
 	}
 
-	private void Trees()
+	/// <param name="around">On the other side of the lawn, too, for whoever looks away from the barn.</param>
+	private void Trees(bool around)
 	{
 		var rng = Rng.Stream(0, "yard trees");
 		string[] kinds = _plan.Setting switch { Setting.Town => ["tree_b", "tree_a", "tree_c"], Setting.Lake => ["tree_a", Foliage.Poplar, "tree_b"], _ => ["tree_a", "tree_c", "tree_b"] };
@@ -510,11 +599,31 @@ public sealed partial class Yard : Node3D
 			Tree("tree_b", side * 15.5f, -5, 0.9f);
 		foreach (var (kind, (places, tints)) in trees)
 			this.Strew(Foliage.Tree(kind, _plan.Year), places, tints, square: 300);
+		if (around)
+		{
+			trees.Clear();
+			var line = Rng.Stream(0, "yard trees beyond");
+			(rng, var before) = (line, rng);
+			for (var turn = -112f; turn <= 112; turn += 5.2f)
+				foreach (var far in new[] { 52f, 78f })
+				{
+					var way = Daylight.Toward(turn + (float)rng.Range(-2, 2), 0) * (far + (float)rng.Range(-7, 9));
+					Tree(rng.Pick(kinds), way.X, way.Z + 10, (float)rng.Range(0.75, 1.1));
+				}
+			rng = before;
+			// They let the sun through, low as it is.
+			foreach (var (kind, (places, tints)) in trees)
+				this.Strew(Foliage.Tree(kind, _plan.Year), places, tints, square: 300, shadow: false);
+		}
 		if (carpets.Places.Count > 0)
 			this.Strew(new QuadMesh { Orientation = PlaneMesh.OrientationEnum.Y, Size = new Vector2(2, 2) }, carpets.Places, carpets.Tints, Foliage.Carpet(_plan.Year), square: 300, shadow: false);
 		AddChild(Foliage.Drift(_plan.Year, 0.4f));
+	}
 
-		// Behind the camera, never seen but by their shadows. Those are as long as the sun is low.
+	/// <summary>Trees behind the camera, never seen but by their shadows. Those are as long as the sun is low.</summary>
+	private void Shades()
+	{
+		var rng = Rng.Stream(0, "yard shades");
 		var (places_, tints_) = (new List<Transform3D>(), new List<Color>());
 		var ground = new Vector2(ToSun.X, ToSun.Z) / ToSun.Y;
 		for (var x = -16f; x <= 16; x += 3.4f)
@@ -529,7 +638,7 @@ public sealed partial class Yard : Node3D
 	}
 
 	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
-	private void Light()
+	private void Light(bool mist)
 	{
 		var light = _plan.Year switch
 		{
@@ -542,9 +651,14 @@ public sealed partial class Yard : Node3D
 		// Mist hangs under the trees behind the barn until the sun has been at it for a while.
 		(air.FogMode, air.FogDepthBegin, air.FogDepthEnd, air.FogDepthCurve) = (Godot.Environment.FogModeEnum.Depth, 27, 150, 0.55f);
 		(air.FogDensity, air.FogLightColor, air.FogSunScatter) = (0.62f, light.Horizon.Lerp(light.Air, 0.40f), 0.2f);
-		AddChild(new WorldEnvironment { Environment = air });
-		var sun = light.Beam(ToSun, 60);
+		AddChild(_world = new WorldEnvironment { Environment = _day = air });
+		var sun = _sun = light.Beam(ToSun, 60);
 		sun.LightAngularDistance = 0;
 		AddChild(sun);
+		if (!mist)
+			return;
+		Mist.In(air, sun);
+		_sunny = (sun.LightColor, sun.LightEnergy, sun.LightVolumetricFogEnergy);
+		AddChild(Haze = Mist.Over(thick: 0.022f));
 	}
 }

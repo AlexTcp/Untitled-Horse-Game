@@ -9,6 +9,7 @@ using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Core.Training;
+using HorseGame.Mornings;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -30,6 +31,7 @@ public partial class BarnPage : Page
 
 	private Control _week, _stall, _doors, _hand, _prompt, _book;
 	private NoteSlip _slip;
+	private MorningView _morning;
 	private readonly List<StallBoard> _row = [];
 	private Control _empty;
 
@@ -57,6 +59,7 @@ public partial class BarnPage : Page
 		_stall = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(_week.Place(0, 0, 1, 0, 16, 6, -Paper - 26, 38));
 		AddChild(_doors = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
+		AddChild((_morning = new MorningView { Page = this }).Cover());
 		AddChild(_slip = new NoteSlip { Visible = false });
 		AddChild((_book = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false }).Place(0, 0, 0, 1, 14, 44, 344, -HandHigh - 12));
 		AddChild(_stall.Place(1, 0, 1, 1, -Paper - 12, 12, -12, -12));
@@ -82,7 +85,7 @@ public partial class BarnPage : Page
 	}
 
 	/// <summary>From dark at the edge of the page to nothing.</summary>
-	private static TextureRect Shade(bool top)
+	public static TextureRect Shade(bool top)
 	{
 		var (dark, clear) = (new Color(0.04f, 0.08f, 0.05f, top ? 0.62f : 0.70f), new Color(0.04f, 0.08f, 0.05f, 0));
 		var gradient = new GradientTexture2D { Gradient = new Gradient { Offsets = [0, 0.45f, 1], Colors = [dark, new Color(dark, dark.A * 0.55f), clear] }, FillFrom = new Vector2(0, top ? 0 : 1), FillTo = new Vector2(0, top ? 1 : 0), Width = 8, Height = 64 };
@@ -291,6 +294,7 @@ public partial class BarnPage : Page
 	public void DropOn(int cardId, Horse horse)
 	{
 		Take(S.Hand.Find(c => c.Id == cardId));
+		_dropped = true;
 		Click(horse);
 	}
 
@@ -324,11 +328,37 @@ public partial class BarnPage : Page
 			sets.AddChild(Icons.Icon("gallop", 22, i < S.Sets ? Skin.BrassLight : new Color(Skin.PaperShade, 0.22f)));
 		var hire = Buttons.Dark($"+1 set  {Words.Money(E.SetCost)}", () => Frame.Do(E.HireRider(), "spend"), "group", "Hire a freelance rider for one more set this week.")
 			.Unless(S.Freelance >= 3 ? "Nobody else is free this week" : E.SetCost > S.Money ? "Not enough money" : null);
-		var left = Lay.Column(6, Say.Head("Sets left", Skin.BrassLight, 15), sets.Hint("Your crew takes four sets of horses to the track in a week. Most cards need one."), hire, Lay.Push(),
+		_sets = Lay.Column(6, Say.Head("Sets left", Skin.BrassLight, 15), sets.Hint("Your crew takes four sets of horses to the track in a week. Most cards need one."), hire, Lay.Push(),
 			Say.Data($"Draw pile {S.Draw.Count}   Discard {S.Discard.Count + S.Spent.Count}", 15, new Color(Skin.PaperShade, 0.8f)).Hint("Five cards come from the draw pile every Monday. When it is empty the discard pile is shuffled into it. A card you have played is out until next week."));
-		_hand.AddChild(left.Place(0, 0, 0, 1, 16, 40, 184, -12));
+		_hand.AddChild(_sets.Place(0, 0, 0, 1, 16, 40, 184, -12));
 		_hand.AddChild(cards.Place(0, 0, 1, 1, 192, 0, 0, 0));
 		Prompt();
+	}
+
+	/// <summary>How far the hand has sunk out of the way, 0 to 1, and what goes with it.</summary>
+	private float _sunk;
+	private Control _sets;
+
+	/// <summary>What still shows of the cards then: their names.</summary>
+	private const int Peek = 64;
+
+	/// <summary>Where the cards begin at the moment, from the top of the page.</summary>
+	public float HandTop => _hand.Position.Y;
+
+	/// <summary>A scene is on.</summary>
+	public bool Showing => _morning.On;
+
+	/// <summary>While there is something to see the cards make room. They come back to whoever reaches for them.</summary>
+	public override void _Process(double delta)
+	{
+		var mouse = GetLocalMousePosition();
+		var reaching = mouse.X < Size.X - Paper - 12 && mouse.Y > Size.Y - (_sunk > 0.5f ? Peek + 14 : HandHigh + 8);
+		var goal = _morning.On && !reaching ? 1 : 0;
+		_sunk = Settings.CalmMotion ? goal : Mathf.MoveToward(_sunk, goal, (float)delta / 0.24f);
+		var down = Mathf.SmoothStep(0, 1, _sunk);
+		_hand.Position = new Vector2(0, Size.Y - HandHigh + down * (HandHigh - Peek));
+		_sets.Modulate = new Color(1, 1, 1, 1 - down);
+		_morning.Hand = 1 - down;
 	}
 
 	/// <summary>Picks up a card, or puts it down again. One for the whole barn asks to be played.</summary>
@@ -336,6 +366,7 @@ public partial class BarnPage : Page
 	{
 		if (card == null)
 			return;
+		_morning.Close();
 		if (card == _card)
 			Drop();
 		else if (E.WhyNot(card) is { } no)
@@ -379,19 +410,32 @@ public partial class BarnPage : Page
 		_prompt.AddChild(Lay.Panel(Skin.Box(new Color(Skin.GreenDeep, 0.92f), 8, Skin.Brass, 1, 6), Lay.Pad(row, 10, 0, 4, 0)));
 	}
 
+	/// <summary>The card was let go over a horse, and not played from the hand.</summary>
+	private bool _dropped;
+
 	private void PlayCard()
 	{
 		var (card, horses) = (_card, _chosen.ToArray());
 		var family = E.Def(card).Family;
+		var from = _dropped ? new Rect2(GetGlobalMousePosition() - CardView.Face / 2, CardView.Face) : _hand.FindChildren("*", nameof(Control), true, false).OfType<CardView>().FirstOrDefault(v => v.Card == card)?.GetGlobalRect() ?? new Rect2(Size / 2, CardView.Face);
+		_dropped = false;
+		_before = Looking == null ? null : (_looking, E.Look(Looking));
 		if (Frame.Do(E.Play(card.Id, horses), "stamp"))
 		{
-			// What came of it is on a slip on the lawn, and in the notebook afterwards.
+			// What came of it is on a slip, and in the notebook afterwards. The horse is seen doing it.
+			if (Stage.Open)
+				_morning.Open(Frame.Stage, card.Def, horses.Length > 0 ? [.. horses] : S.Log[^1].Horses.Count > 0 ? S.Log[^1].Horses : [_looking], from);
+			else
+				Sound.Play(family switch { CardFamily.Care => "munch", CardFamily.Office => "page", _ => "canter" }, 0.7f);
 			_slip.Tell(this, S.Log[^1]);
-			Sound.Play(family switch { CardFamily.Care => "munch", CardFamily.Office => "page", _ => "canter" }, 0.7f);
 		}
 		else
 			Drop();
+		_before = null;
 	}
+
+	/// <summary>Where the horse in front would have stood on Saturday before the card that is being played: its bars move on from there.</summary>
+	private (int Horse, Outlook Then)? _before;
 
 	// ---- Right: the horse you are standing with ----
 
@@ -412,13 +456,14 @@ public partial class BarnPage : Page
 		var header = Lay.Column(2, Plate.Of(horse.Name, 21, 300), Say.Data($"{Words.Kind(horse)}  ·  \"{horse.BarnName}\"  ·  {Words.Record(horse)}", 17, Skin.InkSoft, HorizontalAlignment.Center));
 		header.GetChild<Control>(1).SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
+		var then = _before?.Horse == horse.Id ? _before?.Then : null;
 		var word = Condition.Word(horse);
 		var state = horse.Off ? $"{horse.Setback.Name}, {Words.Weeks(horse.Setback.Weeks)} off" : horse.Watch ? "Vet's list: easy days only" : word;
 		var condition = Lay.Column(3,
 			Lay.Row(8, Say.Head("Condition"), Lay.Push(), Say.Bold(state, 17, horse.Off || horse.Watch ? Skin.Burgundy : Words.ConditionColor(word))).Hint("The number is where Saturday finds it. The mark is what a horse needs to race its best."),
-			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, Condition.Ready.Fitness).Hint(Term("Fitness")),
-			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).Hint($"{Term("Freshness")} {Words.Raced(horse, S.Week)}".Trim()),
-			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, Condition.Ready.Edge).Hint(Term("Edge")));
+			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, Condition.Ready.Fitness).From(then?.Fitness).Hint(Term("Fitness")),
+			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).From(then?.Freshness).Hint($"{Term("Freshness")} {Words.Raced(horse, S.Week)}".Trim()),
+			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, Condition.Ready.Edge).From(then?.Edge).Hint(Term("Edge")));
 		if (card != null)
 			condition.AddChild(Risk(look.Risk));
 		else if (Condition.Comeback(horse) < 0.72)
@@ -575,6 +620,12 @@ public partial class BarnPage : Page
 	{
 		if (input is not InputEventKey { Pressed: true, Echo: false } key)
 			return;
+		if (_morning.On && key.Keycode is Key.Escape or Key.Space or Key.Enter or Key.KpEnter)
+		{
+			_morning.Close();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		var number = (int)(key.Keycode - Key.Key1);
 		if (number >= 0 && number < S.Hand.Count)
 			Take(S.Hand[number]);
@@ -801,6 +852,7 @@ public sealed partial class NoteSlip : Control
 	private const float Wide = 318;
 	private BarnPage _page;
 	private double _left;
+	private bool _seen;
 
 	public void Tell(BarnPage page, Played played)
 	{
@@ -822,16 +874,24 @@ public sealed partial class NoteSlip : Control
 		Settle();
 	}
 
-	/// <summary>In the middle of what the horse in front leaves free of the lawn.</summary>
 	private void Settle()
 	{
-		if (_page.Frame.Yard is not { } yard || GetChildCount() == 0)
+		if (GetChildCount() == 0)
 			return;
-		var sheet = GetChild<Control>(0);
-		Size = sheet.Size;
-		var lawn = yard.Lawn;
-		var middle = lawn.GetCenter() - GetParent<Control>().GlobalPosition;
-		Position = (middle - Size / 2).Clamp(new Vector2(12, 40), new Vector2(Mathf.Max(12, BarnPage.Free(_page.Size).End.X - Size.X - 10), _page.Size.Y - Size.Y - 200));
+		Size = GetChild<Control>(0).Size;
+		Position = Place;
+	}
+
+	/// <summary>In the middle of what the horse in front leaves free of the lawn. While a scene is on, in its lower corner.</summary>
+	private Vector2 Place
+	{
+		get
+		{
+			if (_page.Showing || _page.Frame.Yard is not { } yard)
+				return new Vector2(16, _page.HandTop - Size.Y - 16);
+			var middle = yard.Lawn.GetCenter() - GetParent<Control>().GlobalPosition;
+			return (middle - Size / 2).Clamp(new Vector2(12, 40), new Vector2(Mathf.Max(12, BarnPage.Free(_page.Size).End.X - Size.X - 10), _page.Size.Y - Size.Y - 200));
+		}
 	}
 
 	public override void _Process(double delta)
@@ -839,6 +899,11 @@ public sealed partial class NoteSlip : Control
 		if (!Visible)
 			return;
 		_left -= delta;
+		// It has been read while the scene was on. It stays a little longer, for whoever cut that short.
+		if (_seen && !_page.Showing)
+			_left = Math.Min(_left, 3);
+		_seen = _page.Showing;
+		Position = Settings.CalmMotion ? Place : Position.Lerp(Place, 1 - Mathf.Exp(-(float)delta * 13));
 		Modulate = new Color(1, 1, 1, Settings.CalmMotion ? 1 : (float)Math.Clamp(_left / 0.5, 0, 1));
 		if (_left <= 0)
 			Visible = false;

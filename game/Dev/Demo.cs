@@ -15,7 +15,7 @@ namespace HorseGame.Dev;
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
 /// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand.
-/// `demo=Gallery` shows the studio's pictures of many horses.
+/// `demo=Gallery` shows the studio's pictures of many horses, `demo=Morning card=steady_gallop at=1.6` the scene of a training card.
 /// </summary>
 public static class Demo
 {
@@ -55,6 +55,8 @@ public static class Demo
 		}
 		if (Game.S.Phase == Phase.Over)
 			return new EndScreen();
+		if (page == "Morning")
+			return MorningDemo.Of(args.GetValueOrDefault("card", "steady_gallop"), double.Parse(args.GetValueOrDefault("at", "1.6"), System.Globalization.CultureInfo.InvariantCulture));
 		if (page == "Gallery")
 			return Gallery.Of(Enum.Parse<Barn.Shot>(args.GetValueOrDefault("shot", "Head")), Number("wide", 300), Number("high", 375), Number("from", 0));
 		var frame = new SeasonFrame { Opening = page, Focus = focus };

@@ -193,7 +193,7 @@ public sealed partial class WinnersCircle : Node3D
 		var winner = _win.Winner;
 		AddChild(_horse = HorseFigure.Create(winner.Look));
 		_horse.Tack(winner.Number, Gear.Of(winner.Look, winner.Silks, winner.Blinkers));
-		_horse.Ride(winner.Silks, winner.Jockey, won: true);
+		_horse.Ride(winner.Silks, winner.Jockey, Riding.Won);
 		var wet = Racetrack.Wetness(_win.Day.Going);
 		_horse.Earth(earth);
 		_horse.Soak(Rain ? 0.9f : 0.35f * wet, wet > 0.4f ? 0.30f * wet : 0);

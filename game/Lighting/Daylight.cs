@@ -11,11 +11,15 @@ namespace HorseGame.Lighting;
 /// <param name="Air">The colour far things fade to, and how quickly (share per metre).</param>
 public readonly record struct Daylight(Color Sun, float Strength, float Shade, Color Top, Color Middle, Color Horizon, Color CloudLight, Color CloudShade, float Cover, Color Air, float Thick)
 {
+	public static readonly Daylight Dawn = new(new("ffbd86"), 1.70f, 0.54f, new("4a6ea6"), new("a9a6bd"), new("ffcb98"), new("ffd6ae"), new("8b86a6"), 0.30f, new("c9b8b0"), 0.0014f);
 	public static readonly Daylight Morning = new(new("ffd7a2"), 1.42f, 0.62f, new("2f74b0"), new("86bcd8"), new("f6dcb2"), new("fff1d6"), new("93a9c4"), 0.42f, new("a5c0d0"), 0.0007f);
 	public static readonly Daylight Afternoon = new(new("ffefd0"), 1.32f, 0.66f, new("246aae"), new("70aed8"), new("dbe6e0"), new("fffaf0"), new("9db2cb"), 0.50f, new("9dbdd2"), 0.0006f);
 	public static readonly Daylight Evening = new(new("ffb469"), 1.62f, 0.52f, new("34558f"), new("a294b4"), new("ffb573"), new("ffc48c"), new("75698e"), 0.48f, new("b8959c"), 0.0009f);
 	public static readonly Daylight Overcast = new(new("dfe7ea"), 0.34f, 1.02f, new("66778a"), new("8c9aa5"), new("c3c9c6"), new("c4ccd0"), new("76838f"), 0.97f, new("a4b0b5"), 0.0021f);
 	public static readonly Daylight Rain = new(new("cdd8de"), 0.20f, 0.84f, new("46535f"), new("64737d"), new("bcc5c4"), new("8b97a0"), new("404c57"), 1.0f, new("8d9aa3"), 0.0026f);
+
+	/// <summary>Long before the sun: whatever light there is comes from the sky.</summary>
+	public static readonly Daylight Night = new(new("8ea8e6"), 0.24f, 0.30f, new("0e1c40"), new("20345f"), new("4a5f92"), new("47598a"), new("1a2749"), 0.38f, new("26365c"), 0.0030f);
 
 	public Daylight Toward(Daylight o, float t) => new(
 		Sun.Lerp(o.Sun, t), Mathf.Lerp(Strength, o.Strength, t), Mathf.Lerp(Shade, o.Shade, t), Top.Lerp(o.Top, t), Middle.Lerp(o.Middle, t), Horizon.Lerp(o.Horizon, t),

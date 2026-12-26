@@ -3,7 +3,7 @@
 The slow parts (clay, net, weights) are numpy and kept in .tmp/cache, so a second build takes seconds. `python tools/blender/horse_data.py` makes
 them without Blender. Prints the planted feet's height and slip at the end (`check_gaits.py`).
 
-Ground covered in one cycle, for setting the phase from the speed: gallops 7.1 m, canter 3.4 m, walk 1.7 m. Change between gaits with a short
+Ground covered in one cycle, for setting the phase from the speed: gallops 7.1 m, canter 3.4 m, trot 2.75 m, walk 1.7 m. Change between gaits with a short
 cross-fade at equal phase; do not hold a mix of two (half way from canter to gallop a hind foot sinks 12 cm). `break` moves off as 4 t^2 metres
 (2.56 m and 6.4 m/s at its end, 0.8 s) and hands over to `gallop_left` at phase 0.
 """

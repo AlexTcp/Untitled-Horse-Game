@@ -357,7 +357,25 @@ def easy_loop(t):
     return at(lo)
 
 
+def post_loop(t):
+    """At a jog: up out of the saddle over one pair of feet, down into it with the other."""
+    u = under('trot')
+    rise = wave(t, .74)
+    d, a = u.quiet(t, .10 + .40 * rise, .50)
+    hands, tilt = grips(u, t)
+
+    def at(lean):
+        reached[0] = 0
+        return ride(d + [.034 + .062 * rise, -.0935 + .150 * rise], lean, (3., 2.), look=-1., nod=.3, hands=hands, tilt=tilt, heel=-8. - 2. * rise)
+    lo, hi = -10., 33. - 5. * float(rise)
+    for _ in range(24):
+        lean = (lo + hi) / 2
+        at(lean)
+        lo, hi = (lo, lean) if reached[0] > .95 else (lean, hi)
+    return at(lo)
+
+
 def clips():
     """(name, seconds, loops, pose at a time)."""
     return [('ride-loop', 1., True, ride_loop), ('drive-loop', 1., True, drive_loop), ('sit-loop', 4., True, sit_loop), ('easy-loop', 1., True, easy_loop), ('salute-loop', 4., True, salute_loop),
-            ('pat-loop', 1.2, True, pat_loop)]
+            ('pat-loop', 1.2, True, pat_loop), ('post-loop', 1., True, post_loop)]

@@ -21,6 +21,9 @@ public static class Settings
 	/// <summary>The foreman explains things during the first weeks.</summary>
 	public static bool Guide = true;
 
+	/// <summary>A card that is played cuts to the horse doing it.</summary>
+	public static bool ShowTraining = true;
+
 	/// <summary>How fast a race starts out: 1, 2 or 4.</summary>
 	public static int RaceSpeed = 1;
 
@@ -39,6 +42,7 @@ public static class Settings
 			TextSize = (float)config.GetValue("screen", "text_size", TextSize);
 			CalmMotion = (bool)config.GetValue("screen", "calm_motion", CalmMotion);
 			Guide = (bool)config.GetValue("game", "guide", Guide);
+			ShowTraining = (bool)config.GetValue("game", "show_training", ShowTraining);
 			RaceSpeed = (int)config.GetValue("game", "race_speed", RaceSpeed);
 		}
 		Apply();
@@ -56,6 +60,7 @@ public static class Settings
 		config.SetValue("screen", "text_size", TextSize);
 		config.SetValue("screen", "calm_motion", CalmMotion);
 		config.SetValue("game", "guide", Guide);
+		config.SetValue("game", "show_training", ShowTraining);
 		config.SetValue("game", "race_speed", RaceSpeed);
 		config.Save(File);
 		Apply();

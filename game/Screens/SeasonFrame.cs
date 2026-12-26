@@ -8,6 +8,7 @@ using HorseGame.Barn;
 using HorseGame.Core;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
+using HorseGame.Mornings;
 using HorseGame.Nature;
 using HorseGame.Race;
 using HorseGame.Race.Scenery;
@@ -54,6 +55,7 @@ public partial class SeasonFrame : Control
 	private Control _desk, _bar, _holder, _advice, _sheets;
 	private Toasts _toasts;
 	private Yard _barn;
+	private readonly Stage _stage = new();
 	private RaceScreen _race;
 	private bool _visited;
 
@@ -66,6 +68,7 @@ public partial class SeasonFrame : Control
 		AddChild(_bar = new Control().Place(0, 0, 1, 0, 0, 0, 0, 58));
 		AddChild(_sheets = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
 		AddChild(_toasts = new Toasts());
+		AddChild(_stage);
 		Resized += Room;
 		Turn();
 		if (Opening == "Horse")
@@ -90,6 +93,8 @@ public partial class SeasonFrame : Control
 		_tabs = s.Phase switch { Phase.RaceDay => RaceDay, Phase.Evening => Evening, Phase.Break => Break, _ => Planning };
 		Sound.Ambience(s.Phase != Phase.RaceDay ? "barn" : s.Wet >= 3 ? "rain" : "track");
 		Sound.Music(s.Phase switch { Phase.RaceDay => "", Phase.Evening => "evening", _ => "morning" });
+		if (s.Phase == Phase.Planning)
+			_stage.Prepare();
 		Open(_tabs[0].Name);
 		// Also when the letter was answered with a choice of cards, and the game closed before one was taken.
 		if (s.Phase == Phase.Planning && s.Event != null && (s.Event.Choice < 0 || s.Offer.Count > 0))
@@ -115,9 +120,7 @@ public partial class SeasonFrame : Control
 	{
 		if (_page.ShowsBarn && _barn == null)
 		{
-			var s = Game.S;
-			var meet = Game.Content.Meet(s.Week);
-			_barn = Yard.Of(new YardPlan(s.Me.Name, s.Me.Silks, s.Stalls, Foliage.Of(meet.Id), Land.Of(Game.Content.Track(meet.Track).Name), Cast.Groom(Rng.Derive(s.Seed, "people"), s.Me.Silks)), BarnView.Mine);
+			_barn = Yard.Of(YardPlan.Now, BarnView.Mine);
 			Room();
 			AddChild(_barn);
 			MoveChild(_barn, 0);
@@ -147,9 +150,22 @@ public partial class SeasonFrame : Control
 	/// <summary>The yard behind the barn page, or null while there is none.</summary>
 	public Yard Yard => _barn;
 
+	/// <summary>Where the training cards are shown.</summary>
+	public Stage Stage => _stage;
+
+	/// <summary>The page shows a picture that covers the yard and all its notes, or no longer.</summary>
+	public void Away(bool away)
+	{
+		_advice.Visible = !away;
+		if (_barn != null)
+			(_barn.Visible, _barn.ProcessMode) = (!away, away ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit);
+		GetViewport().Disable3D = away;
+	}
+
 	/// <summary>Goes and stands with a horse.</summary>
 	public void Visit(int horse)
 	{
+		_stage.Sync();
 		_barn?.Sync(Game.S.Stalls, BarnView.Mine);
 		_barn?.Visit(horse, atOnce: !_visited);
 		_visited = true;

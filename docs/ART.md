@@ -22,8 +22,8 @@ Everything is made for this project or is CC0/OFL. No assets from other games, n
 
 One low, warm sun does the work, and shade is deep and has a colour. `game/Lighting` holds it for everything in 3D:
 
-- `Daylight` is the light of a time of day (sun, shade, sky, clouds, the colour distance fades to): Morning, Afternoon,
-  Evening and Overcast. The track, the barn and the horses' pictures all build their sky, air and sun from it.
+- `Daylight` is the light of a time of day (sun, shade, sky, clouds, the colour distance fades to): Dawn, Morning, Afternoon,
+  Evening, Night and Overcast. The track, the barn and the horses' pictures all build their sky, air and sun from it.
 - At a track the sun stands to one side of the stand, so that in the stretch it falls on the side of the horses the
   camera sees, and the shadow of the stand ends on the lawn before the rail. Where the camera looks into the sun, a soft
   light of its own keeps coats and silks readable.
@@ -153,6 +153,31 @@ horse looks out of its own door, and the one you are with has been led out onto 
   hooves and no further: the horse stands in full light, the cards lie on dark grass. The mist begins behind the roof.
 - What a card has brought lies on the lawn for a few seconds (`NoteSlip`), and stays in the notebook at the top.
 
+## The mornings
+
+A card that is played opens into a scene of about four seconds: the horse it was played on, doing it (`game/Mornings`, shown by
+`Screens/MorningView.cs`). The picture grows out of the card and covers the yard, the cards sink out of the way, the bars on the paper move,
+what came of it lies on a slip in the lower left corner. A click, a key or the next card ends it. Nothing waits for it, and *Options, Training,
+Only told* switches it off.
+
+- There is one scene for each of the 59 cards. What it shows is what the words on the card say: two horses side by side for a work in company, a hood
+  with blinkers, wet bandages, a radio and a cat for a quiet morning. Whoever adds a card adds a scene; the smoke test plays all of them.
+- Three places, each a world of its own (`Place`, a `SubViewport`): the track of the meet at sunrise with an empty stand and mist on the infield
+  (`TrackPlace`), the yard of the stable with the first sun in it (`YardPlace`), and the paddock on an afternoon (`PaddockPlace`). `Stage` builds them
+  in the dark before the first morning at a track and keeps them for the meet.
+- A `Scene` is a camera, what everybody does, and a few sounds, all as functions of the time. `Place` has the words for it: `Stands`, `Goes`,
+  `Works`, `Walks`, `Leads`, `Holds`, `Has`, `Bucket`, `Breathes`. On the track horses gallop as the field of a race does (`Gallop`, `Mount`), with the same feet and dust.
+- The camera is composed for what the paper leaves free (`Aside`), close enough to know the horse. One thing happens, and it is the one the card is about.
+- Riders wear work clothes: a vest in the darker stable colour, a plain shirt, the cap in the colours, brown breeches (`Party.Working`, `Riding.Work`).
+  The horse has a plain cloth without a number. The groom is the one from the yard, the riders are the same all season.
+- Light: `Daylight.Dawn` (the sun 11 degrees high behind the infield) and `Daylight.Night` for two cards before sunrise, with the lamps on the posts lit.
+  Mist is real fog (`Mist`, a `FogVolume`), breath and steam are puffs that follow the time (`Vapour`). A long lens against the sun
+  takes little mist (`Scene.Mist`), or nothing else is seen.
+- The small things (telephone, radio, television, breakfast, pool, wash rack, cat) are put together in code from rounded forms (`Stuff`, `Shapes`).
+- What runs on the television is this game: `assets/textures/replay.webp` holds 48 pictures of a race of its own, cut from `race_demo.tscn` (`film=seed=5
+  race=2 pause sky=Afternoon`, 28.2 s on, twelve a second, the part at 760,215 to 1264,593 of 1280x720), eight in a row.
+- `demo=Morning seed=5 week=6 card=swim at=1.6` shows one scene at one moment.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:
@@ -264,11 +289,13 @@ picks what it wears from the same numbers: bridle, sheepskin roll, bandages, in 
 | `gallop_left-loop` | The most important clip. One stride, exactly 1.0 s long; the game sets its phase from ground speed. Left lead |
 | `gallop_right-loop` | Mirror image, right lead |
 | `canter-loop` | One stride in 1.0 s, for pulling up and the post parade |
+| `trot-loop` | One stride in 1.0 s, legs in diagonal pairs, 2.75 m |
 | `walk-loop` | One stride in 1.0 s, four even beats, head nodding |
 | `stand-loop` | 6 to 8 s. Breathing, weight shift, an ear turning, a tail swish |
 | `alert-loop` | 4 s. In the gate: gathered, head up, small shifting |
 | `break` | 0.8 s, once. From `alert` sitting back on the hocks and driving out into `gallop_left` at phase 0 |
 | `stall-loop` | 8 s. Relaxed over a stall door: neck lowered a little, looking around, ears, a slow chew |
+| `shod-loop` | 8 s. Stands with the left forefoot held up |
 
 **The gallop.** Four beats, then a gathered suspension. One stride covers **7.1 m** at racing speed and takes about 0.43 s.
 On the left lead, as a fraction of the stride:
@@ -297,7 +324,8 @@ About 1.6 m tall standing, slight. Own skeleton (`Armature`), whose origin sits 
 
 Clips: `ride-loop` (1.0 s, same phase as the gallop: racing crouch, seat off the saddle, back flat and quiet, knees and hips
 taking the bounce, hands following the horse's head), `drive-loop` (1.0 s: lower, arms pushing with each stride), `sit-loop` (4 s, upright in
-the gate), `easy-loop` (1.0 s, standing in the irons after the wire), `salute-loop` (4 s, one arm up) and `pat-loop` (1.2 s, bent over the neck).
+the gate), `easy-loop` (1.0 s, standing in the irons after the wire), `post-loop` (1.0 s, up and down with the trot), `salute-loop` (4 s, one arm up)
+and `pat-loop` (1.2 s, bent over the neck).
 
 ## People: `assets/models/man.glb`, `woman.glb`
 
@@ -313,7 +341,8 @@ place of each point. All of them are invented.
 - They are modelled with the arms held out by 40 degrees, so that sleeves come free of the body. The clips let them down.
 - Clips, all looping: `stand`, `hips`, `folded`, `walk`, `lead`, `hold`, `clap`, `cheer`, `photo`, `talk`, `point`,
   `brush`, `lean` (on a rail), `mount` (the origin on the seat), `sit` (on a bench), `cup` (something fine in both hands), `wave`,
-  `shelter` (an umbrella in the right hand). `walk` and `lead` cover 1.30 m/s.
+  `shelter` (an umbrella in the right hand), `rub` (both hands on a back), `kneel` (hands at a leg), `shoe` (bent over a hoof), `carry` (a bucket at the right),
+  `hose` (the right hand forward), `phone` (at the right ear). `walk`, `lead` and `carry` cover 1.30 m/s.
 - Built by `tools/blender/build_people.py` from `person_shape.py` (form), `person_mesh.py` (garments), `person_rig.py`
   (skeleton, weights, movements). `person_data.py` works out the meshes without Blender.
 

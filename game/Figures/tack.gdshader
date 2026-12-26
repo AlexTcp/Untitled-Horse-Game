@@ -104,7 +104,7 @@ void fragment() {
 		c = cloth;
 		// The number stands toward the back of the cloth, clear of the rider's leg.
 		vec2 at = (UV - vec2(rest.x > 0.0 ? 0.32 : 0.0, 0.10)) / vec2(0.68, 0.84);
-		if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
+		if (number > 0 && at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
 			vec2 cell = vec2(float((number - 1) % 4), float((number - 1) / 4));
 			c = mix(c, number_colour, texture(numbers, (cell + at) / 4.0).a);
 		}

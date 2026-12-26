@@ -4,9 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using HorseGame.App;
+using HorseGame.Barn;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Mornings;
+using HorseGame.Nature;
 using HorseGame.Race;
 using HorseGame.Screens;
 using HorseGame.Ui;
@@ -52,6 +55,7 @@ public partial class SmokeTest : Node
 			await Title();
 			await Week();
 			await SaveAndLoad();
+			await Mornings();
 			await WholeSeason();
 		}
 		catch (Exception e)
@@ -255,6 +259,30 @@ public partial class SmokeTest : Node
 		await Press(title, "Continue");
 		await Screen<SeasonFrame>();
 		Check(Saves.Write(Game.S) == before, "The season that was loaded is not the one that was saved");
+	}
+
+	/// <summary>Every training card is played at its place, for a horse, for two and for a barn without any. An error of the engine fails the test.</summary>
+	private async Task Mornings()
+	{
+		var (meet, mine) = (Game.Content.Meet(Game.S.Week), BarnView.Mine);
+		var cards = Game.Content.Cards.ToLookup(c => Scenes.Of(c.Id));
+		foreach (var where in Enum.GetValues<Where>())
+		{
+			var place = Scenes.Build(where, Game.Content.Track(meet.Track), Foliage.Of(meet.Id), YardPlan.Now, mine);
+			AddChild(place);
+			Check(cards[where].Any(), $"No card is played at the place {where}");
+			foreach (var (card, i) in cards[where].Select((c, i) => (c, i)))
+			{
+				var horses = i % 3;
+				place.Play(card.Id, new Party(mine[..horses], horses == 0 ? [] : mine[horses..], Game.S.Me.Silks, 5));
+				Check(place.Scene.Seconds is > 2 and < 6, $"The scene of {card.Id} takes {place.Scene.Seconds} s");
+				foreach (var at in new[] { 0, 1.6, place.Scene.Seconds + 0.3 })
+					place.ShowAt(at);
+			}
+			await Frames(1);
+			place.Rest();
+			place.QueueFree();
+		}
 	}
 
 	/// <summary>Lays a letter aside, takes it up again from the barn and answers it.</summary>

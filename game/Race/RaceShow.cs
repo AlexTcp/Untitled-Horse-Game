@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HorseGame.Core.Content;
@@ -8,7 +9,7 @@ using HorseGame.Nature;
 
 namespace HorseGame.Race;
 
-public enum Sky { Morning, Afternoon, Overcast, Evening }
+public enum Sky { Morning, Afternoon, Overcast, Evening, Dawn }
 
 /// <summary>
 /// Everything the race view needs to show one race. The race is already run: the view plays the recording back and
@@ -46,7 +47,7 @@ public sealed class RaceShow
 	/// <summary>Every meet has its season: blossom, deep green, or red and gold.</summary>
 	public TimeOfYear Year = TimeOfYear.Summer;
 
-	/// <summary>1 for an ordinary weekday card to 3 for Cup Day: how full the stands are and how loud.</summary>
+	/// <summary>1 for an ordinary weekday card to 3 for Cup Day: how full the stands are and how loud. 0 before the gates open to the public: nobody is there.</summary>
 	public int Occasion = 1;
 
 	/// <summary>The time of day on the clock of the track when they go off: the card starts at half past twelve.</summary>
@@ -103,6 +104,17 @@ public sealed class RaceShow
 		if (show.Runners[show.Result.Runners[0].Index].Mine)
 			show.Win = WinScene.Of(season, season.Horse(show.Result.Runners[0].Entrant.HorseId), outcome.Lines[0], show);
 		return show;
+	}
+
+	/// <summary>The track early in the morning, when the horses are trained: empty stands, and mist over the infield. Nobody runs yet.</summary>
+	/// <param name="furlongs">The race the course is laid out for: it decides where the chute is.</param>
+	public static RaceShow Morning(TrackDef track, TimeOfYear year, double furlongs)
+	{
+		var courses = track.Courses.Select(c => c.Build()).ToList();
+		// There is ground of every kind to train on. What is not raced on here lies farther in.
+		foreach (var surface in Enum.GetValues<Surface>().Where(s => courses.All(c => c.Surface != s)).ToList())
+			courses.Add(new Course { Surface = surface, Furlongs = courses.Min(c => c.Furlongs) - 1, TurnRadius = courses.Min(c => c.TurnRadius) - 22, Width = 15 });
+		return new RaceShow { _path = new RacePath(courses.Find(c => c.Surface == Surface.Dirt), furlongs), Track = track.Name, Courses = courses, Going = Going.Fast, Sky = Sky.Dawn, Occasion = 0, Year = year, Hour = 6.4f };
 	}
 
 	/// <summary>The track on the day of a race that was run some time ago, for a picture. Nobody runs.</summary>

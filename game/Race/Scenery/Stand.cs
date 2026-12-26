@@ -147,7 +147,7 @@ public static class Stand
 			}
 	}
 
-	private static double Full(RaceShow show) => show.Occasion switch { 1 => 0.42, 2 => 0.70, _ => 0.97 };
+	private static double Full(RaceShow show) => show.Occasion switch { 0 => 0, 1 => 0.42, 2 => 0.70, _ => 0.97 };
 
 	/// <summary>The better places: the gallery of the old park, and the terrace on the roof by the lake.</summary>
 	private static void Guests(Racetrack track, RaceShow show, Crowd crowd, Architecture style, float middle, float half)
@@ -173,7 +173,7 @@ public static class Stand
 	private static void Rail(Racetrack track, RaceShow show, Crowd crowd, float from, float to)
 	{
 		var rng = Rng.Stream(0, "rail:" + show.Track);
-		var full = show.Occasion switch { 1 => 0.30, 2 => 0.62, _ => 0.95 } * (show.Rain ? 0.7 : 1);
+		var full = show.Occasion switch { 0 => 0, 1 => 0.30, 2 => 0.62, _ => 0.95 } * (show.Rain ? 0.7 : 1);
 		var rail = track.Oval.Radius + track.Oval.Edge;
 		for (var row = 0; row < 5; row++)
 			for (var x = from; x < to; x += 0.62f)

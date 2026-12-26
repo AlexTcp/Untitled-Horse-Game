@@ -13,7 +13,7 @@ from sdf import smooth, spline
 
 FPS = 30
 STRIDE = 7.1                    # metres a stride of the gallop
-CANTER, WALK = 3.4, 1.7
+CANTER, TROT, WALK = 3.4, 2.75, 1.7
 BREAK = 4.0                     # out of the gate the horse has come BREAK t^2 metres after t seconds
 
 
@@ -148,6 +148,14 @@ class Post(Leg):
         return self.blade, 0.
 
 
+class Held(Post):
+    """A leg that somebody has picked up: the pose of its joints, as in the tables of the legs in the air."""
+
+    def __init__(self, name, pose, out=.125):
+        super().__init__(name, out=out)
+        self.held = np.array(pose, float)
+
+
 def hermite(s, at, values, slope0, slope1):
     """Smooth curves through `values` (one row a key) at `at`, with given slopes at both ends."""
     at = np.asarray(at, float)
@@ -191,6 +199,18 @@ HIND_CANTER = [(.10, (-20, 0, -2, 34, 24)),
                (.63, (29, 30, 42, 20, 6)),
                (.80, (33, 13, 22, 6, 0)),
                (.91, (30, 2, 8, 0, -1))]
+FORE_TROT = [(.10, (-10, -.018, -20, -26, 24, 38, 18)),
+             (.28, (-4, -.008, -8, -8, 72, 56, 22)),
+             (.46, (3, .002, 6, 18, 88, 44, 14)),
+             (.64, (8, .012, 17, 38, 52, 24, 6)),
+             (.80, (9, .018, 20, 37, 14, 6, 0)),
+             (.91, (9, .018, 20, 30, 3, -3, -1))]
+HIND_TROT = [(.10, (-16, 2, 0, 30, 22)),
+             (.27, (-2, 32, 20, 44, 20)),
+             (.46, (16, 38, 44, 32, 10)),
+             (.64, (27, 26, 36, 16, 4)),
+             (.80, (29, 10, 18, 4, 0)),
+             (.91, (27, 2, 7, 0, -1))]
 FORE_WALK = [(.12, (-7, -.012, -13, -17, 14, 26, 16)),
              (.34, (-2, -.004, -3, 1, 55, 40, 16)),
              (.58, (4, .006, 9, 20, 43, 22, 6)),
@@ -242,6 +262,8 @@ class Stride:
 
     def down(self, leg, t):
         """The leg's turns (against the ground) at a time near its stance."""
+        if isinstance(leg, Held):
+            return leg.held
         toe, hoof, way = leg.foot(t)
         if leg.fore:
             blade, slide = leg.blade_at(t)
@@ -417,6 +439,24 @@ def canter():
                   canter_trunk)
 
 
+def trot_trunk(t):
+    """Thrown up by each pair of feet in turn."""
+    nod = wave(t, 1.6, (1.0, .42, 2))
+    sway = [wave(t, 0, (a, .10 + .09 * i)) for i, a in enumerate((1.5, 2.4, 3., 3.4, 3.8))]
+    bob = [wave(t, 0, (a, .50 + .06 * i, 2)) for i, a in enumerate((1.2, 2., 2.8, 3.4, 4.))]
+    return body(move=(0, wave(t, -.052, (.026, .45, 2)), wave(t, 0, (.006, .30))), pitch=wave(t, .3, (.5, .38, 2)), pelvis=wave(t, 2.2, (1.5, .02, 2)), spine=wave(t, .3, (.6, .0, 2)),
+                chest=wave(t, -.4, (.6, .26, 2)), neck=(nod * 1.2, nod, nod * .6), head=-4.5 + wave(t, 0, (1.4, .22, 2)), ears=((3 + wave(t, 0, (3, .1)), 3), (8 + wave(t, 0, (5, .6)), 7)),
+                tail=(15 + bob[0], 7 + bob[1], -1 + bob[2], -5 + bob[3], -7 + bob[4]), swing=sway, yaw=(wave(t, 0, (2.2, .0)), wave(t, 0, (1.4, .52)), 0), roll=(wave(t, 0, (1.6, .26)), 0))
+
+
+def trot():
+    """Two beats: the feet go in pairs across the body, left hind with right fore, and between them all four are off the ground."""
+    more = dict(speed=TROT, out=.102, lift=(.68, 34.), ride=(.0018, .0018), leave=84.)
+    fore = dict(blade=(8., -11.), slide=(.018, -.022), **more)
+    return Stride([Leg('LH', .00, .40, -.020, 37, HIND_TROT, **more), Leg('RF', .00, .40, 1.190, 33, FORE_TROT, **fore),
+                   Leg('RH', .50, .90, -.020, 37, HIND_TROT, **more), Leg('LF', .50, .90, 1.190, 33, FORE_TROT, **fore)], trot_trunk)
+
+
 def walk_trunk(t):
     nod = wave(t, -7.5, (3.4, .02, 2))
     sway = [wave(t, 0, (a, .05 + .10 * i)) for i, a in enumerate((2.5, 4., 5., 5., 5.))]
@@ -526,6 +566,18 @@ def stall_trunk(t):
 def stall_loop():
     """The right hind rests on its toe."""
     return still(stall_trunk, [Post('LF', out=.120), Post('RF', .640, out=.120), Post('LH', -.600, out=.112), Post('RH', -.470, hoof=-26., pastern=74., out=.135)], STALL)
+
+
+def shod_trunk(t):
+    """Patient on three legs, leaning a little away from the one that is held."""
+    turns, shifts = stand_trunk(t)
+    a, b = body(move=(-.012, -.010, -.034), roll=(.8, -1.0))
+    return {n: turns[n] @ r for n, r in a.items()}, {n: shifts[n] + s for n, s in b.items()}
+
+
+def shod_loop():
+    """The left forefoot is up, its sole to the sky, for whoever is at work on it."""
+    return still(shod_trunk, [Held('LF', (2, 0, 4, 10, 98, 46, 12)), Post('RF', .675, out=.120), Post('LH', -.560, out=.122), Post('RH', -.610, out=.122)], STAND)
 
 
 # ---- out of the gate --------------------------------------------------------------------------------------------------------
@@ -642,11 +694,11 @@ def frames(stride, count=30):
 
 def clips():
     """Every clip: name, seconds, whether it loops, and the pose at a time in seconds."""
-    left, slow, step = gallop(), canter(), walk()
+    left, slow, jog, step = gallop(), canter(), trot(), walk()
     stand_, alert_, stall_, jump = stand_loop(), alert_loop(), stall_loop(), Jump()
 
     def loop(stride, long):
         return lambda t: stride.pose((t / long) % 1.)
     return [('gallop_left-loop', 1., True, loop(left, 1.)), ('gallop_right-loop', 1., True, lambda t: mirror(*left.pose(t % 1.))), ('canter-loop', 1., True, loop(slow, 1.)),
-            ('walk-loop', 1., True, loop(step, 1.)), ('stand-loop', STAND, True, loop(stand_, STAND)), ('alert-loop', ALERT, True, loop(alert_, ALERT)),
+            ('trot-loop', 1., True, loop(jog, 1.)), ('walk-loop', 1., True, loop(step, 1.)), ('shod-loop', STAND, True, loop(shod_loop(), STAND)), ('stand-loop', STAND, True, loop(stand_, STAND)), ('alert-loop', ALERT, True, loop(alert_, ALERT)),
             ('break', JUMP, False, jump.pose), ('stall-loop', STALL, True, loop(stall_, STALL))]

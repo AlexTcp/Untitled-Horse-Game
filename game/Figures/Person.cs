@@ -145,6 +145,7 @@ public sealed partial class Person : Node3D
 		paint.SetShaderParameter("gloves", o.Gloves);
 		paint.SetShaderParameter("boots", o.Boots);
 		paint.SetShaderParameter("tweed", o.Tweed);
+		paint.SetShaderParameter("covered", o.Jacket);
 		if (o.Silks is { } silks)
 		{
 			paint.SetShaderParameter("pattern", (int)silks.Pattern);

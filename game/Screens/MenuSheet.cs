@@ -56,6 +56,7 @@ public static class OptionsSheet
 				Choice("Size of everything", [("Normal", ""), ("Larger", ""), ("Largest", "")], Settings.TextSize < 1.05f ? 0 : Settings.TextSize < 1.15f ? 1 : 2, i => Settings.TextSize = 1 + i * 0.1f),
 				Choice("Movement", [("Full", "Moving cameras and sliding paper"), ("Calm", "Steadier cameras, no sliding or fading")], Settings.CalmMotion ? 1 : 0, i => Settings.CalmMotion = i == 1),
 				Sheet.Hair(), Say.Head("Game"),
+				Choice("Training", [("Shown", "A card you play cuts to the horse for a few seconds. A click ends it."), ("Only told", "Cards are played without leaving the yard")], Settings.ShowTraining ? 0 : 1, i => Settings.ShowTraining = i == 0),
 				Choice("Races start at", [("1×", ""), ("2×", ""), ("4×", "")], Settings.RaceSpeed switch { 2 => 1, 4 => 2, _ => 0 }, i => Settings.RaceSpeed = 1 << i),
 				Choice("The foreman's advice", [("On", "Explains things during the first weeks"), ("Off", "")], Settings.Guide ? 0 : 1, i => Settings.Guide = i == 0));
 			return Sheet.Of(Lay.Scroll(column), 26);

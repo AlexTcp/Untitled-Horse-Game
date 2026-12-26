@@ -377,6 +377,65 @@ class Figure:
         q['arms'] = {'.R': ('reach', c + P(.42 - .05 * lift, .08 - .16 * go * .6, -.10 + .20 * go) * self.k, P(-.2, -1., .7), rx(60.)), '.L': ('reach', c + P(.40, .02, .24) * self.k, P(-.2, -1., .7), rx(60.))}
         return self.pose(**q)
 
+    def rub(self, t):
+        """Both hands flat on a horse's back or shoulder, the weight behind them, in slow circles."""
+        a = 2 * np.pi * t / 2
+        push = .5 + .5 * np.sin(a)
+        q = self.rest(0.)
+        q.update(hips=(-.03 + .03 * push, -.03, .01 * np.sin(a)), tilt=(-6. - 2. * push, 0., 0.), spine=(-6. - 2. * push, 0., 3. * np.sin(a)), chest=(-4., 0., 3. * np.sin(a)), head=(-14., 0., 4.),
+                 feet={'.L': (.14, 0., .05, 0., 6.), '.R': (-.20, 0., .05, -8. * push, 14.)})
+        q['arms'] = {s: ('reach', P(.43 + .03 * push, 1.36 + .045 * np.cos(a + h), .13 * z + .045 * np.sin(a + h)) * self.k, P(-.3, -.8, .7), rx(48.)) for s, z, h in (('.L', 1., 0.), ('.R', -1., np.pi))}
+        return self.pose(**q)
+
+    def kneel(self, t):
+        """Down on the right knee, winding or feeling at something low before them: a horse's leg."""
+        a = 2 * np.pi * t / 4
+        go = 3 * a
+        q = dict(hips=(-.06, -.455 + .004 * np.sin(a), 0.), tilt=(-10., 0., 2. * np.sin(a)), spine=(-15., 0., 2. * np.sin(a)), chest=(-12. + .8 * np.sin(2 * a), 0., 3. * np.sin(go)), neck=(-4., 0., 0.), head=(-12., 0., 3. * np.sin(a)),
+                 feet={'.L': (.25, 0., .05, 0., 10.), '.R': (-.26, .0, .02, -56., 4.)})
+        up = .40 + .055 * np.sin(a)
+        q['arms'] = {'.R': ('reach', P(.47 + .045 * np.cos(go), up, -.075 + .060 * np.sin(go)) * self.k, P(-.3, -.7, .8), rx(20.)), '.L': ('reach', P(.47 - .030 * np.cos(go), up - .03, .075 + .030 * np.sin(go)) * self.k, P(-.3, -.7, .8), rx(20.))}
+        return self.pose(**q)
+
+    def shoe(self, t):
+        """A farrier with a hoof between the knees, bent double over it, rasping."""
+        a = 2 * np.pi * t / 4
+        go = np.sin(5 * a) * float(smooth(np.array((np.sin(a) + .55) / .4)))
+        q = dict(hips=(-.20, -.150, 0.), tilt=(-44., 0., 0.), spine=(-16., 0., 0.), chest=(-12. + 1.2 * go, 0., 1.5 * go), neck=(2., 0., 0.), head=(-4., 0., 0.),
+                 feet={'.L': (.05, 0., .075, 0., -8.), '.R': (-.05, 0., .075, 0., -8.)})
+        q['arms'] = {'.L': ('reach', P(.27, .60, .085) * self.k, P(.1, -.3, 1.), rx(-20.)), '.R': ('reach', P(.23 + .085 * go, .665, -.075) * self.k, P(-.2, .1, 1.), rx(-10.))}
+        return self.pose(**q)
+
+    def carry(self, t):
+        """Walking with something heavy in the right hand."""
+        def arms(t, q):
+            a = 2 * np.pi * t / STEP
+            s = np.cos(a - .15)
+            q['spine'] = (q['spine'][0], q['spine'][1] + 4.5, q['spine'][2] * .6)
+            return {'.R': ('swing', 1. + 5. * s, 9., 3., 0.), '.L': ('swing', 2. - 17. * s, 17., 16. - 6. * s, 0.)}
+        return self.walk(t, arms)
+
+    def hose(self, t):
+        """Water from the right hand, up and down something large before them."""
+        a = 2 * np.pi * t / 4
+        q = self.rest(t)
+        q['head'] = (-3. + 3. * np.sin(a), 0., -4.)
+        q['feet'] = {'.L': (.12, 0., .05, 0., 8.), '.R': (-.10, 0., .06, 0., 22.)}
+        c = self.H['Chest'] + P(*q['hips']) * self.k
+        q['arms'] = {'.R': ('reach', c + P(.40, -.10 + .07 * np.sin(a), -.14 + .05 * np.sin(2 * a)) * self.k, P(-.3, -1., .5), rx(10. + 12. * np.sin(a))), '.L': ('swing', 2., 6., 24., 8.)}
+        return self.pose(**q)
+
+    def phone(self, t):
+        """A telephone at the ear, the other hand making the point to nobody."""
+        q = self.rest(t)
+        a = 2 * np.pi * t / 4
+        beat = .5 + .5 * np.sin(3 * a)
+        q['head'] = (-2. + 2. * np.sin(2 * a), -5., 6. * np.sin(a))
+        h = self.H['Head'] + P(*q['hips']) * self.k
+        c = self.H['Chest'] + P(*q['hips']) * self.k
+        q['arms'] = {'.R': ('reach', h + P(.030, .012, -.125) * self.k, P(.05, -1., .45), rx(30.) @ ry(20.)), '.L': ('reach', c + P(.26 + .05 * beat, -.14 + .08 * beat, .20) * self.k, P(-.5, -1., .4), rx(10. - 18. * beat) @ ry(-30.))}
+        return self.pose(**q)
+
     def lean(self, t):
         """Forearms on a rail 1.06 m high, 0.42 m before the feet."""
         a = 2 * np.pi * t / 4
@@ -410,4 +469,5 @@ class Figure:
         """(name, seconds, pose at a time); all of them loop."""
         return [('stand', 4., self.stand), ('hips', 4., self.pockets), ('folded', 4., self.folded), ('walk', STEP, self.walk), ('lead', STEP, self.lead), ('hold', 4., self.hold), ('clap', 2., self.clap),
                 ('cheer', 1.6, self.cheer), ('photo', 4., self.photo), ('talk', 4., self.talk), ('point', 4., self.point), ('brush', 1.4, self.brush), ('lean', 4., self.lean), ('mount', 4., self.mount), ('sit', 4., self.sit),
-                ('cup', 4., self.cup), ('wave', 4., self.wave), ('shelter', 4., self.shelter)]
+                ('cup', 4., self.cup), ('wave', 4., self.wave), ('shelter', 4., self.shelter), ('rub', 2., self.rub), ('kneel', 4., self.kneel), ('shoe', 4., self.shoe), ('carry', STEP, self.carry), ('hose', 4., self.hose),
+                ('phone', 4., self.phone)]

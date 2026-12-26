@@ -109,6 +109,9 @@ void sky() {
 	c = mix(c, top, smoothstep(0.07, 0.58, up));
 	float open = 1.0 - 0.85 * cover * cover;
 	c += sun_glow * (0.13 * pow(near_sun, 4.0) + 0.30 * pow(near_sun, 38.0)) * open;
+	// While it is still so low one can look into it.
+	if (!AT_CUBEMAP_PASS)
+		c += sun_glow * smoothstep(0.205, 0.195, sun.y) * (0.35 * pow(near_sun, 260.0) + 0.9 * pow(near_sun, 2600.0) + 5.0 * smoothstep(0.99970, 0.99982, near_sun));
 	float closed = smoothstep(0.75, 0.95, cover);
 	if (dir.y > 0.004) {
 		// The high clouds lie on a shell overhead, so they crowd together toward the horizon.

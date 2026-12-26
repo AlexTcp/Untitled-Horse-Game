@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
@@ -46,6 +47,22 @@ public partial class Meter : Control
 	{
 		(_now, _after) = (now, after);
 		QueueRedraw();
+	}
+
+	/// <summary>Goes to its value from another one while you look at it. Without one it stands still.</summary>
+	public Meter From(double? before)
+	{
+		var (start, goal) = (before ?? _after, _after);
+		if (Settings.CalmMotion || Math.Abs(start - goal) < 0.05)
+			return this;
+		_after = start;
+		TreeEntered += () =>
+		{
+			var tween = CreateTween();
+			tween.TweenInterval(0.45);
+			tween.TweenMethod(Callable.From<double>(value => Set(_now, value)), start, goal, 1.1).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
+		};
+		return this;
 	}
 
 	public override void _Draw()

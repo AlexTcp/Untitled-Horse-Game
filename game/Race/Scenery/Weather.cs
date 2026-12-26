@@ -13,6 +13,8 @@ public static class Weather
 	/// </summary>
 	private static (Daylight Light, float Around, float Up) Of(Sky sky) => sky switch
 	{
+		// It comes up on the far side of the track, behind the last of the backstretch.
+		Sky.Dawn => (Daylight.Dawn, -118, 11),
 		Sky.Morning => (Daylight.Morning, 50, 26),
 		Sky.Evening => (Daylight.Evening, 62, 17),
 		Sky.Overcast => (Daylight.Overcast, 52, 48),
@@ -38,6 +40,8 @@ public static class Weather
 			(air.SsrEnabled, air.SsrMaxSteps, air.SsrFadeIn, air.SsrFadeOut, air.SsrDepthTolerance) = (true, 72, 0.08f, 1.2f, 0.6f);
 		parent.AddChild(new WorldEnvironment { Environment = air });
 		var sun = light.Beam(toSun, close ? 60 : 130);
+		if (sky == Sky.Dawn)
+			Mist.In(air, sun);
 		if (close)
 			sun.LightAngularDistance = 0;
 		parent.AddChild(sun);

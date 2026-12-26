@@ -6,6 +6,7 @@ using HorseGame.App;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Core.Training;
+using HorseGame.Mornings;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -36,7 +37,7 @@ public partial class BreakPage : Page
 		column.AddChild(Say.Head("Marked in the diary"));
 		foreach (var stakes in Game.Content.Stakes.Where(d => d.Week >= next.FirstWeek && d.Week <= next.LastWeek && (d.Grade is 1 or 2 || d.Cup)).OrderBy(d => d.Week).Take(9))
 			column.AddChild(Say.Data($"Week {stakes.Week}: {stakes.Name}, {(stakes.Cup ? "Cup" : $"G{stakes.Grade}")}, {Units.ShortDistance(stakes.Furlongs)} {Words.Surface(stakes.Surface)}, {Words.Money(stakes.Purse)}", 16));
-		var leave = Buttons.Primary($"Load the vans for {track.Name}", () => Frame.Do(E.LeaveBreak(), "page"), "van").Unless(horses > S.Stalls ? $"Sell {horses - S.Stalls} first: there are only {S.Stalls} stalls" : null);
+		var leave = Buttons.Primary($"Load the vans for {track.Name}", () => Main.Cut(() => Frame.Do(E.LeaveBreak(), "page"), slow: Stage.Open), "van").Unless(horses > S.Stalls ? $"Sell {horses - S.Stalls} first: there are only {S.Stalls} stalls" : null);
 		leave.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		return Lay.Pad(Lay.Column(10, Lay.Scroll(Lay.Pad(column, 0, 0, 8, 0)).Tall(), leave), 6);
 	}

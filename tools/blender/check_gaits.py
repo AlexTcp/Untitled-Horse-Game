@@ -13,6 +13,7 @@ SWAP = {'RH': 'LH', 'LH': 'RH', 'RF': 'LF', 'LF': 'RF'}
 # Clip: metres a stride, and when each foot is down.
 PLAN = {'gallop_left': (7.1, LEFT), 'gallop_right': (7.1, {SWAP[k]: v for k, v in LEFT.items()}),
         'canter': (3.4, {'RH': (.00, .34), 'LH': (.24, .58), 'RF': (.26, .60), 'LF': (.45, .79)}),
+        'trot': (2.75, {'LH': (.00, .40), 'RF': (.00, .40), 'RH': (.50, .90), 'LF': (.50, .90)}),
         'walk': (1.7, {'LH': (.00, .62), 'LF': (.25, .87), 'RH': (.50, 1.12), 'RF': (.75, 1.37)})}
 BONE = {'LF': 'HoofF.L', 'RF': 'HoofF.R', 'LH': 'HoofH.L', 'RH': 'HoofH.R'}
 LIMIT = .02

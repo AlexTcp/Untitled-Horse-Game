@@ -39,6 +39,9 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>What the clock says when the gate opens, in hours.</summary>
 	private float _hour;
 
+	/// <summary>The mist on the infield, early in the morning.</summary>
+	public FogVolume Haze { get; private set; }
+
 	/// <summary>Whoever works in the gate comes and goes with it.</summary>
 	internal Node3D StartingGate => _gate;
 
@@ -59,6 +62,8 @@ public sealed partial class Racetrack : Node3D
 		if (z > 0)
 			track._gateCamera = (float)x;
 		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Year, show.Rain, Wetness(show.Going));
+		if (show.Sky == Sky.Dawn)
+			track.AddChild(track.Haze = Mist.Over(track.Plan));
 		track.AddChild(track.Ground(show));
 		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);

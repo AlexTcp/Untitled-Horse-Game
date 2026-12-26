@@ -8,6 +8,9 @@ namespace HorseGame.Figures;
 
 public enum Gait { Stand, Alert, Walk, Canter, Gallop, Stall }
 
+/// <summary>What for: a race, one that has just been won, or the work of the mornings, for which nobody puts on white breeches.</summary>
+public enum Riding { Race, Won, Work }
+
 /// <summary>
 /// One moment of a horse at work, for whoever drives a figure by hand, as the race view does. Everything in it is a plain
 /// number, so any moment can be shown at any time.
@@ -26,8 +29,8 @@ public struct Moment
 	/// <summary>Metres one stride covers on a horse of ordinary height: the feet are set to it. 0 leaves them as the clips have them.</summary>
 	public float Length;
 
-	/// <summary>1 gallops, 0 canters. A walk takes the place of both by <see cref="Walk"/>.</summary>
-	public float Gallop, Walk;
+	/// <summary>1 gallops, 0 canters. A walk takes the place of both by <see cref="Walk"/>, a trot by <see cref="Trot"/>.</summary>
+	public float Gallop, Walk, Trot;
 
 	/// <summary>0 on the left lead, 1 on the right.</summary>
 	public float RightLead;
@@ -55,20 +58,21 @@ public partial class HorseFigure : Node3D
 	public const double JumpLength = 0.8, JumpMetres = 2.56;
 
 	/// <summary>Metres one full stride of each gait covers on a horse of ordinary height.</summary>
-	public const double GallopStride = 7.1, CanterStride = 3.4, WalkStride = 1.7;
+	public const double GallopStride = 7.1, CanterStride = 3.4, TrotStride = 2.75, WalkStride = 1.7;
 
 	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", new HairFlow(), "Coat", "Hair", "Hoof", "Eye"));
 	private static readonly Lazy<FigureModel> Riders = new(() => Rider("Goggle")), RidersAfter = new(() => Rider("GoggleUp"));
 	private static FigureModel Rider(string goggles) => new("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", goggles, "Glove", "Chin");
 	private static readonly string[] Tacks = ["Leather", "Steel", "Cloth", "Girth", "Blinkers", "Saddle", "Iron", "Stock", "Blanket", "Roll", "Halter", "Brass", "WrapF", "WrapH", "Flower", "Leaf"];
 	private static readonly Dictionary<string, FigureModel> Worn = [];
-	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride)];
+	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride), ("trot", TrotStride)];
 	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
 	private const string TackModel = "res://assets/models/tack.glb";
 	private static readonly Lazy<FigureModel> Flowers = new(() => new FigureModel(TackModel, [.. Tacks.Select(name => name is "Flower" or "Leaf" ? name : "")]));
 
 	/// <summary>What each part of the neck and the head add to a turn of the head.</summary>
 	private static readonly float[] Turning = [0.10f, 0.24f, 0.32f, 0.34f];
+	private static readonly Color[] Denim = [new("3a4660"), new("4a3b30"), new("2d3038"), new("57606e")];
 	private static readonly Shader RiderShader = GD.Load<Shader>("res://game/Figures/rider.gdshader");
 	private static readonly Shader TackShader = GD.Load<Shader>("res://game/Figures/tack.gdshader");
 
@@ -110,11 +114,12 @@ public partial class HorseFigure : Node3D
 	}
 
 	/// <summary>Saddle, numbered cloth, bridle and reins, and the horse's own gear. Tacking up again changes it.</summary>
+	/// <param name="number">0 for a plain cloth in the colours of the gear, as in the mornings.</param>
 	public void Tack(int number, Gear gear = null)
 	{
 		gear ??= new Gear();
 		Wear(gear, "Leather", "Steel", "Cloth", "Girth", "Saddle", "Iron", gear.Blinkers ? "Blinkers" : "");
-		var (cloth, figure) = Ui.Skin.Cloth(number);
+		var (cloth, figure) = number == 0 ? (gear.Hood, gear.Trim) : Ui.Skin.Cloth(number);
 		_tack.SetShaderParameter("numbers", ClothNumbers.Sheet);
 		_tack.SetShaderParameter("cloth", cloth);
 		_tack.SetShaderParameter("number_colour", figure);
@@ -128,6 +133,9 @@ public partial class HorseFigure : Node3D
 		_tack.SetShaderParameter("cloth", blanket);
 		_tack.SetShaderParameter("number_colour", border);
 	}
+
+	/// <summary>A bridle and nothing else, for the walk to the paddock.</summary>
+	public void Bridle(Gear gear) => Wear(gear with { Roll = null, Front = null, Hind = null }, "Leather", "Steel");
 
 	/// <summary>A leather halter with brass, as in the barn, and the bandages if it stands in them.</summary>
 	public void Halter(Gear gear = null) => Wear((gear ?? new Gear()) with { Roll = null }, "Halter", "Brass");
@@ -168,9 +176,10 @@ public partial class HorseFigure : Node3D
 
 	/// <summary>Adds the jockey.</summary>
 	/// <param name="name">Who it is: every rider has a face.</param>
-	/// <param name="won">It is over and won: the goggles are up on the cap, and the rider beams.</param>
-	public void Ride(Silks silks, string name = "", bool won = false)
+	public void Ride(Silks silks, string name = "", Riding way = Riding.Race)
 	{
+		// When it is over and won the goggles are up on the cap, and the rider beams.
+		var won = way == Riding.Won;
 		if (_rider == null)
 		{
 			var model = won ? RidersAfter.Value : Riders.Value;
@@ -197,6 +206,7 @@ public partial class HorseFigure : Node3D
 		_silks.SetShaderParameter("age", face.Age);
 		_silks.SetShaderParameter("beard", face.Beard);
 		_silks.SetShaderParameter("joy", won ? 1 : 0);
+		_silks.SetShaderParameter("breeches", way == Riding.Work ? Denim[Math.Abs(name.Sum(c => c)) % Denim.Length] : new Color("e7e4de"));
 		ShowIdle();
 	}
 
@@ -274,6 +284,7 @@ public partial class HorseFigure : Node3D
 		_riderPose.Mix(rides["ride"], m.Strides);
 		_riderPose.Mix(rides["drive"], m.Strides, m.Drive);
 		_riderPose.Mix(rides["easy"], m.Strides, m.Ease);
+		_riderPose.Mix(rides["post"], m.Strides, m.Trot);
 		_riderPose.Mix(rides["sit"], m.Idle, Mathf.Max(m.Sit, 1 - Mathf.SmoothStep(0, 0.5f, (float)m.Jump)));
 		_riderPose.Mix(rides["salute"], m.Idle, m.Salute);
 		_riderPose.Mix(rides["pat"], m.Idle, m.Pat);
@@ -286,6 +297,26 @@ public partial class HorseFigure : Node3D
 		}
 		SeatRider();
 	}
+
+	/// <summary>Shows it on one spot at a second of what it does there. From now on it moves only when it is told to.</summary>
+	/// <param name="clip">"stand", "alert", "stall" with a hind foot resting, or "shod" with the left forefoot up in somebody's hands.</param>
+	/// <param name="low">How low it carries its head, see <see cref="Moment.Reach"/>. At 1.75 it grazes.</param>
+	/// <param name="aside">How far it looks to its left, in radians.</param>
+	public void Rest(string clip, double seconds, float low = 0, float aside = 0)
+	{
+		SetProcess(false);
+		_pose.Mix(_model.Clips[clip], seconds);
+		CarryHead(low, aside);
+		_pose.Write(_horse);
+		SeatHand();
+		if (_rider == null)
+			return;
+		_riderPose.Mix(Riders.Value.Clips["sit"], seconds);
+		SeatRider();
+	}
+
+	/// <summary>Where a bone is now, in the space the figure stands in: "HoofF.L" for whoever holds that foot.</summary>
+	public Transform3D Limb(string bone) => Transform * _horse.Transform * Place(_model.Bone(bone));
 
 	/// <summary>Fills the rider's jacket with wind, 0 to 1. The time makes it flutter.</summary>
 	public void Blow(float wind, float time)
@@ -307,6 +338,16 @@ public partial class HorseFigure : Node3D
 
 	/// <summary>Where a rein or a lead goes on, under the chin on the left or the right.</summary>
 	public Vector3 Bit(bool left) => OnHead(new Vector3(left ? 0.055f : -0.055f, 1.488f, 1.385f));
+
+	/// <summary>Its nostrils, with Z the way its breath goes.</summary>
+	public Transform3D Nose
+	{
+		get
+		{
+			var (tip, brow) = (OnHead(_model.Front), OnHead(new Vector3(0, 1.80f, 1.20f)));
+			return new Transform3D(Basis.LookingAt(brow - tip, Transform.Basis.Y), tip);
+		}
+	}
 
 	private Vector3 OnHead(Vector3 atRest)
 	{
@@ -337,6 +378,7 @@ public partial class HorseFigure : Node3D
 			_pose.Mix(clips["gallop_right"], m.Strides, m.RightLead);
 			_pose.Mix(clips["canter"], m.Strides, 1 - m.Gallop);
 			_pose.Mix(clips["walk"], m.Strides, m.Walk);
+			_pose.Mix(clips["trot"], m.Strides, m.Trot);
 		}
 		CarryHead(m.Reach, m.Turn);
 	}
@@ -367,7 +409,8 @@ public partial class HorseFigure : Node3D
 			}
 			return;
 		}
-		Span<float> weights = [(1 - m.RightLead) * m.Gallop * (1 - m.Walk), m.RightLead * m.Gallop * (1 - m.Walk), (1 - m.Gallop) * (1 - m.Walk), m.Walk];
+		var bounds = (1 - m.Walk) * (1 - m.Trot);
+		Span<float> weights = [(1 - m.RightLead) * m.Gallop * bounds, m.RightLead * m.Gallop * bounds, (1 - m.Gallop) * bounds, m.Walk * (1 - m.Trot), m.Trot];
 		for (var leg = 0; leg < Legs.Count; leg++)
 		{
 			var (forward, high) = (0f, 0f);

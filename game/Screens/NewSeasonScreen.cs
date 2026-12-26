@@ -7,6 +7,7 @@ using HorseGame.Audio;
 using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
+using HorseGame.Mornings;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -194,7 +195,7 @@ public partial class NewSeasonScreen : Control
 				Game.Begin(made, slot);
 				BookPage.Forget();
 				return new SeasonFrame();
-			});
+			}, slow: Stage.Open);
 		}
 		if (_slot > 0)
 			Go();

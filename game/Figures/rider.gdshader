@@ -15,6 +15,7 @@ uniform vec3 sleeve_second : source_color;
 uniform int cap = 0;
 uniform vec3 cap_main : source_color;
 uniform vec3 cap_second : source_color;
+uniform vec3 breeches : source_color = vec3(0.906, 0.896, 0.870);
 uniform vec3 skin : source_color = vec3(0.70, 0.48, 0.36);
 uniform vec3 hair : source_color = vec3(0.16, 0.11, 0.08);
 uniform vec3 eyes : source_color = vec3(0.24, 0.17, 0.11);
@@ -75,7 +76,7 @@ void fragment() {
 		rough = 0.36;
 		shine = 0.5;
 	} else if (piece == 2) {
-		c = vec3(0.80, 0.78, 0.73);
+		c = breeches;
 		rough = 0.65;
 	} else if (piece == 3) {
 		c = rest.y > -0.06 ? vec3(0.16, 0.075, 0.035) : vec3(0.018, 0.016, 0.016);      // a brown top to the boot
