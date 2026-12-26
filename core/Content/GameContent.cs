@@ -25,6 +25,7 @@ public sealed class GameContent
 	public List<BarnDef> Barns { get; private init; } = [];
 	public List<EventDef> Events { get; private init; } = [];
 	public List<TermDef> Terms { get; private init; } = [];
+	public List<NoticeDef> Notices { get; private init; } = [];
 	public NamesDef Names { get; private init; } = new();
 
 	private Dictionary<string, CardDef> _cards;
@@ -57,6 +58,7 @@ public sealed class GameContent
 			Barns = List<BarnDef>("barns"),
 			Events = List<EventDef>("events"),
 			Terms = List<TermDef>("terms"),
+			Notices = List<NoticeDef>("notices"),
 			Names = JsonSerializer.Deserialize<NamesDef>(read("names"), Json),
 		};
 		content._cards = content.Cards.ToDictionary(c => c.Id);

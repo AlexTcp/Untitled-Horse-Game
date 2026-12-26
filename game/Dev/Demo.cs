@@ -17,7 +17,8 @@ namespace HorseGame.Dev;
 /// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand, `until=letter letter=lost_goat` brings this letter.
 /// `demo=Prints to=C:/dir` poses the scenes for the pictures on the cards.
 /// `demo=Cards percent=64` hangs up all training cards.
-/// `demo=Gallery` shows the studio's pictures of many horses, `demo=Morning card=steady_gallop at=1.6` the scene of a training card.
+/// `demo=Gallery` shows the studio's pictures of many horses, `demo=Press` the paper's photos of many races,
+/// `demo=Morning card=steady_gallop at=1.6` the scene of a training card.
 /// </summary>
 public static class Demo
 {
@@ -45,7 +46,13 @@ public static class Demo
 			Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);
 			bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == args.GetValueOrDefault("plan", "careful")), seed);
 			while (Game.S.Phase != Phase.Over && (Game.S.Week < week || !(moment != "" ? Come(moment, ref focus) : Game.S.Phase == phase)))
+			{
+				// Somebody watched the races, or there would be no photo in the evening's paper.
+				if (page == "Evening" && Game.S.Phase == Phase.RaceDay && Game.S.Week >= week)
+					foreach (var race in Game.S.ThisWeek.Where(r => Mine(r) && !r.Run).ToList())
+						Game.Engine.Run(race.Id);
 				bot.Step();
+			}
 		}
 		if (Number("planned", 0) > 0)
 			bot.PlanWeek();
@@ -65,6 +72,8 @@ public static class Demo
 			return PrintRoom.Of(args.GetValueOrDefault("to", "user://prints"), args.GetValueOrDefault("only", ""), args.ContainsKey("proofs"));
 		if (page == "Cards")
 			return CardWall.Of(Number("percent", 64) / 100f, args.ContainsKey("refined"), Number("showing", 0), Number("from", 0));
+		if (page == "Press")
+			return PressWall.Of(bot, Number("count", 12));
 		if (page == "Gallery")
 			return Gallery.Of(Enum.Parse<Barn.Shot>(args.GetValueOrDefault("shot", "Head")), Number("wide", 300), Number("high", 375), Number("from", 0));
 		var frame = new SeasonFrame { Opening = page, Focus = focus };

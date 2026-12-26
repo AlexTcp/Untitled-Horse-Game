@@ -94,6 +94,9 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>The cup is no longer on its dais: somebody has it in their hands.</summary>
 	public void GiveCup() => _day?.Give();
 
+	/// <inheritdoc cref="CupDay.Spare"/>
+	public void Spare(bool inside) => _day?.Spare(inside);
+
 	/// <param name="order">Null when nobody runs.</param>
 	public void ShowAt(double time, RaceOrder order, float mood)
 	{

@@ -84,9 +84,10 @@ public static class EventLetter
 /// <summary>The cards on offer, of which one may be taken.</summary>
 public static class Offer
 {
-	public static Control Row(SeasonFrame frame, Action done)
+	/// <param name="ink">For what stands under the cards.</param>
+	public static Control Row(SeasonFrame frame, Action done, Color? ink = null, int gap = 16)
 	{
-		var row = Lay.Row(16);
+		var row = Lay.Row(gap);
 		row.Alignment = BoxContainer.AlignmentMode.Center;
 		foreach (var id in Game.S.Offer.ToList())
 		{
@@ -100,7 +101,7 @@ public static class Offer
 				}
 			};
 			var have = Game.Engine.Deck.Count(c => c.Def == id);
-			row.AddChild(Lay.Column(4, card, Say.Data(have == 0 ? "New to your deck" : $"You have {have}", 15, Skin.InkSoft, HorizontalAlignment.Center)));
+			row.AddChild(Lay.Column(4, card, Say.Data(have == 0 ? "New to your deck" : $"You have {have}", 15, ink ?? Skin.InkSoft, HorizontalAlignment.Center)));
 		}
 		return row;
 	}

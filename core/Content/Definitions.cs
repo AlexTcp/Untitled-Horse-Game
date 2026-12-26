@@ -320,3 +320,10 @@ public sealed class TermDef
 	public string Term { get; set; } = "";
 	public string Text { get; set; } = "";
 }
+
+/// <summary>A small notice at the foot of the racing paper.</summary>
+public sealed class NoticeDef
+{
+	public string Head { get; set; } = "";
+	public string Text { get; set; } = "";
+}

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -23,14 +24,15 @@ public enum Shot
 
 /// <summary>
 /// Takes the pictures of horses that the pages show. Each is made once, a few frames after it is first asked for, and kept:
-/// portraits from the 3D figure, and the photo of a win where it was taken on the day, unless the player was there.
+/// portraits from the 3D figure, the photo of a win where it was taken on the day, unless the player was there, and the
+/// photo of a race for the evening's paper.
 /// </summary>
 public partial class Studio : Node
 {
 	private static Studio _it;
 
 	private readonly Dictionary<string, ImageTexture> _done = [];
-	private readonly Queue<(string Key, Horse Horse, RaceLine Won)> _waiting = [];
+	private readonly Queue<(string Key, Func<Task<Image>> Take)> _waiting = [];
 	private readonly HashSet<string> _asked = [];
 	private SubViewport _port;
 	private Camera3D _camera;
@@ -110,11 +112,19 @@ public partial class Studio : Node
 		if (shot == Shot.Win && won == null)
 			return null;
 		// The looks belong to it: another barn may start from the same seed with other horses.
-		var key = won != null ? WinScene.KeyOf(Game.S, horse, won) : $"{Game.S.Seed}:{horse.Id}:{Coats.Own(horse.Look)}";
-		if (_it._done.TryGetValue(key, out var picture))
+		return won != null ? _it.Ask(WinScene.KeyOf(Game.S, horse, won), () => _it.InTheCircle(horse, won)) : _it.Ask($"{Game.S.Seed}:{horse.Id}:{Coats.Own(horse.Look)}", () => _it.Portrait(horse));
+	}
+
+	/// <summary>A race as the paper shows it, with one of its horses in front. Null while there is no picture yet.</summary>
+	/// <param name="key">What the picture is called: the same race and horse have the same name.</param>
+	public static Texture2D Press(string key, Func<RaceShow> race, int horse) => _it?.Ask(key, () => _it.AtTheRail(race(), horse));
+
+	private Texture2D Ask(string key, Func<Task<Image>> take)
+	{
+		if (_done.TryGetValue(key, out var picture))
 			return picture;
-		if (_it._asked.Add(key))
-			_it._waiting.Enqueue((key, horse, won));
+		if (_asked.Add(key))
+			_waiting.Enqueue((key, take));
 		return null;
 	}
 
@@ -149,45 +159,59 @@ public partial class Studio : Node
 	private async void Take()
 	{
 		_busy = true;
-		var (key, horse, won) = _waiting.Dequeue();
-		if (_done.ContainsKey(key))
-		{
-			_busy = false;
-			return;
-		}
-		if (won == null)
-		{
-			var figure = HorseFigure.Create(horse.Look);
-			_port.AddChild(figure);
-			Sit(figure, horse.Look);
-			await Frames(_port, 3);
-			await Frames(_easel, 2);
-			File(key, _easel.GetTexture().GetImage());
-			figure.QueueFree();
-		}
-		else
-		{
-			// To the track, on the day of the race.
-			var day = RaceShow.Before(Game.S, Game.Content, won);
-			var place = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = WinnersCircle.Print };
-			AddChild(place);
-			var track = Racetrack.Create(day);
-			place.AddChild(track);
-			var circle = WinnersCircle.Create(WinScene.Of(Game.S, horse, won, day), track);
-			place.AddChild(circle);
-			var camera = circle.Camera();
-			place.AddChild(camera);
-			circle.ShowAt(WinnersCircle.Flash);
-			circle.Lit = true;
-			track.GiveCup();
-			track.ShowAt(0, null, 0.72f);
-			track.SeenFrom(camera, 0);
-			// The sky needs a moment longer until it lights everything.
-			await Frames(place, 6);
-			File(key, place.GetTexture().GetImage());
-			place.QueueFree();
-		}
+		var (key, take) = _waiting.Dequeue();
+		if (!_done.ContainsKey(key))
+			File(key, await take());
 		_busy = false;
+	}
+
+	private async Task<Image> Portrait(Horse horse)
+	{
+		var figure = HorseFigure.Create(horse.Look);
+		_port.AddChild(figure);
+		Sit(figure, horse.Look);
+		await Frames(_port, 3);
+		await Frames(_easel, 2);
+		figure.QueueFree();
+		return _easel.GetTexture().GetImage();
+	}
+
+	/// <summary>To the track, on the day of the race.</summary>
+	private async Task<Image> InTheCircle(Horse horse, RaceLine won)
+	{
+		var day = RaceShow.Before(Game.S, Game.Content, won);
+		var place = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = WinnersCircle.Print };
+		AddChild(place);
+		var track = Racetrack.Create(day);
+		place.AddChild(track);
+		var circle = WinnersCircle.Create(WinScene.Of(Game.S, horse, won, day), track);
+		place.AddChild(circle);
+		var camera = circle.Camera();
+		place.AddChild(camera);
+		circle.ShowAt(WinnersCircle.Flash);
+		circle.Lit = true;
+		track.GiveCup();
+		track.ShowAt(0, null, 0.72f);
+		track.SeenFrom(camera, 0);
+		// The sky needs a moment longer until it lights everything.
+		await Frames(place, 6);
+		place.QueueFree();
+		return place.GetTexture().GetImage();
+	}
+
+	private async Task<Image> AtTheRail(RaceShow race, int horse)
+	{
+		var photo = await PressPhoto.Of(race, horse, async () => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame));
+		AddChild(photo);
+		photo.Appear(PressPhoto.Print, 0);
+		photo.ShowAt(photo.Scene.Still, still: true);
+		await Frames(photo, 6);
+		photo.QueueFree();
+		var image = photo.GetTexture().GetImage();
+		// Most of them are printed in black alone.
+		if (race.Occasion < 3)
+			image.Convert(Image.Format.L8);
+		return image;
 	}
 
 	/// <summary>Draws a viewport so many times. The first frame may still miss its shaders and shadows.</summary>

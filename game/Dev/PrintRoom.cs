@@ -61,8 +61,8 @@ public sealed partial class PrintRoom : Control
 		foreach (var meet in Game.Content.Meets.Where(m => m.FirstWeek > 0 && Wanted("courses/" + m.Track)))
 			views["courses/" + meet.Track] = () => CoursePlace.Of(Game.Content.Track(meet.Track), Foliage.Of(meet.Id));
 		if (wanted.Length == 0 || wanted.Any(w => w.StartsWith("races/")))
-			foreach (var (name, show) in RacePlace.Season().Where(r => Wanted(r.Key)))
-				views[name] = () => RacePlace.Of(name, show);
+			foreach (var (name, show) in PaintedRace.Season().Where(r => Wanted(r.Key)))
+				views[name] = () => PaintedRace.Of(name, show);
 		return new PrintRoom { Name = "PrintRoom", _to = to, _views = views, _proofs = proofs, _subjects = [.. all.Where(s => Wanted(s.Name)).OrderBy(s => (s.Where, s.Track, s.Ink.ToHtml()))] };
 	}
 
@@ -117,7 +117,7 @@ public sealed partial class PrintRoom : Control
 		return Scenes.Build(where, at, year, yard, [.. Enumerable.Range(0, 5).Select(i => Lodger(track * 3 + i + 4))]);
 	}
 
-	private static Vector2I PlateOf(Place place) => place switch { RacePlace => RacePlate, CoursePlace => CoursePlate, _ => Plate };
+	private static Vector2I PlateOf(Place place) => place switch { PaintedRace => RacePlate, CoursePlace => CoursePlate, _ => Plate };
 
 	private static Lodger Lodger(int which) => new(which + 1, Names[which % Names.Length], Coats[which % Coats.Length], false, 0.4f);
 

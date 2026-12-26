@@ -56,6 +56,9 @@ public partial class RaceDayPage : Page
 			AddChild(program);
 			program.Left.AddChild((race == null ? Lay.Middle(Say.Quote("No racing today.", 20).Sized(300)) : Told(E.Outcomes[race.Id], program)).Cover());
 			program.Right.AddChild(Chart(race == null ? null : E.Outcomes[race.Id]).Cover());
+			// While you read, somebody develops tonight's front page.
+			if (E.Outcomes.Count > 0)
+				EveningPage.FromTheRail(Paper.Of(S, Game.Content.Track(Game.Content.Meet(S.Week).Track).Name));
 		}
 		Frame.Behind();
 	}

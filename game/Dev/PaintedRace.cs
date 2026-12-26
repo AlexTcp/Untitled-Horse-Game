@@ -22,7 +22,7 @@ using Sky = HorseGame.Race.Sky;
 /// program. Every race has a composition of its own that goes with its name. Only the light and what stands around are made
 /// up; where the horses are is how they ran.
 /// </summary>
-public sealed partial class RacePlace : Place
+public sealed partial class PaintedRace : RacePlace
 {
 	/// <summary>How wide a picture is for its height.</summary>
 	public const float Shape = 3.5f;
@@ -48,8 +48,8 @@ public sealed partial class RacePlace : Place
 		public float Fill { get; init; } = 1;
 
 		/// <summary>Something behind them that has to be in the picture.</summary>
-		public Func<RacePlace, Vector3> Shows { get; init; }
-		public Action<RacePlace, View> With { get; init; }
+		public Func<PaintedRace, Vector3> Shows { get; init; }
+		public Action<PaintedRace, View> With { get; init; }
 	}
 
 	private static readonly Dictionary<string, Shot> Shots = new()
@@ -97,23 +97,11 @@ public sealed partial class RacePlace : Place
 		["meridian_cup"] = new(Part.Home, 0.6f, 0.97f, 5, -58, 12.5f, 1.4f, 14.5f, Sky.Evening) { Bare = true, Shows = p => p.StandAt(-0.5f) },
 	};
 
-	private RaceShow _show;
 	private Shot _shot;
-	private Racetrack _track;
-	private RaceField _field;
-	private Kickback _kickback;
-	private Life _life;
-	private RaceOrder _order;
-	private Mood _mood;
 	private Rng _rng;
 
 	/// <summary>What the picture has to wait for.</summary>
 	private Action _waits;
-
-	private RacePath Path => _show.Path;
-
-	protected override Vector3 ToSun => _track.ToSun;
-	protected override FogVolume Haze => _track.Haze;
 
 	/// <summary>Every stakes race of a season as it was run, by the name of its picture. A season bot plays the season.</summary>
 	public static Dictionary<string, RaceShow> Season()
@@ -137,41 +125,25 @@ public sealed partial class RacePlace : Place
 		return shows;
 	}
 
-	public static RacePlace Of(string name, RaceShow show)
+	public static PaintedRace Of(string name, RaceShow show)
 	{
 		var shot = Shots[name[(name.LastIndexOf('/') + 1)..]];
 		var turf = show.Path.Course.Surface == Surface.Turf;
 		(show.Sky, show.Rain, show.Going) = (shot.Sky, shot.Rain, shot.Rain ? turf ? Going.Soft : Going.Sloppy : turf ? Going.Firm : Going.Fast);
-		var place = new RacePlace { Name = "Race", _show = show, _shot = shot, _rng = Rng.Stream(0, name) };
-		place.AddChild(place._track = Racetrack.Create(show));
-		place.AddChild(place._field = RaceField.Create(show));
-		place.AddChild(place._kickback = Kickback.Create(show, place._field, place._track));
-		place.AddChild(place._life = Life.Create(show, place._field, place._track));
-		var (light, dark) = place._track.Soil(show.Path.Course.Surface);
-		place._field.Earth(dark.Lerp(light, 0.22f));
-		(place._order, place._mood) = (new RaceOrder(show), new Mood(show));
-		if (shot.Bare)
+		var place = new PaintedRace { Name = "Race", _shot = shot, _rng = Rng.Stream(0, name) };
+		foreach (var _ in place.Build(show, shot.Bare))
 		{
-			var rails = new[] { "rail_bar", "rail_post", "rail_pipe", "rail_stake" }.Select(Kit.Mesh).ToList();
-			foreach (var part in place._track.FindChildren("*", nameof(MultiMeshInstance3D), true, false).Cast<MultiMeshInstance3D>().Where(m => rails.Contains(m.Multimesh.Mesh)))
-				part.Visible = false;
 		}
 		// What drifts through the air would print as rings in the sky.
 		if (!shot.Leaves)
-			foreach (var air in place._track.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>().Where(m => m.MaterialOverride is ShaderMaterial { Shader.ResourcePath: "res://game/Nature/drift.gdshader" }))
+			foreach (var air in place.Track.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>().Where(m => m.MaterialOverride is ShaderMaterial { Shader.ResourcePath: "res://game/Nature/drift.gdshader" }))
 				air.Visible = false;
 		// From the far side the stand is a part of the distance, and not drawn as strongly as the horses are.
 		if (shot.On == Part.Bend)
-			foreach (var part in place._track.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().Where(m => (m.Layers & RaceField.Layer) != 0))
+			foreach (var part in place.Track.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().Where(m => (m.Layers & RaceField.Layer) != 0))
 				part.Layers = 1;
 		place.SetUp();
 		return place;
-	}
-
-	protected override void Seen(Camera3D camera, double time)
-	{
-		_track.SeenFrom(camera, time);
-		_life.ShowAt(time, camera.Position);
 	}
 
 	protected override Scene Make(string card, Party party)
@@ -181,38 +153,26 @@ public sealed partial class RacePlace : Place
 		var scene = new Scene { Still = time, Camera = _ => view, Mist = 0.35f, Fill = _shot.Fill };
 		scene.Acts.Add(t =>
 		{
-			_field.ShowAt(t);
-			_kickback.ShowAt(t);
-			_order.Update(t);
-			_track.ShowAt(t, _order, _mood.At(t));
+			Hold(t);
 			_waits?.Invoke();
 		});
 		if (_shot.Bare)
-			Rail(along);
+			Rail(along, _shot.Around < 0 ? Width + 0.4 : -0.4);
 		_shot.With?.Invoke(this, view);
 		return scene;
 	}
 
 	// ---- Where they are, and where from ----
 
-	/// <summary>When the leader comes to a place on the course.</summary>
-	private double When(double along)
-	{
-		for (var time = 0.0; time < _field.End; time += 0.05)
-			if (Enumerable.Range(0, _field.Now.Length).Max(i => _field.At(time, i).Along) >= along)
-				return time;
-		return _field.End;
-	}
-
 	/// <summary>The moment, and the place on the course to look at, that make the best picture. Every moment is judged by how the horses would stand in it.</summary>
 	private (double Time, double Along, double Across) Moment()
 	{
 		if (_found is { } already)
 			return already;
-		var runners = Enumerable.Range(0, _field.Now.Length).ToList();
+		var runners = Enumerable.Range(0, Field.Now.Length).ToList();
 		if (_shot.On == Part.Gate)
 		{
-			var out_ = runners.Select(i => _field.At(_shot.From, i)).ToList();
+			var out_ = runners.Select(i => Field.At(_shot.From, i)).ToList();
 			return (_found = (_shot.From, out_.Average(s => s.Along), out_.Average(s => s.Across))).Value;
 		}
 		var home = Path.StretchStart;
@@ -222,7 +182,7 @@ public sealed partial class RacePlace : Place
 		var (best, found) = (double.MinValue, (0.0, 0.0, 0.0));
 		for (var time = When(from + (to - from) * _shot.From); time <= When(from + (to - from) * _shot.To); time += 0.12)
 		{
-			var field = runners.Select(i => _field.At(time, i)).OrderByDescending(s => s.Along).ToList();
+			var field = runners.Select(i => Field.At(time, i)).OrderByDescending(s => s.Along).ToList();
 			for (var first = 0; first < field.Count; first++)
 				for (var last = first + 1; last < field.Count && last <= first + _shot.Horses; last++)
 				{
@@ -241,36 +201,21 @@ public sealed partial class RacePlace : Place
 	/// <summary>How good a picture is: many horses, whole, well apart, and none so near that it fills the paper.</summary>
 	private double Worth(View view, List<Stance> field)
 	{
-		var seen = new Transform3D(Basis.LookingAt(view.Target - view.Eye), view.Eye).AffineInverse();
-		var half = Mathf.Tan(Mathf.DegToRad(view.Fov) / 2);
-		// From -1 to 1 across the picture and up it.
-		(Vector2 At, float Far) On(Vector3 place)
-		{
-			var p = seen * place;
-			return (new Vector2(p.X / (-p.Z * half * Shape), p.Y / (-p.Z * half)), -p.Z);
-		}
+		var on = On(view, Shape);
 		var worth = 0.0;
 		var stand = new List<(float At, float Size, float Far)>();
 		foreach (var horse in field)
 		{
-			var ground = _field.Ground(horse.Along, horse.Across);
-			var (middle, far) = On(ground.Origin + Vector3.Up * 1.2f);
-			if (far < 3)
+			if (In(on, horse) is not { } seat)
 				continue;
-			var (nose, tail) = (On(ground * new Vector3(0, 1.4f, 1.9f)).At.X, On(ground * new Vector3(0, 1.4f, -1.3f)).At.X);
-			var (feet, cap) = (On(ground.Origin).At.Y, On(ground.Origin + Vector3.Up * 2.6f).At.Y);
-			var (left, right) = (Math.Min(nose, tail) - 0.03f, Math.Max(nose, tail) + 0.03f);
-			if (right < -1 || left > 1)
-				continue;
-			var size = (cap - feet) / 2;
-			if (left < -1 || right > 1)
+			if (!seat.Whole)
 				// Only a part of it is in the picture: the nearer, the worse.
-				worth -= size * 3.2 * Math.Min(1, (right - left) * 2);
+				worth -= seat.Size * 3.2 * Math.Min(1, (seat.Right - seat.Left) * 2);
 			else
 			{
-				worth += Math.Min(1, size * 2.2);
-				worth -= Math.Max(0, cap - 0.92) * 4 + Math.Max(0, -0.97 - feet) * 5;
-				stand.Add((middle.X, size, far));
+				worth += Math.Min(1, seat.Size * 2.2);
+				worth -= Math.Max(0, seat.Cap - 0.92) * 4 + Math.Max(0, -0.97 - seat.Feet) * 5;
+				stand.Add((seat.Middle, seat.Size, seat.Far));
 			}
 		}
 		// Whoever stands behind another is not seen.
@@ -287,36 +232,23 @@ public sealed partial class RacePlace : Place
 		worth -= Math.Abs(stand.Sum(s => s.At * s.Size) / weight) * 1.6;
 		if (_shot.Shows is { } landmark)
 		{
-			var (at, far) = On(landmark(this));
+			var (at, far) = on(landmark(this));
 			worth -= far < 0 ? 6 : Math.Max(0, Math.Abs(at.X) - 0.62) * 5;
 		}
 		return worth;
 	}
 
-	private View Easel(double along, double across)
-	{
-		var ground = _field.Ground(along, across);
-		var turn = Mathf.DegToRad(_shot.Around);
-		var high = _shot.Wide / Shape;
-		var eye = ground.Origin + _shot.Far * (Mathf.Cos(turn) * ground.Basis.Z - Mathf.Sin(turn) * ground.Basis.X) + Vector3.Up * _shot.Up;
-		// Their feet stand a little over the lower edge.
-		var target = ground.Origin + Vector3.Up * (0.40f * high);
-		return new View(eye, target, Mathf.RadToDeg(2 * Mathf.Atan(high / 2 / eye.DistanceTo(target))));
-	}
-
-	/// <summary>A place on the course, out from the inside rail.</summary>
-	private Vector3 At(double along, double across, double up = 0) => _field.Ground(along, across).Origin + Vector3.Up * (float)up;
-
-	private double Width => Path.Course.Width;
+	/// <summary>Their feet stand a little over the lower edge.</summary>
+	private View Easel(double along, double across) => From(along, across, _shot.Around, _shot.Far, _shot.Up, _shot.Wide, Shape);
 
 	/// <summary>A place on the front of the stand, from -1 to 1 along it.</summary>
 	private Vector3 StandAt(float along)
 	{
-		var (half, middle) = Stand.Extent(_track);
-		return new Vector3(middle + along * half, 6, _track.StandFront + 8);
+		var (half, middle) = Stand.Extent(Track);
+		return new Vector3(middle + along * half, 6, Track.StandFront + 8);
 	}
 
-	private Vector3 Boathouse => new(_track.Oval.Half * 0.55f, 3, -_track.Oval.Radius - _track.Oval.Edge - Land.Lane - 24);
+	private Vector3 Boathouse => new(Track.Oval.Half * 0.55f, 3, -Track.Oval.Radius - Track.Oval.Edge - Land.Lane - 24);
 
 	// ---- What a painter would add ----
 
@@ -334,20 +266,9 @@ public sealed partial class RacePlace : Place
 		return piece;
 	}
 
-	/// <summary>The rail on the far side of them, in place of those that were left out.</summary>
-	private void Rail(double along)
-	{
-		var far = _shot.Around < 0 ? Width + 0.4 : -0.4;
-		var white = new Color("d9d5c9");
-		var rail = new Shapes();
-		for (var s = along - 60; s < along + 60; s += 3)
-			rail.Beam(At(s, far, 1.12), At(s + 3, far, 1.12), 0.10f, white).Beam(At(s, far, 0.62), At(s + 3, far, 0.62), 0.07f, white).Beam(At(s, far), At(s, far, 1.12), 0.09f, white);
-		Behind(rail.Stand(Vector3.Zero));
-	}
-
 	private void Train(View view)
 	{
-		if (_track.FindChild("Train", true, false) is not Train train)
+		if (Track.FindChild("Train", true, false) is not Train train)
 			return;
 		// The time of the race runs on, but this one waits for its picture.
 		var ahead = (train.Position.Z - view.Eye.Z) / (view.Target.Z - view.Eye.Z);

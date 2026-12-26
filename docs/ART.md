@@ -197,7 +197,7 @@ None is drawn from a picture of somebody else. They are printed from the game's 
 - A card is 178 by 270 units, its print 172 by 112 at the top, with two tabs over the corners: cost at the left, family at the right. The name has one
   line, what a refined card is called comes below it in italics. When the words need more room the print gives way at its sky.
 - A letter's print is 620 by 232, and gives way when there are cards to choose from.
-- A stakes race has a wide print, 812 by 232 (`game/Dev/RacePlace.cs`, `only=races/`). A bot plays seasons until each of them has been run, and the
+- A stakes race has a wide print, 812 by 232 (`game/Dev/PaintedRace.cs`, `only=races/`). A bot plays seasons until each of them has been run, and the
   picture is a moment of that race: `Shots` says on which part of the course, from where, in what light, and what a painter would add (crocuses, gas
   lamps, herons). Of all moments there the one is taken in which most horses are seen whole and apart. What belongs to the landscape goes through
   `Behind` or loses the figures' layer, else it is drawn with their strong line. Judge the compositions with `proofs=1` first.
@@ -219,6 +219,25 @@ fold, with page numbers. Burgundy cloth for the condition book, green for the pr
 - The races of a Saturday are tabs at the edge (`Booklet.Tab`): burgundy when one of yours runs, green when not, paper when the race has been run.
 - A wide print never takes its height from its width while it is laid out: with a scroll bar beside it that goes on for ever and crashes the game.
 - At the largest interface size a page is only about 560 units wide. Rows need a part that may be cut off (`Say.Cell(...).Wide()`).
+
+## The racing paper
+
+On a Saturday night the desk holds the Evening Furlong (`Ui/Newspaper.cs`, the page is `Screens/EveningPage.cs`) and what else lies about: a folder with
+the cards on offer, the foreman's pad, next week's program, the photo of a win. One lamp lights it (`lamplight.gdshader`, over everything on the page).
+
+- What is written in it comes from `core/Season/Paper.cs`, out of the results alone: the headline, the line under it, the story, the captions. It says
+  nothing a chart would not. The same season gets the same paper; `tests/core/PaperTests.cs` reads eight seasons of it.
+- The photo is of the race itself (`Race/PressPhoto.cs`): it builds the track once more, tries moments and places to stand, and keeps the view that shows
+  your horse whole, large, in front and in a good moment of its stride (0.29 or 0.79 of it). Won or lost by less than a length: at the wire, with the
+  stand behind. Otherwise in the stretch. It is made while you still read the chart. Races that have been run leave their steps only until the next
+  Saturday and never in a save, so after loading a portrait or the photo from the winner's circle stands in.
+- Black ink only, in dots (`newsphoto.gdshader`), over the whole range from paper to ink. In colour only on Cup Day, when one of yours has won: then the name
+  of the paper is red too, the headline takes two lines, and the photo the whole width.
+- Three columns of the same width with lines between them, and two where there is little room. Type is Domine, headlines Playfair, the name of the paper
+  UnifrakturCook. Small notices (`data/notices.json`) fill the last column.
+- Pencil is yours here as well: a ring round the races you had a horse in, names beside next Saturday's.
+- The paper is grey, not cream, so that the program and the cards stay the warm things on the desk.
+- `demo=Evening seed=5 week=5 until=win` opens one, `demo=Press seed=5 week=1 count=12` hangs many photos on a wall.
 
 ## Portraits
 

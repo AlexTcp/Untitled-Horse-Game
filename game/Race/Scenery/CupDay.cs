@@ -26,6 +26,9 @@ public sealed partial class CupDay : Node3D
 	private const float Crest = 4.2f;
 
 	private ShaderMaterial _paper;
+
+	/// <summary>The cannons that shoot it and what they shoot: those before the stand, and those inside the track.</summary>
+	private readonly Node3D[] _cannons = new Node3D[2];
 	private Node3D _cup;
 	private double _wire;
 
@@ -58,6 +61,13 @@ public sealed partial class CupDay : Node3D
 
 	/// <summary>Somebody takes the cup away.</summary>
 	public void Give() => _cup.Visible = false;
+
+	/// <summary>For somebody who stands with a camera on one side of the track: no paper flies there.</summary>
+	public void Spare(bool inside)
+	{
+		if (_cannons[inside ? 1 : 0] is { } near)
+			near.Visible = false;
+	}
 
 	public void ShowAt(double time) => _paper?.SetShaderParameter("after", (float)(time - _wire));
 
@@ -274,7 +284,7 @@ public sealed partial class CupDay : Node3D
 
 	private void Confetti(Racetrack track, RaceShow show)
 	{
-		const int cannons = 32, each = 250;
+		const int cannons = 16, each = 250;
 		var rng = Rng.Stream(0, "confetti");
 		var (path, winner) = (show.Recording.Path, show.Result.Runners[0].Index);
 		var silks = show.Runners[winner].Silks;
@@ -294,24 +304,27 @@ public sealed partial class CupDay : Node3D
 		_paper = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/confetti.gdshader") };
 		_paper.SetShaderParameter("colours", new[] { new Color(silks.Main), new Color(silks.Second), new Color("e8b64a"), new Color("f1e8d4"), new Color("8f2636") });
 		_paper.SetShaderParameter("after", -1f);
-		var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new PlaneMesh { Size = new Vector2(0.075f, 0.11f) }, InstanceCount = cannons * each };
-		var foot = new Shapes();
-		for (var i = 0; i < cannons; i++)
+		foreach (var inside in new[] { true, false })
 		{
-			// Half of them inside the track, half before the stand.
-			var inside = i % 2 == 0;
-			var ahead = -5 + i / 2 * 5.4;
-			var (x, z, _) = path.Place(path.Distance + ahead, inside ? -2.6 : track.Oval.Edge + 1.6);
-			var at = new Vector3((float)x, 0, (float)z);
-			var shot = (float)Math.Max(0.03, When(path.Distance + ahead - 14));
-			foot.Drum(at, at + new Vector3(0, 0.95f, inside ? 0.12f : -0.12f), 0.13f, 0.11f, Skin.Green, 10).Drum(at + new Vector3(0, 0.80f, inside ? 0.10f : -0.10f), at + new Vector3(0, 0.88f, inside ? 0.11f : -0.11f), 0.125f, 0.125f, Skin.Brass, 10);
-			for (var k = 0; k < each; k++)
+			var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new PlaneMesh { Size = new Vector2(0.075f, 0.11f) }, InstanceCount = cannons * each };
+			var foot = new Shapes();
+			for (var i = 0; i < cannons; i++)
 			{
-				many.SetInstanceTransform(i * each + k, new Transform3D(Basis.Identity, at));
-				many.SetInstanceCustomData(i * each + k, new Color((float)rng.Next(), inside ? 1 : -1, shot, 0));
+				var ahead = -5 + i * 5.4;
+				var (x, z, _) = path.Place(path.Distance + ahead, inside ? -2.6 : track.Oval.Edge + 1.6);
+				var at = new Vector3((float)x, 0, (float)z);
+				var shot = (float)Math.Max(0.03, When(path.Distance + ahead - 14));
+				foot.Drum(at, at + new Vector3(0, 0.95f, inside ? 0.12f : -0.12f), 0.13f, 0.11f, Skin.Green, 10).Drum(at + new Vector3(0, 0.80f, inside ? 0.10f : -0.10f), at + new Vector3(0, 0.88f, inside ? 0.11f : -0.11f), 0.125f, 0.125f, Skin.Brass, 10);
+				for (var k = 0; k < each; k++)
+				{
+					many.SetInstanceTransform(i * each + k, new Transform3D(Basis.Identity, at));
+					many.SetInstanceCustomData(i * each + k, new Color((float)rng.Next(), inside ? 1 : -1, shot, 0));
+				}
 			}
+			var side = _cannons[inside ? 1 : 0] = new Node3D();
+			side.AddChild(foot.Stand(Vector3.Zero));
+			side.AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = _paper, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(track.WireAt(0) + new Vector3(-40, -1, -40), new Vector3(170, 40, 110)) });
+			AddChild(side);
 		}
-		AddChild(foot.Stand(Vector3.Zero));
-		AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = _paper, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(track.WireAt(0) + new Vector3(-40, -1, -40), new Vector3(170, 40, 110)) });
 	}
 }

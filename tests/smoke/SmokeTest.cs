@@ -225,6 +225,10 @@ public partial class SmokeTest : Node
 			await Press(frame, number.ToString());
 		await Press(frame, "Home to the barn");
 		Check(s.Phase == Phase.Evening, "The evening did not come");
+		// The paper is about the race of today, and says so in its largest type.
+		var paper = Paper.Of(s, Game.Content.Track(Game.Content.Meet(s.Week).Track).Name);
+		Check(paper.Horse?.Id == runner.Id, $"The paper is about {paper.Horse?.Name ?? "nobody"}");
+		Check(frame.FindChildren("*", "Label", true, false).Cast<Label>().Any(l => l.Text.Replace('\n', ' ') == paper.Headline), $"\"{paper.Headline}\" is not on the front page");
 		if (s.Offer.Count > 0)
 			await Press(frame, "None of these");
 		await Press(frame, "On to week 2");

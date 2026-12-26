@@ -50,6 +50,12 @@ public static class Skin
 	public static readonly Font BodyMedium = GD.Load<FontFile>("res://assets/fonts/Barlow-Medium.ttf");
 	public static readonly Font BodyItalic = GD.Load<FontFile>("res://assets/fonts/Barlow-Italic.ttf");
 
+	/// <summary>The name of the racing paper, and what is set in its columns.</summary>
+	public static readonly Font Nameplate = GD.Load<FontFile>("res://assets/fonts/UnifrakturCook.ttf");
+	private static readonly FontFile Domine = GD.Load<FontFile>("res://assets/fonts/Domine.ttf");
+	public static readonly Font News = Weight(Domine, 430);
+	public static readonly Font NewsBold = Weight(Domine, 700);
+
 	/// <summary>What the trainer has written into the program.</summary>
 	public static readonly Font Hand = Weight(GD.Load<FontFile>("res://assets/fonts/Caveat.ttf"), 700);
 
