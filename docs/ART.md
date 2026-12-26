@@ -136,6 +136,23 @@ the ring, their people stand together on the lawn, and your rider stands before 
   `data/faces.json` (`Faces.Trainer`).
 - Seen this close the sun's shadows have an even edge and end after 60 m (`Weather.Build`, `close`).
 
+## The barn
+
+The home page is the stable yard itself (`Barn/Yard.cs`), early in the morning and seen straight from the front like a stage. Every
+horse looks out of its own door, and the one you are with has been led out onto the lawn by its groom.
+
+- Nothing covers the yard but one paper at the right (the horse you are with), your hand of cards at the lower edge and one line along the
+  top. The cards are sunk into the edge and rise when you point at them. The camera is set up for what is left free (`Yard.Frame`): the row
+  fills the width, the hooves in front stand right above the cards.
+- The board over a door says who lives there and how it is; the door under it and the horse in it belong to the same button
+  (`StallBoard`). Horses prick their ears when you point at them. The horse in front looks toward the middle, away from its own open door.
+- The row has a door for each horse and one for the next free stall, up to thirteen. A small barn shows its horses large.
+- Colours: the doors are the darker colour of the silks, the timber leans toward the lighter one, walls and roof are those of the
+  track of the meet (`Architecture`), and so is the fence. Blossom, flower tubs or pumpkins and leaves on the grass tell the season.
+- The sun is low and warm from the left behind the camera. Trees behind the camera throw their long shadows on the lawn in front, up to the
+  hooves and no further: the horse stands in full light, the cards lie on dark grass. The mist begins behind the roof.
+- What a card has brought lies on the lawn for a few seconds (`NoteSlip`), and stays in the notebook at the top.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:
@@ -331,6 +348,9 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `winners_circle.glb` | Low hedge ring, sign, flower urns |
 | `saddling_cinder.glb`, `saddling_alder.glb`, `saddling_meridian.glb`, `fence_*.glb` | The paddock of each track: eight saddling stalls with a gate in the middle, and a 3 m panel of its fence |
 | `fountain.glb`, `tree_bench.glb`, `plinth.glb` | What stands in the middle of the walking ring |
+| `yard_stall_a.glb`, `yard_stall_b.glb`, `yard_door.glb` | One door of the player's yard, 2.4 m wide, tiled sideways: with a flower basket or a lantern on its post. The door has a leaf below and two shutters |
+| `yard_end.glb`, `yard_loft.glb`, `yard_vane.glb` | The end of the row, the gable with the hay door over its middle, the horse that shows the wind |
+| `flower_tub.glb`, `pumpkins.glb`, `trough.glb` | What stands about in the yard |
 
 ### Placing the pieces
 
@@ -342,6 +362,7 @@ Everything faces +Z and tiles along X. Ends are built for the +X side; use `Scal
 | `gate_end`, `barn_end` | At half the row's width from its centre | | `Vane` on the barn |
 | `grandstand_mid`, `grandstand_end` | Module centre on the front wall | 12 m | `Pennant` on the end |
 | `barn_stall` | Door centre on the wall face | 3.6 m | `DoorLow` -105° opens, `DoorTop` +171° shuts |
+| `yard_stall_*`, `yard_door` | Door centre on the wall face | 2.4 m | `DoorLow` opens about its left edge, `ShutterL` 172° and `ShutterR` -172° shut |
 | `rail_bar`, `rail_post` | Rail face | 1 m, a post every 3 m | |
 | `hedge` | Centre | 2 m | |
 

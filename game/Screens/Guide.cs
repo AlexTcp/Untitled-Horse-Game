@@ -26,20 +26,20 @@ public static class Guide
 
 	private static bool Entered => S.MyHorses.Any(h => S.EnteredIn(h.Id) != null);
 
-	// Places on the barn page: over the stall card, over the row of horses, over the hand.
-	private static readonly Rect2 ByStall = new(1, 0, -892, 22), OverRow = new(0, 1, 330, -604), OverHand = new(0, 1, 330, -462), Middle = new(0.5f, 0, -300, 60), TopRight = new(0.5f, 0, -300, 20);
+	// Places on the barn page: on the lawn beside the paper of the horse, in front of the doors, over the hand and what is said about the card in it, under the tabs.
+	private static readonly Rect2 ByStall = new(1, 0, -846, 400), OverRow = new(0, 0, 560, 400), OverHand = new(0, 1, 420, -464), TopRight = new(0.5f, 0, -300, 20);
 
 	private static readonly Note[] Notes =
 	[
-		new("hello", "Barn", Middle, "Morning. I am Dot, I run your shedrow. It is Monday, there is racing on Saturday, and these horses are as good as we make them. Let me show you round once. After that I will keep to the horses."),
-		new("row", "Barn", OverRow, "These are ours. Click one to go and stand with it. The three bars are fitness, freshness and edge, and the little mark on each is where a horse wants to be on race day."),
+		new("hello", "Barn", OverRow, "Morning. I am Dot, I run your shedrow. It is Monday, there is racing on Saturday, and these horses are as good as we make them. Let me show you round once. After that I will keep to the horses."),
+		new("row", "Barn", OverRow, "These are ours. Click one, and it is led out for you. The three bars are fitness, freshness and edge, and the little mark on each is where a horse wants to be on race day."),
 		new("stall", "Barn", ByStall, "Everything we know about the horse you are standing with. The pale end of a bar is what this week's routine will do to it: gallops keep it fit, easy days and rest freshen it up. That costs nothing and never depends on the cards."),
 		new("cards", "Barn", OverHand, "And this is what you had in mind for the week. Click a card, then a horse, and watch the bars before you let go. The horseshoes are sets: we have the hands for four a week.", Done: () => S.Log.Count > 0),
-		new("known", "Barn", ByStall, "There. What the clocker and the rider say is in your notes on the left. Every work tells us a little more, and nobody ever knows a horse completely. Open its page if you want to see how sure we are.", When: () => S.Log.Count > 0),
+		new("known", "Barn", ByStall, "There. What the clocker and the rider say is kept in your notebook, at the top. Every work tells us a little more, and nobody ever knows a horse completely. Open its page if you want to see how sure we are.", When: () => S.Log.Count > 0),
 		new("book", "Barn", TopRight, "Now for a race. The stall card names the ones that suit a horse, and the Condition Book has them all.", When: () => S.Log.Count > 0, Done: () => Entered),
 		new("fits", "Condition Book", new Rect2(0, 1, 36, -226), "Pick a race on the left, and see on the right what our horses would make of it. A horse that has never won goes in a maiden race. If it says claiming, anyone may buy ours for the tag. Look for a race that fits well. Too hard a race teaches nobody anything.", Done: () => Entered),
 		new("rider", "Condition Book", new Rect2(0, 1, 36, -200), "Good. The best rider who would have us is on. You can ask for another, and tell them how to ride it. If you have no opinion, let the rider have one.", When: () => Entered),
-		new("go", "Barn", new Rect2(1, 1, -892, -240), "When you have done what you can, go racing. Cards you did not play go back in the pile, and you draw five new ones on Monday.", When: () => Entered && S.Week == 1),
+		new("go", "Barn", new Rect2(1, 1, -846, -360), "When you have done what you can, go racing. Cards you did not play go back in the pile, and you draw five new ones on Monday.", When: () => Entered && S.Week == 1),
 		new("program", "Race Day", new Rect2(0, 0, 640, 24), "The program. Have a look at who else wants the lead: if there are three of them, we would rather be behind. You can still change what you tell the rider. Then it is up to the horse.", When: () => Entered, Done: () => Game.Engine.Outcomes.Count > 0),
 		new("chart", "Race Day", new Rect2(0, 1, 30, -300), "The chart. Green is what the race gave our horse, red is what it took. When a horse is beaten there is mostly a reason, and mostly it can be mended.", When: () => Game.Engine.Outcomes.Values.Any(o => o.Reviews.Count > 0)),
 		new("take", "Evening", new Rect2(0, 1, 40, -210), "You may take one new idea home each week we have had a runner. Take what suits the barn. A small deck comes round quicker, so nothing is also an answer.", When: () => S.Offer.Count > 0),

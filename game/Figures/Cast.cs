@@ -1,5 +1,6 @@
 using Godot;
 using HorseGame.Core;
+using HorseGame.Core.Horses;
 
 namespace HorseGame.Figures;
 
@@ -50,6 +51,15 @@ public static class Cast
 			_ => woman ? InHerBest(plain, rng) : Dressed(plain, rng, rng.Pick(Suits), tie: true),
 		};
 	}
+
+	/// <summary>A groom in the colours of the stable.</summary>
+	public static Outfit Groom(Rng rng, Silks silks) => For(Job.Groom, rng) with { Shirt = Hex(silks.Main), Weave = Weave.Plain, Vest = false, Hat = Hat.Cap, HatColour = Hex(silks.CapMain) };
+
+	/// <summary>Who looks after your own horses: the same person all season.</summary>
+	/// <param name="people">The number the people of a season come from.</param>
+	public static Outfit Groom(ulong people, Silks silks) => Groom(Rng.Stream(people, "groom"), silks);
+
+	public static string Hex(string colour) => colour.StartsWith('#') ? colour : "#" + colour;
 
 	/// <summary>A hat hides a bald head, and nobody ties a bun into a helmet.</summary>
 	private static HairCut Under(Outfit o) => o.Cut == HairCut.Bob ? HairCut.Bun : o.Cut;

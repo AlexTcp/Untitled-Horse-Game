@@ -44,7 +44,7 @@ public sealed partial class PaddockView : Control
 	public override void _Ready()
 	{
 		this.Cover();
-		AddChild(_paddock = Paddock.Create(RaceShow.Before(E, _race), Rng.Derive(S.Seed, "people"), id => Spirits(S.Horse(id))));
+		AddChild(_paddock = Paddock.Create(RaceShow.Before(E, _race), Rng.Derive(S.Seed, "people"), id => Words.Spirits(S.Horse(id))));
 		AddChild(_tags = new Tags { Paddock = _paddock }.Cover());
 		foreach (var horse in Mine)
 			_tags.Own[horse.Id] = horse.Name;
@@ -56,9 +56,6 @@ public sealed partial class PaddockView : Control
 		Room();
 		Meet(Mine.FirstOrDefault());
 	}
-
-	/// <summary>How a horse of yours feels today, as far as anybody can see it.</summary>
-	private static float Spirits(Horse horse) => Condition.Word(horse) switch { "Fresh" => 1, "Sharp" => 0.8f, "Spot on" => 0.6f, "Well" => 0.15f, "Short of work" => -0.1f, "Dull" => -0.7f, "Tired" => -1, _ => 0 };
 
 	/// <summary>The picture is composed for what the paper leaves free.</summary>
 	private void Room()

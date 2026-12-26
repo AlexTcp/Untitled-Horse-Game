@@ -1,0 +1,550 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using HorseGame.App;
+using HorseGame.Core;
+using HorseGame.Core.Horses;
+using HorseGame.Core.Racing;
+using HorseGame.Figures;
+using HorseGame.Lighting;
+using HorseGame.Nature;
+using HorseGame.Race;
+using HorseGame.Race.Scenery;
+using HorseGame.Ui;
+
+namespace HorseGame.Barn;
+
+/// <summary>Whose yard it is and where it stands at the moment.</summary>
+/// <param name="Stalls">How many there are. The row shows as many of them as it needs.</param>
+/// <param name="Groom">Who looks after the horses.</param>
+public sealed record YardPlan(string Name, Silks Silks, int Stalls, TimeOfYear Year, Setting Setting, Outfit Groom);
+
+/// <summary>
+/// The stable yard early in the morning, seen straight from the front like a stage: one door for every stall with a horse
+/// looking out of it, and the horse you are with out on the lawn, held by its groom. The barn is built the way the track of
+/// the meet builds, its doors are in the colours of the stable, and round it is the time of year.
+/// </summary>
+public sealed partial class Yard : Node3D
+{
+	/// <summary>From door to door, as tools/blender/env/build_yard.py has it.</summary>
+	private const float Wide = 2.4f;
+
+	/// <summary>The boards for the names: their middle and half their height.</summary>
+	private const float Board = 2.93f, BoardHalf = 0.41f;
+
+	/// <summary>The walk along the row, from the wall out.</summary>
+	private static readonly Oval Path = new(200, 0.2f, 3.3f);
+
+	/// <summary>
+	/// From this high up the row behind is seen over the back of the horse in front, and its ears end below the boards.
+	/// </summary>
+	private const float EyeHeight = 2.1f;
+
+	private const float Fov = 40;
+
+	/// <summary>How far the chosen horse is turned away from the camera, in degrees: 90 would be its plain side.</summary>
+	private const float Turned = 62;
+
+	/// <summary>Seconds and metres of the steps with which it comes out.</summary>
+	private const float Steps = 1.0f;
+
+	/// <summary>The sun comes in low, under the eaves and onto the faces.</summary>
+	private static readonly Vector3 ToSun = Daylight.Toward(-33, 15);
+
+	/// <summary>One horse of the barn: in its stall, or out in front.</summary>
+	private sealed class Boarder
+	{
+		public Lodger Who;
+		public HorseFigure In;
+		public Node3D Door;
+		public double Clock;
+		public float Aside, Wanted, Open;
+		public int Side;
+	}
+
+	private YardPlan _plan;
+	private readonly List<Boarder> _row = [];
+	private Camera3D _camera;
+	private Node3D _barn, _house, _shade;
+	private Grass _grass;
+	private Person _groom;
+	private Strap _shank;
+	private double _time;
+	private Rect2 _free = new(0, 58, 1200, 652);
+	private Vector2 _screen = new(1600, 900);
+
+	// The horse in front, and the one that has just made way for it.
+	private HorseFigure _out, _gone;
+	private int _chosen, _pointed;
+	private bool _left;
+	private float _come = 1, _going = 1;
+	private Vector3 _spot;
+
+	public static Yard Of(YardPlan plan, List<Lodger> lodgers)
+	{
+		var yard = new Yard { Name = "Yard", _plan = plan };
+		yard.Light();
+		yard.AddChild(yard._camera = new Camera3D { Name = "Camera", Fov = Fov, Near = 0.2f, Far = 600 });
+		yard.Lay();
+		yard.Trees();
+		yard.Build(lodgers);
+		yard.AddChild(yard._groom = Person.Create(plan.Groom));
+		yard.AddChild(yard._shank = new Strap());
+		yard._groom.Visible = yard._shank.Visible = false;
+		return yard;
+	}
+
+	public override void _Ready()
+	{
+		_camera.Current = true;
+		Aim();
+	}
+
+	/// <summary>Horses came or went, or stalls were built.</summary>
+	public void Sync(int stalls, List<Lodger> lodgers)
+	{
+		if (stalls == _plan.Stalls && lodgers.Select(l => l.Id).SequenceEqual(_row.Where(b => b.In != null).Select(b => b.Who.Id)))
+		{
+			for (var i = 0; i < lodgers.Count; i++)
+				_row[i].Who = lodgers[i];
+			return;
+		}
+		_plan = _plan with { Stalls = stalls };
+		Build(lodgers);
+		Aim();
+		var chosen = _chosen;
+		_chosen = 0;
+		Visit(chosen, true);
+	}
+
+	// ---- What is where on the screen ----
+
+	/// <summary>The part of the screen in which the yard is seen, the rest being covered by the page.</summary>
+	public void Frame(Rect2 free, Vector2 screen)
+	{
+		(_free, _screen) = (free, screen);
+		if (IsInsideTree())
+			Aim();
+	}
+
+	private float Focal => _screen.Y / 2 / Mathf.Tan(Mathf.DegToRad(Fov / 2));
+
+	private int Doors => _row.Count;
+
+	private static float At(int door, int doors) => (door - (doors - 1) / 2f) * Wide;
+
+	/// <summary>
+	/// Sets up the camera so that the row fills the width of the free part, its boards stand below the top of it and the
+	/// hooves of the horse in front above its lower edge.
+	/// </summary>
+	private void Aim()
+	{
+		var horizon = _free.Position.Y + _free.Size.Y * 0.44f;
+		var tilt = Mathf.Atan((_screen.Y / 2 - horizon) / Focal);
+		var scale = Mathf.Min(_free.Size.X / (Doors * Wide + 0.5f), _free.Size.Y * 0.098f);
+		var far = Focal / scale / Mathf.Cos(tilt);
+		var middle = (_screen.X / 2 - _free.GetCenter().X) / scale;
+		_camera.Transform = new Transform3D(new Basis(Vector3.Right, -tilt), new Vector3(middle, EyeHeight, far));
+		// The long shadows of trees behind the camera end just before the hooves of the horse in front.
+		_shade.Position = new Vector3(middle, 0, far - Away() + 1.7f);
+		if (_chosen != 0)
+			Stand();
+	}
+
+	/// <summary>How far in front of the camera a horse has its hooves right above the lower edge of the free part.</summary>
+	private float Away() => EyeHeight / Mathf.Tan(-_camera.Rotation.X + Mathf.Atan((_free.End.Y - 20 - _screen.Y / 2) / Focal));
+
+	/// <summary>Where a door is on the screen: from the top of the board over it to the ground.</summary>
+	public Rect2 Door(int door)
+	{
+		var x = At(door, Doors);
+		var (from, to) = (_camera.UnprojectPosition(new Vector3(x - Wide / 2, Board + BoardHalf, 0)), _camera.UnprojectPosition(new Vector3(x + Wide / 2, 0, 0)));
+		return new Rect2(from, to - from);
+	}
+
+	/// <summary>The middle of the board over a door, on the screen.</summary>
+	public Vector2 Plate(int door) => _camera.UnprojectPosition(new Vector3(At(door, Doors), Board, 0.1f));
+
+	/// <summary>Where on the screen the horse in front has its head.</summary>
+	public Vector2 Head => _out == null ? _free.GetCenter() : _camera.UnprojectPosition(new Transform3D(Facing(_left), _spot) * new Vector3(0, 2.1f, 1.1f));
+
+	/// <summary>The part of the lawn, on the screen, that the horse in front leaves free: behind its tail.</summary>
+	public Rect2 Lawn
+	{
+		get
+		{
+			var (top, bottom) = (_camera.UnprojectPosition(new Vector3(0, 0, 1.5f)).Y, _free.End.Y - 6);
+			var tail = _out == null ? _free.Position.X : _camera.UnprojectPosition(new Transform3D(Facing(_left), _spot) * new Vector3(0, 1, -1.35f)).X;
+			return _left || _out == null ? new Rect2(tail, top, _free.End.X - tail, bottom - top) : new Rect2(_free.Position.X, top, tail - _free.Position.X, bottom - top);
+		}
+	}
+
+	/// <summary>Whether a place on the screen is on the horse in front.</summary>
+	public bool Touches(Vector2 at)
+	{
+		if (_out == null)
+			return false;
+		var body = new Transform3D(Facing(_left), _spot);
+		foreach (var (from, to, thick) in Limbs)
+		{
+			var (a, b) = (_camera.UnprojectPosition(body * from), _camera.UnprojectPosition(body * to));
+			var reach = thick * Focal / (_camera.Position.Z - _spot.Z);
+			if (Geometry2D.GetClosestPointToSegment(at, a, b).DistanceTo(at) < reach)
+				return true;
+		}
+		return false;
+	}
+
+	/// <summary>A horse as a few thick lines: trunk, neck, head, fore and hind legs.</summary>
+	private static readonly (Vector3 From, Vector3 To, float Thick)[] Limbs =
+	[
+		(new(0, 1.18f, -0.72f), new(0, 1.18f, 0.45f), 0.42f), (new(0, 1.42f, 0.62f), new(0, 2.02f, 1.08f), 0.24f), (new(0, 2.0f, 1.14f), new(0, 1.52f, 1.46f), 0.18f),
+		(new(0, 0.75f, 0.5f), new(0, 0.1f, 0.5f), 0.24f), (new(0, 0.75f, -0.7f), new(0, 0.1f, -0.85f), 0.24f),
+	];
+
+	// ---- The horses ----
+
+	/// <summary>Goes and stands with a horse: it is led out, and the one before it goes back in.</summary>
+	public void Visit(int horse, bool atOnce = false)
+	{
+		if (horse == _chosen)
+			return;
+		var at = _row.FindIndex(b => b.In != null && b.Who.Id == horse);
+		if (at < 0)
+		{
+			_out?.QueueFree();
+			(_out, _chosen) = (null, 0);
+			_groom.Visible = _shank.Visible = false;
+			return;
+		}
+		_gone?.QueueFree();
+		(_gone, _going) = (_out, 0);
+		_chosen = horse;
+		atOnce |= Settings.CalmMotion;
+		_come = atOnce ? 1 : 0;
+		if (atOnce)
+		{
+			_gone?.QueueFree();
+			_gone = null;
+		}
+		var boarder = _row[at];
+		_out = HorseFigure.Create(boarder.Who.Look);
+		_out.Halter(boarder.Who.Resting ? new Gear { Front = new Color("f1ece0"), Hind = new Color("f1ece0") } : null);
+		AddChild(_out);
+		Stand();
+		_out.Play(atOnce ? Rest(boarder.Who) : Gait.Walk, 0);
+		_groom.Play(atOnce ? "hold" : "lead", 0);
+		_groom.Visible = _shank.Visible = true;
+		foreach (var b in _row.Where(b => b.In != null))
+			b.In.Visible = b != boarder;
+		_Process(0);
+	}
+
+	/// <summary>How a horse stands about: sharp ones look at everything, tired ones doze.</summary>
+	private static Gait Rest(Lodger horse) => horse.Spirits > 0.4f ? Gait.Alert : Gait.Stand;
+
+	private static Basis Facing(bool left) => new(Vector3.Up, Mathf.DegToRad(left ? -Turned : Turned));
+
+	/// <summary>
+	/// The place for the horse in front: its head before its own door, its body toward the middle of the picture. That way it
+	/// hides nobody.
+	/// </summary>
+	private void Stand()
+	{
+		var at = _row.FindIndex(b => b.Who.Id == _chosen && b.In != null);
+		if (at < 0)
+			return;
+		var axis = -_camera.Rotation.X;
+		var far = Away();
+		var scale = Focal / (far * Mathf.Cos(axis) + EyeHeight * Mathf.Sin(axis));
+		var door = Plate(at).X;
+		_left = at < Doors / 2f - 0.25f;
+		var body = 1.02f * scale;
+		var x = Mathf.Clamp(door + (_left ? body : -body), _free.Position.X + 2.22f * scale, _free.End.X - 2.22f * scale);
+		_spot = new Vector3(_camera.Position.X + (x - _screen.X / 2) / scale, 0, _camera.Position.Z - far);
+	}
+
+	public override void _Process(double delta)
+	{
+		_time += delta;
+		foreach (var b in _row)
+			Mind(b, (float)delta);
+		Lead((float)delta);
+		_grass.ShowAt(_camera.Position, -_camera.Basis.Z, Settings.CalmMotion ? 0 : _time);
+	}
+
+	/// <summary>Whom the pointer is on, or 0: that horse pricks its ears and looks at you.</summary>
+	public void Point(int horse)
+	{
+		if (horse == _pointed)
+			return;
+		foreach (var b in _row.Where(b => b.In != null))
+			if (b.Who.Id == horse)
+				b.In.Play(Gait.Alert, 0.3);
+			else if (b.Who.Id == _pointed)
+				b.In.Play(b.Who.Resting ? Gait.Stand : Gait.Stall, 0.5);
+		_pointed = horse;
+	}
+
+	/// <summary>A horse in its stall looks one way for a while, then the other.</summary>
+	private void Mind(Boarder b, float delta)
+	{
+		var open = b.In != null && b.Who.Id == _chosen ? 1 : 0;
+		if (!Mathf.IsEqualApprox(b.Open, open))
+		{
+			b.Open = delta == 0 ? open : Mathf.MoveToward(b.Open, open, delta * 2.4f);
+			((Node3D)b.Door.FindChild("DoorLow")).RotationDegrees = new Vector3(0, -128 * Mathf.SmoothStep(0, 1, b.Open), 0);
+		}
+		if (b.In == null || !b.In.Visible)
+			return;
+		b.Clock -= delta;
+		if (b.Clock <= 0)
+		{
+			b.Clock = 2.5 + GD.Randf() * 6;
+			b.Wanted = b.Side * (0.20f + GD.Randf() * 0.65f) * (GD.Randf() < 0.22f ? -0.7f : 1);
+		}
+		var wanted = b.Who.Id == _pointed ? -b.In.Rotation.Y * 0.8f : b.Wanted;
+		b.Aside = delta == 0 ? wanted : Mathf.Lerp(b.Aside, wanted, 1 - Mathf.Exp(-delta * 2.2f));
+		b.In.Aside = b.Aside;
+	}
+
+	/// <summary>The horse in front, on its way out or standing, with its groom.</summary>
+	private void Lead(float delta)
+	{
+		if (_gone != null)
+		{
+			_going = Mathf.Min(1, _going + delta / 0.22f);
+			Dim(_gone, _going);
+			if (_going >= 1)
+			{
+				_gone.QueueFree();
+				_gone = null;
+			}
+		}
+		if (_out == null)
+			return;
+		var walking = _come < 1;
+		_come = Mathf.Min(1, _come + delta / Steps);
+		if (walking && _come >= 1)
+		{
+			_out.Play(Rest(_row.Find(b => b.Who.Id == _chosen).Who), 0.45);
+			_groom.Play("hold", 0.45);
+		}
+		Dim(_out, 1 - Mathf.Clamp(_come * Steps / 0.22f, 0, 1));
+		var facing = Facing(_left);
+		var back = (1 - _come) * Steps * (float)HorseFigure.WalkStride * _out.Height;
+		_out.Transform = new Transform3D(facing, _spot - facing.Z * back);
+		var who = _row.Find(b => b.Who.Id == _chosen).Who;
+		_out.Low = -0.13f * who.Spirits;
+		_out.Aside = (_left ? 1 : -1) * 0.10f + 0.22f * Mathf.Sin((float)_time * 0.41f) * Mathf.Sin((float)_time * 0.17f + 1);
+		// Beyond its head, turned to it and half to us. That leaves the horses in the doors on both sides to be seen.
+		var side = _left ? 1 : -1;
+		_groom.Transform = _out.Transform * new Transform3D(new Basis(Vector3.Up, side * (walking ? 0 : 1.9f)), new Vector3(side * -0.46f, 0, 1.60f * _out.Height));
+		_shank.Span(_out.Bit(_left), _groom.Transform * _groom.Limb("Hand.R").Origin, 0.06f);
+	}
+
+	private static void Dim(Node3D figure, float share)
+	{
+		foreach (var mesh in figure.FindChildren("*", "GeometryInstance3D", true, false))
+			((GeometryInstance3D)mesh).Transparency = share;
+	}
+
+	// ---- The barn ----
+
+	private Dictionary<string, Color> Paints()
+	{
+		// The darker of the two colours of the silks goes on the doors, the lighter one tints the woodwork.
+		var (main, second) = (new Color(_plan.Silks.Main), new Color(_plan.Silks.Second));
+		var (dark, light) = main.Luminance <= second.Luminance ? (main, second) : (second, main);
+		var paints = new Dictionary<string, Color>(Architecture.Of(_plan.Setting).Barns)
+		{
+			["Door"] = dark.Lerp(new Color("3a3a34"), 0.10f), ["Trim"] = new Color("f3e9d2").Lerp(light, 0.22f),
+			// The lamps are out by day.
+			["Flame"] = new Color("b59a68"),
+			["Petal"] = _plan.Year switch { TimeOfYear.Spring => new Color("f2a3ba"), TimeOfYear.Fall => new Color("e2912f"), _ => new Color("d9454b") },
+		};
+		return paints;
+	}
+
+	private void Build(List<Lodger> lodgers)
+	{
+		_barn?.QueueFree();
+		_house?.QueueFree();
+		_row.Clear();
+		AddChild(_barn = new Node3D { Name = "Row" });
+		AddChild(_house = new Node3D { Name = "Horses" });
+		// Your horses and the next free stall. A long row of empty ones would only make the horses small.
+		var doors = Math.Max(Math.Max(Math.Min(_plan.Stalls, 8), lodgers.Count + (lodgers.Count < _plan.Stalls ? 1 : 0)), 4);
+		var paints = Paints();
+		var rng = Rng.Stream(0, "yard");
+		var (baskets, lamps) = (new List<Transform3D>(), new List<Transform3D>());
+		for (var i = 0; i < doors; i++)
+		{
+			var x = At(i, doors);
+			(i % 2 == 0 ? baskets : lamps).Add(new Transform3D(Basis.Identity, new Vector3(x, 0, 0)));
+			var door = Kit.Piece("yard_door").In(paints);
+			door.Position = new Vector3(x, 0, 0);
+			_barn.AddChild(door);
+			var boarder = new Boarder { Door = door, Side = i % 2 == 0 ? 1 : -1 };
+			_row.Add(boarder);
+			if (i >= lodgers.Count)
+			{
+				// Nobody lives here.
+				((Node3D)door.FindChild("ShutterL")).RotationDegrees = new Vector3(0, 172, 0);
+				((Node3D)door.FindChild("ShutterR")).RotationDegrees = new Vector3(0, -172, 0);
+				continue;
+			}
+			boarder.Who = lodgers[i];
+			boarder.In = HorseFigure.Create(lodgers[i].Look);
+			boarder.In.Halter();
+			// Chest just behind the door, head and neck out over it.
+			boarder.In.Transform = new Transform3D(new Basis(Vector3.Up, boarder.Side * (float)rng.Range(0.20, 0.42)), new Vector3(x - boarder.Side * 0.12f, 0.05f, -0.86f));
+			boarder.In.Play(lodgers[i].Resting ? Gait.Stand : Gait.Stall, 0);
+			_house.AddChild(boarder.In);
+		}
+		_barn.Strew(Kit.Mesh("yard_stall_a", paints), baskets, square: 200);
+		_barn.Strew(Kit.Mesh("yard_stall_b", paints), lamps, square: 200);
+		var half = doors * Wide / 2;
+		foreach (var side in new[] { -1, 1 })
+		{
+			var end = Kit.Piece("yard_end").In(paints);
+			end.Transform = new Transform3D(Basis.FromScale(new Vector3(side, 1, 1)), new Vector3(side * half, 0, 0));
+			_barn.AddChild(end);
+		}
+		var loft = Kit.Piece("yard_loft").In(paints);
+		_barn.AddChild(loft);
+		var vane = Kit.Piece("yard_vane").In(new Dictionary<string, Color> { ["Iron"] = new("171b1d") });
+		vane.Transform = new Transform3D(new Basis(Vector3.Up, -0.25f).Scaled(Vector3.One * 0.62f), new Vector3(-half * 0.62f, 5.22f, -3.1f));
+		_barn.AddChild(vane);
+		// The name of the stable on a board across the gable.
+		const float letters = 0.42f, high = 4.26f;
+		var wide = Skin.Title.GetStringSize(_plan.Name, fontSize: 96).X * letters / 96 + 0.55f;
+		_barn.AddChild(new Shapes().Box(new Vector3(0, high, 0.62f), new Vector3(wide, 0.60f, 0.05f), paints["Door"].Darkened(0.18f)).Box(new Vector3(0, high, 0.60f), new Vector3(wide + 0.10f, 0.70f, 0.04f), new Color("c79a4b")).Stand(Vector3.Zero));
+		_barn.AddChild(Kit.Sign(_plan.Name, Skin.Title, letters, new Color("f6ecd2"), new Vector3(0, high + 0.01f, 0.655f)));
+		About(half, paints);
+	}
+
+	/// <summary>What stands about: flowers or pumpkins, hay, a barrow, the trough.</summary>
+	private void About(float half, Dictionary<string, Color> paints)
+	{
+		void Put(string model, float x, float z, float turn = 0, float size = 1, float y = 0)
+		{
+			var piece = Kit.Piece(model).In(paints);
+			piece.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(turn)).Scaled(Vector3.One * size), new Vector3(x, y, z));
+			_barn.AddChild(piece);
+		}
+		foreach (var side in new[] { -1, 1 })
+		{
+			Put("flower_tub", side * (half + 0.95f), 0.9f, 40 * side, 1.15f);
+			if (_plan.Year == TimeOfYear.Fall)
+				Put("pumpkins", side * (half + 2.1f), 1.1f, 25 * side, 1.2f);
+		}
+		Put("hay_bale", half * 0.40f, 1.9f, 8, 1.1f);
+		Put("hay_bale", half * 0.40f + 1.05f, 2.0f, -14, 1.1f);
+		Put("hay_bale", half * 0.40f + 0.5f, 1.95f, 4, 1.1f, 0.41f);
+		Put("wheelbarrow", -half * 0.36f, 2.2f, 24, 1.05f);
+		Put("saddle_rack", half * 0.82f, 2.1f, -160, 1.05f);
+		Put("trough", half + 2.6f, 2.6f, -14);
+		// A fence runs off to both sides.
+		var rails = new List<Transform3D>();
+		foreach (var side in new[] { -1, 1 })
+			for (var i = 0; i < 16; i++)
+				rails.Add(new Transform3D(Basis.Identity, new Vector3(side * (half + 1.9f + i * 3), 0, -3.4f)));
+		_barn.Strew(Kit.Mesh(_plan.Setting switch { Setting.Town => "fence_cinder", Setting.Park => "fence_meridian", _ => "fence_alder" }), rails, square: 200);
+	}
+
+	// ---- Round about ----
+
+	private void Plan(ShaderMaterial material)
+	{
+		Path.Plan(material);
+		material.SetShaderParameter("outside", new Vector2(60, 9000));
+		material.SetShaderParameter("paved", new Vector2(1, -1));
+		material.SetShaderParameter("yard", new Vector4(-13.5f, -6.8f, 13.5f, 0.15f));
+		material.SetShaderParameter("strip", 2.1f);
+		Foliage.Lawn(material, _plan.Year);
+	}
+
+	private void Lay()
+	{
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/ground.gdshader") };
+		Plan(material);
+		material.SetShaderParameter("dirt_map", GD.Load<Texture2D>("res://assets/textures/dirt.png"));
+		material.SetShaderParameter("turf_map", GD.Load<Texture2D>("res://assets/textures/turf.png"));
+		var (light, dark) = Racetrack.Soil(Surface.Dirt, _plan.Setting);
+		material.SetShaderParameter("dirt_light", light);
+		material.SetShaderParameter("dirt_dark", dark);
+		material.SetShaderParameter("to_sun", ToSun);
+		material.SetShaderParameter("wire", 9999f);
+		material.SetShaderParameter("wild", Foliage.Country(new Color("688d47"), _plan.Year));
+		material.SetShaderParameter("wild_other", Foliage.Country(new Color("8ea557"), _plan.Year));
+		AddChild(new MeshInstance3D { Name = "Ground", Mesh = new PlaneMesh { Size = new Vector2(900, 900) }, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+		AddChild(_grass = Grass.Create(Path, Plan, new Vector2(1, -1), Going.Fast));
+	}
+
+	private void Trees()
+	{
+		var rng = Rng.Stream(0, "yard trees");
+		string[] kinds = _plan.Setting switch { Setting.Town => ["tree_b", "tree_a", "tree_c"], Setting.Lake => ["tree_a", Foliage.Poplar, "tree_b"], _ => ["tree_a", "tree_c", "tree_b"] };
+		var trees = new Dictionary<string, (List<Transform3D> Places, List<Color> Tints)>();
+		var carpets = (Places: new List<Transform3D>(), Tints: new List<Color>());
+		void Tree(string kind, float x, float z, float size)
+		{
+			if (!trees.TryGetValue(kind, out var list))
+				trees[kind] = list = ([], []);
+			var tint = Foliage.Tint(rng, _plan.Year, kind);
+			list.Places.Add(new Transform3D(new Basis(Vector3.Up, (float)rng.Range(0, Mathf.Tau)).Scaled(Vector3.One * size), new Vector3(x, 0, z)));
+			list.Tints.Add(tint);
+			if (!Foliage.Sheds(_plan.Year, tint))
+				return;
+			carpets.Places.Add(new Transform3D(Basis.FromScale(new Vector3(6.5f * size, 1, 6.5f * size)), new Vector3(x, 0.02f, z)));
+			carpets.Tints.Add(tint);
+		}
+		// Behind the barn, and thicker toward the sides, where one sees past it.
+		for (var x = -46f; x <= 46; x += 6.4f)
+			Tree(rng.Pick(kinds), x + (float)rng.Range(-2.2, 2.2), -27 - (float)rng.Range(0, 9), (float)rng.Range(0.75, 1.15));
+		for (var x = -84f; x <= 84; x += 7.5f)
+			Tree(rng.Pick(kinds), x + (float)rng.Range(-3, 3), -50 - (float)rng.Range(0, 18), (float)rng.Range(0.8, 1.2));
+		foreach (var side in new[] { -1, 1 })
+			Tree("tree_b", side * 15.5f, -5, 0.9f);
+		foreach (var (kind, (places, tints)) in trees)
+			this.Strew(Foliage.Tree(kind, _plan.Year), places, tints, square: 300);
+		if (carpets.Places.Count > 0)
+			this.Strew(new QuadMesh { Orientation = PlaneMesh.OrientationEnum.Y, Size = new Vector2(2, 2) }, carpets.Places, carpets.Tints, Foliage.Carpet(_plan.Year), square: 300, shadow: false);
+		AddChild(Foliage.Drift(_plan.Year, 0.4f));
+
+		// Behind the camera, never seen but by their shadows. Those are as long as the sun is low.
+		var (places_, tints_) = (new List<Transform3D>(), new List<Color>());
+		var ground = new Vector2(ToSun.X, ToSun.Z) / ToSun.Y;
+		for (var x = -16f; x <= 16; x += 3.4f)
+		{
+			var size = (float)rng.Range(0.55, 0.8);
+			var top = 9.2f * size;
+			places_.Add(new Transform3D(new Basis(Vector3.Up, (float)rng.Range(0, Mathf.Tau)).Scaled(Vector3.One * size), new Vector3(x + ground.X * top, 0, ground.Y * top)));
+			tints_.Add(Foliage.Tint(rng, TimeOfYear.Summer, "tree_b"));
+		}
+		AddChild(_shade = new Node3D { Name = "Shade" });
+		_shade.Strew(Foliage.Tree("tree_b", TimeOfYear.Summer), places_, tints_, square: 400);
+	}
+
+	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
+	private void Light()
+	{
+		var light = _plan.Year switch
+		{
+			TimeOfYear.Summer => Daylight.Morning.Toward(Daylight.Evening, 0.16f),
+			TimeOfYear.Fall => Daylight.Morning.Toward(Daylight.Evening, 0.38f) with { Shade = 0.70f },
+			_ => Daylight.Morning.Toward(Daylight.Evening, 0.06f),
+		};
+		var air = light.Sky(ToSun, Foliage.Turf(_plan.Year).Light, _plan.Setting switch { Setting.Shore => 0, Setting.Town => 1, Setting.Lake => 2, _ => 3 });
+		Foliage.Hills(air, _plan.Year);
+		// Mist hangs under the trees behind the barn until the sun has been at it for a while.
+		(air.FogMode, air.FogDepthBegin, air.FogDepthEnd, air.FogDepthCurve) = (Godot.Environment.FogModeEnum.Depth, 27, 150, 0.55f);
+		(air.FogDensity, air.FogLightColor, air.FogSunScatter) = (0.62f, light.Horizon.Lerp(light.Air, 0.40f), 0.2f);
+		AddChild(new WorldEnvironment { Environment = air });
+		var sun = light.Beam(ToSun, 60);
+		sun.LightAngularDistance = 0;
+		AddChild(sun);
+	}
+}

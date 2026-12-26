@@ -88,6 +88,10 @@ public partial class HorseFigure : Node3D
 	/// <summary>How tall this horse is against the model.</summary>
 	public float Height { get; private set; } = 1;
 
+	/// <summary>While it moves by itself: how far it looks to its left (above 0) or right, in radians, and how low it carries its head (see <see cref="Moment.Reach"/>).</summary>
+	public float Aside { get; set; }
+	public float Low { get; set; }
+
 	public static HorseFigure Create(HorseLook look)
 	{
 		var figure = new HorseFigure { Name = "Horse", _model = Horses.Value, Height = (float)look.Height };
@@ -242,8 +246,11 @@ public partial class HorseFigure : Node3D
 			_ => ("stand", 1.0),
 		};
 		_pose.Mix(_model.Clips[clip], _clock * rate);
-		if (_fade > 0)
-			_pose.Mix(_last, (float)(_fade / _fadeLength));
+		var before = _fade > 0 ? (float)(_fade / _fadeLength) : 0;
+		if (before > 0)
+			_pose.Mix(_last, before);
+		// The pose it comes from has its share of these already.
+		CarryHead(Low * (1 - before), Aside * (1 - before));
 		_pose.Write(_horse);
 		SeatHand();
 		if (_rider == null)
@@ -331,12 +338,17 @@ public partial class HorseFigure : Node3D
 			_pose.Mix(clips["canter"], m.Strides, 1 - m.Gallop);
 			_pose.Mix(clips["walk"], m.Strides, m.Walk);
 		}
-		_pose.Nod(_neck[0], m.Reach * 0.45f);
-		_pose.Nod(_neck[1], m.Reach * 0.35f);
-		_pose.Nod(_neck[2], m.Reach * 0.20f);
-		_pose.Nod(_neck[3], -m.Reach * 0.55f);
-		for (var i = 0; m.Turn != 0 && i < _neck.Length; i++)
-			_model.Turn(_pose, _neck[i], Vector3.Up, m.Turn * Turning[i]);
+		CarryHead(m.Reach, m.Turn);
+	}
+
+	private void CarryHead(float reach, float turn)
+	{
+		_pose.Nod(_neck[0], reach * 0.45f);
+		_pose.Nod(_neck[1], reach * 0.35f);
+		_pose.Nod(_neck[2], reach * 0.20f);
+		_pose.Nod(_neck[3], -reach * 0.55f);
+		for (var i = 0; turn != 0 && i < _neck.Length; i++)
+			_model.Turn(_pose, _neck[i], Vector3.Up, turn * Turning[i]);
 	}
 
 	/// <summary>Leads the hooves to where a stride of this length has them.</summary>

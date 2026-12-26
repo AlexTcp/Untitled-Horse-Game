@@ -136,8 +136,7 @@ public sealed partial class Paddock : Node3D
 			horse.Tack(runner.Number, Gear.Of(runner.Look, runner.Silks, runner.Blinkers));
 			horse.Earth(dark.Lerp(light, 0.22f));
 			horse.Soak(_show.Rain ? 0.85f : 0.2f * wetness, 0);
-			var who = runner.Mine ? Rng.Stream(people, "groom") : rng;
-			var groom = Hire(Cast.For(Job.Groom, who) with { Shirt = Hex(runner.Silks.Main), Weave = Weave.Plain, Vest = false, Hat = Hat.Cap, HatColour = Hex(runner.Silks.CapMain) });
+			var groom = Hire(runner.Mine ? Cast.Groom(people, runner.Silks) : Cast.Groom(rng, runner.Silks));
 			var walker = new Walker { Runner = runner, Horse = horse, Groom = groom, Shank = new Strap(), Clock = rng.Range(0, 40), Start = Enters + (first - i) * step, Spirits = runner.Mine ? spirits?.Invoke(runner.Id) ?? 0 : 0 };
 			AddChild(horse.Lit());
 			AddChild(walker.Shank.Lit());
@@ -168,8 +167,6 @@ public sealed partial class Paddock : Node3D
 
 	// ---- The people ----
 
-	private static string Hex(string colour) => colour.StartsWith('#') ? colour : "#" + colour;
-
 	private Person Hire(Outfit outfit)
 	{
 		var person = Person.Create(outfit);
@@ -196,7 +193,7 @@ public sealed partial class Paddock : Node3D
 			var turn = (float)rng.Range(0, Mathf.Tau);
 			var people = new List<Outfit> { Dressed(runner), Faces.Trainer(runner.Trainer) };
 			if (rng.Chance(_show.Occasion switch { 1 => 0.45, 2 => 0.8, _ => 1 }))
-				people.Add(Cast.For(Job.Owner, rng, Hex(runner.Silks.Main), _show.Occasion >= 2));
+				people.Add(Cast.For(Job.Owner, rng, Cast.Hex(runner.Silks.Main), _show.Occasion >= 2));
 			for (var i = 0; i < people.Count; i++)
 			{
 				var side = turn + i * Mathf.Tau / people.Count;

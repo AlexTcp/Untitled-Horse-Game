@@ -14,16 +14,24 @@ using HorseGame.Ui;
 namespace HorseGame.Screens;
 
 /// <summary>
-/// The morning: your horses along the shedrow, this week's hand of cards, and everything known about the horse you are
-/// standing with. A card is played by clicking it and then a horse, or by dragging it onto one.
+/// The morning: the stable yard with your horses in their doors, this week's hand of cards, and everything known about the
+/// horse that has been led out. A card is played by clicking it and then a horse, or by dragging it onto one.
 /// </summary>
 public partial class BarnPage : Page
 {
 	/// <summary>The horse looked at, kept while other pages are open.</summary>
 	private static int _looking;
 
-	private Control _week, _stall, _tiles, _hand, _prompt;
-	private readonly List<HorseTile> _row = [];
+	/// <summary>Width of the paper on the right, and how much of the hand shows over the lower edge.</summary>
+	private const int Paper = 386, HandHigh = 188;
+
+	/// <summary>How many lines the notebook had when it was last looked at, and in which week.</summary>
+	private static (int Week, int Lines) _read;
+
+	private Control _week, _stall, _doors, _hand, _prompt, _book;
+	private NoteSlip _slip;
+	private readonly List<StallBoard> _row = [];
+	private Control _empty;
 
 	/// <summary>The card in hand, and the horses chosen for it so far.</summary>
 	private Card _card;
@@ -34,26 +42,51 @@ public partial class BarnPage : Page
 
 	public override bool ShowsBarn => true;
 
-	/// <summary>The share of the height above the row of horses.</summary>
-	public static float Free(float high) => (high - 400) / high;
+	/// <summary>The part of a screen of this size in which the yard is seen: under the board along the top, left of the paper, above the hand.</summary>
+	public static Rect2 Free(Vector2 size) => new(0, 58, size.X - Paper - 12, size.Y - 58 - HandHigh - 2);
 
 	private static SeasonEngine E => Game.Engine;
 	private static SeasonState S => Game.S;
 
 	public override void _Ready()
 	{
-		// The lid of the tack trunk, where the cards lie.
-		var shelf = Sheet.Desk();
-		AddChild(shelf.Place(0, 1, 1, 1, 0, -240, 0, 0));
-		AddChild(new ColorRect { Color = Skin.Walnut.Lightened(0.14f), MouseFilter = MouseFilterEnum.Ignore }.Place(0, 1, 1, 1, 0, -243, 0, -240));
-		AddChild(new TextureRect { Texture = Shade, MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Place(0, 1, 1, 1, 0, -240, 0, -222));
+		// Words and cards lie on the picture itself. It is a little darker under them.
+		AddChild(Shade(true).Place(0, 0, 1, 0, 0, 0, 0, 74));
+		AddChild(Shade(false).Place(0, 1, 1, 1, 0, -230, 0, 0));
 		_week = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		_stall = new Control { MouseFilter = MouseFilterEnum.Ignore };
-		AddChild(_week.Place(0, 0, 0, 1, 14, 14, 304, -412));
-		AddChild(_stall.Place(1, 0, 1, 1, -446, 14, -14, -14));
-		AddChild((_tiles = Lay.Row(8)).Place(0, 1, 1, 1, 14, -400, -460, -258));
-		AddChild((_prompt = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Place(0, 1, 1, 1, 14, -444, -460, -406));
-		AddChild((_hand = new Control { MouseFilter = MouseFilterEnum.Pass }).Place(0, 1, 1, 1, 14, -252, -460, 0));
+		AddChild(_week.Place(0, 0, 1, 0, 16, 6, -Paper - 26, 38));
+		AddChild(_doors = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
+		AddChild(_slip = new NoteSlip { Visible = false });
+		AddChild((_book = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false }).Place(0, 0, 0, 1, 14, 44, 344, -HandHigh - 12));
+		AddChild(_stall.Place(1, 0, 1, 1, -Paper - 12, 12, -12, -12));
+		AddChild((_prompt = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Place(0, 1, 1, 1, 186, -HandHigh - 76, -Paper - 24, -HandHigh - 38));
+		AddChild((_hand = new Control { MouseFilter = MouseFilterEnum.Pass }).Place(0, 1, 1, 1, 0, -HandHigh, -Paper - 24, 0));
+		// In a narrower window the cards lie closer together. Once in a frame is enough.
+		Resized += () =>
+		{
+			if (_laid)
+				(_laid, _) = (false, CallDeferred(MethodName.Again));
+		};
+	}
+
+	/// <summary>The page has been laid out for the size it has.</summary>
+	private bool _laid;
+
+	private void Again()
+	{
+		_laid = true;
+		Week();
+		Stall();
+		Hand();
+	}
+
+	/// <summary>From dark at the edge of the page to nothing.</summary>
+	private static TextureRect Shade(bool top)
+	{
+		var (dark, clear) = (new Color(0.04f, 0.08f, 0.05f, top ? 0.62f : 0.70f), new Color(0.04f, 0.08f, 0.05f, 0));
+		var gradient = new GradientTexture2D { Gradient = new Gradient { Offsets = [0, 0.45f, 1], Colors = [dark, new Color(dark, dark.A * 0.55f), clear] }, FillFrom = new Vector2(0, top ? 0 : 1), FillTo = new Vector2(0, top ? 1 : 0), Width = 8, Height = 64 };
+		return new TextureRect { Texture = gradient, MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
 	}
 
 	public override void Refresh()
@@ -63,39 +96,81 @@ public partial class BarnPage : Page
 		if (_card != null && !S.Hand.Contains(_card))
 			Drop();
 		Week();
-		Tiles();
+		Doors();
 		Stall();
 		Hand();
+		_laid = true;
 	}
 
 	private Horse Looking => S.Horse(_looking);
 
-	/// <summary>The soft shadow under the edge of the shelf.</summary>
-	private static readonly GradientTexture2D Shade = new() { Gradient = new Gradient { Offsets = [0, 1], Colors = [new Color(0, 0, 0, 0.5f), new Color(0, 0, 0, 0)] }, FillFrom = Vector2.Zero, FillTo = new Vector2(0, 1), Width = 8, Height = 32 };
+	// ---- The week ----
 
-	// ---- Left: the week ----
-
+	/// <summary>What everybody in the yard knows this morning, in one line along the top.</summary>
 	private void Week()
 	{
 		_week.Clear();
-		var facts = Lay.Column(4,
-			Fact(Words.WeatherIcon(S.RainChance), Words.Weather(S.RainChance) + "."),
-			Fact("flag", Words.Rail(S.Rail) + "."));
 		var runners = S.ThisWeek.Count(r => r.Entries.Any(e => S.Horse(e.Horse).Stable == SeasonState.Mine));
-		facts.AddChild(Fact("horse", runners == 0 ? "Nobody is entered yet." : $"{Words.Count(runners, "race")} with a runner of yours."));
+		var line = Lay.Row(18, Sign(Words.WeatherIcon(S.RainChance), Words.Weather(S.RainChance)), Sign("flag", Words.Rail(S.Rail)),
+			Sign("horse", runners == 0 ? "Nobody is entered yet" : $"{Words.Count(runners, "race")} with a runner of yours"));
+		var lines = Lines;
+		var fresh = _read.Week == S.Week ? Math.Max(0, lines - _read.Lines) : lines;
+		var latest = S.News.LastOrDefault(n => n.Week >= S.Week - 1);
+		if (latest != null && !Lay.Narrow(this))
+		{
+			var news = Sign("letter", latest.Text).Wide();
+			var text = (Label)news.GetChild(1);
+			(text.TextOverrunBehavior, text.ClipText) = (TextServer.OverrunBehavior.TrimEllipsis, true);
+			text.Wide();
+			line.AddChild(news.Hint(latest.Text));
+		}
+		else
+			line.AddChild(Lay.Push());
+		line.AddChild(Buttons.Dark(fresh > 0 && !_book.Visible ? $"Notebook ({fresh})" : "Notebook", Leaf, "ledger", "What the clocker, the riders and the paper have to say"));
+		_week.AddChild(line.Cover());
+		Book();
+	}
 
+	/// <summary>A sign and a few words that can be read over a picture.</summary>
+	private static HBoxContainer Sign(string icon, string text)
+	{
+		var sign = Icons.Icon(icon, 20, Skin.BrassLight.Lightened(0.25f));
+		var under = Icons.Icon(icon, 20, new Color(Skin.GreenDeep, 0.9f));
+		under.ShowBehindParent = true;
+		sign.AddChild(under.Place(0, 0, 1, 1, 1, 1.5f, 1, 1.5f));
+		return Lay.Row(7, sign, Say.Bold(text, 17, Skin.Paper).OverPicture());
+	}
+
+	private static int Lines => S.Log.Count + S.News.Count(n => n.Week >= S.Week - 1);
+
+	/// <summary>Opens the notebook, or shuts it.</summary>
+	private void Leaf()
+	{
+		_book.Visible = !_book.Visible;
+		Sound.Play("page", 0.8f);
+		Week();
+	}
+
+	private void Book()
+	{
+		_book.Clear();
+		if (!_book.Visible)
+			return;
+		_read = (S.Week, Lines);
 		var log = Lay.Column(8);
 		foreach (var played in S.Log.AsEnumerable().Reverse())
 			log.AddChild(LogEntry(played));
 		foreach (var news in S.News.AsEnumerable().Reverse().Where(n => n.Week >= S.Week - 1).Take(12))
 			log.AddChild(NewsLine(news));
-		var column = Lay.Column(8, Say.Head($"Week {S.Week}, the morning line"), Sheet.Rule(), facts, Sheet.Hair(), Lay.Scroll(log).Tall());
-		_week.AddChild(Sheet.Of(column, 16).Cover());
+		if (log.GetChildCount() == 0)
+			log.AddChild(Say.Quote("Nothing in it yet this week.", 16));
+		var head = Lay.Row(8, Say.Head($"Notebook, week {S.Week}"), Lay.Push(), Buttons.Quiet("", Leaf, "cross", "Shut the notebook"));
+		_book.AddChild(Sheet.Of(Lay.Column(8, head, Sheet.Rule(), Lay.Scroll(log).Tall()), 16).Cover());
 	}
 
 	private static Control Fact(string icon, string text) => Lay.Row(8, Icons.Icon(icon, 18, Skin.Green).Top(), Say.Para(text, 16));
 
-	private static Control LogEntry(Played played)
+	public static Control LogEntry(Played played)
 	{
 		var def = Effects.Resolve(Game.Content.Card(played.Card), played.Refined);
 		var column = Lay.Column(1, Lay.Row(6, Icons.Icon(Words.FamilyIcon(def.Family), 16, Words.FamilyColor(def.Family)), Say.Bold(def.Name, 16, Words.FamilyColor(def.Family))));
@@ -115,45 +190,57 @@ public partial class BarnPage : Page
 
 	// ---- The row of horses ----
 
-	private void Tiles()
+	/// <summary>A board over every door. The horse in front has the same feeling for the mouse as its own door.</summary>
+	private void Doors()
 	{
-		_tiles.Clear();
+		_doors.Clear();
 		_row.Clear();
-		var horses = S.MyHorses.ToList();
-		var empty = horses.Count < S.Stalls && horses.Count < 9;
-		var count = Math.Max(1, horses.Count + (empty ? 1 : 0));
-		var gap = horses.Count > 8 ? 5 : 8;
-		_tiles.AddThemeConstantOverride("separation", gap);
-		// The row ends where the stall card begins, however many horses there are.
-		var tight = (Math.Max(400, Size.X - 474) + gap) / count - gap < HorseTile.Full;
-		foreach (var horse in horses)
+		_empty = null;
+		foreach (var horse in S.MyHorses)
 		{
-			var tile = new HorseTile { Horse = horse, Page = this, Tight = tight };
-			_row.Add(tile);
-			_tiles.AddChild(tile);
+			var board = new StallBoard { Horse = horse, Page = this };
+			_row.Add(board);
+			_doors.AddChild(board);
 		}
-		if (empty)
-			_tiles.AddChild(EmptyStall());
+		if (_row.Count < S.Stalls)
+		{
+			_empty = Buttons.Dark("Empty stall", () => Frame.Open("Sales"), "stall", "Buy a horse, or claim one out of a race");
+			_empty.AddThemeFontSizeOverride("font_size", 15);
+			_doors.AddChild(_empty);
+		}
+		_doors.AddChild(new InFront { Page = this }.Cover());
 		Mark();
+		Arrange();
 	}
 
-	private Control EmptyStall()
+	/// <summary>Hangs the boards where the doors are in the picture.</summary>
+	public void Arrange()
 	{
-		var button = Buttons.Dark("Empty stall", () => Frame.Open("Sales"), "stall", "Buy a horse, or claim one out of a race");
-		button.IconAlignment = HorizontalAlignment.Center;
-		button.VerticalIconAlignment = VerticalAlignment.Top;
-		button.CustomMinimumSize = new Vector2(104, 0);
-		button.SizeFlagsVertical = SizeFlags.ExpandFill;
-		return button;
+		if (Frame.Yard is not { } yard || !yard.IsInsideTree())
+			return;
+		var origin = _doors.GlobalPosition;
+		for (var i = 0; i < _row.Count; i++)
+		{
+			var door = yard.Door(i);
+			_row[i].Hang(new Rect2(door.Position - origin, door.Size), yard.Plate(i) - origin);
+		}
+		if (_empty == null)
+			return;
+		var spot = yard.Door(_row.Count);
+		_empty.Size = new Vector2(Math.Min(spot.Size.X - 8, 132), 34);
+		_empty.Position = yard.Plate(_row.Count) - origin - _empty.Size / 2;
 	}
 
-	/// <summary>Shows on every tile whether it is looked at, chosen, or cannot take the card in hand.</summary>
+	/// <summary>Shows on every board whether its horse is looked at, chosen, or cannot take the card in hand.</summary>
 	private void Mark()
 	{
-		foreach (var tile in _row)
-			tile.Mark(tile.Horse.Id == _looking, _card, _chosen.Contains(tile.Horse.Id));
+		foreach (var board in _row)
+			board.Mark(board.Horse.Id == _looking, _card, _chosen.Contains(board.Horse.Id));
 		Frame.Visit(_looking);
 	}
+
+	/// <summary>The board of the horse in front.</summary>
+	public StallBoard Out => _row.Find(b => b.Horse.Id == _looking);
 
 	/// <summary>The pointer came to a horse, or left it (0).</summary>
 	public void Over(int horse)
@@ -161,6 +248,7 @@ public partial class BarnPage : Page
 		if (_over == horse)
 			return;
 		_over = horse;
+		Frame.Yard?.Point(horse);
 		if (_card != null)
 			Stall();
 	}
@@ -212,7 +300,7 @@ public partial class BarnPage : Page
 	{
 		_hand.Clear();
 		// Side by side while there is room, then one over the other.
-		var wide = Math.Max(400, Size.X - 474 - 180);
+		var wide = Math.Max(400, Size.X - Paper - 24 - 196);
 		var gap = S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -110, 8);
 		var cards = Lay.Row(gap);
 		cards.Alignment = BoxContainer.AlignmentMode.Center;
@@ -238,8 +326,8 @@ public partial class BarnPage : Page
 			.Unless(S.Freelance >= 3 ? "Nobody else is free this week" : E.SetCost > S.Money ? "Not enough money" : null);
 		var left = Lay.Column(6, Say.Head("Sets left", Skin.BrassLight, 15), sets.Hint("Your crew takes four sets of horses to the track in a week. Most cards need one."), hire, Lay.Push(),
 			Say.Data($"Draw pile {S.Draw.Count}   Discard {S.Discard.Count + S.Spent.Count}", 15, new Color(Skin.PaperShade, 0.8f)).Hint("Five cards come from the draw pile every Monday. When it is empty the discard pile is shuffled into it. A card you have played is out until next week."));
-		_hand.AddChild(left.Place(0, 0, 0, 1, 2, 14, 170, -14));
-		_hand.AddChild(cards.Place(0, 0, 1, 1, 170, 0, 0, 0));
+		_hand.AddChild(left.Place(0, 0, 0, 1, 16, 40, 184, -12));
+		_hand.AddChild(cards.Place(0, 0, 1, 1, 192, 0, 0, 0));
 		Prompt();
 	}
 
@@ -270,7 +358,6 @@ public partial class BarnPage : Page
 	{
 		_card = null;
 		_chosen.Clear();
-		_over = 0;
 	}
 
 	private void Prompt()
@@ -298,7 +385,8 @@ public partial class BarnPage : Page
 		var family = E.Def(card).Family;
 		if (Frame.Do(E.Play(card.Id, horses), "stamp"))
 		{
-			// Notes of what came of it are on top of the list at the left.
+			// What came of it is on a slip on the lawn, and in the notebook afterwards.
+			_slip.Tell(this, S.Log[^1]);
 			Sound.Play(family switch { CardFamily.Care => "munch", CardFamily.Office => "page", _ => "canter" }, 0.7f);
 		}
 		else
@@ -314,20 +402,20 @@ public partial class BarnPage : Page
 		var horse = _card != null && S.Horse(_over) is { } over ? over : Looking;
 		if (horse == null)
 		{
-			_stall.AddChild(Sheet.Of(Lay.Column(10, Say.Title("An empty barn", 24), Say.Para("There is not a horse in the place. Buy one at the sales, or claim one out of a race.")), 20).Place(0, 0, 1, 1, 0, 0, 0, -76));
+			_stall.AddChild(Sheet.Of(Lay.Column(10, Say.Title("An empty barn", 24), Say.Para("There is not a horse in the place. Buy one at the sales, or claim one out of a race.")), 20).Place(0, 0, 1, 0));
 			_stall.AddChild(go);
 			return;
 		}
 		var card = _card != null && E.WhyNot(_card, horse) == null ? _card : null;
 		var look = E.Look(horse, null, card);
 
-		var header = Lay.Column(2, Plate.Of(horse.Name, 21, 330), Say.Data($"{Words.Kind(horse)}  ·  \"{horse.BarnName}\"  ·  {Words.Record(horse)}", 17, Skin.InkSoft, HorizontalAlignment.Center));
+		var header = Lay.Column(2, Plate.Of(horse.Name, 21, 300), Say.Data($"{Words.Kind(horse)}  ·  \"{horse.BarnName}\"  ·  {Words.Record(horse)}", 17, Skin.InkSoft, HorizontalAlignment.Center));
 		header.GetChild<Control>(1).SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
 		var word = Condition.Word(horse);
 		var state = horse.Off ? $"{horse.Setback.Name}, {Words.Weeks(horse.Setback.Weeks)} off" : horse.Watch ? "Vet's list: easy days only" : word;
 		var condition = Lay.Column(3,
-			Lay.Row(8, Say.Head("Condition"), Lay.Push(), Say.Bold(state, 17, horse.Off || horse.Watch ? Skin.Burgundy : Words.ConditionColor(word))),
+			Lay.Row(8, Say.Head("Condition"), Lay.Push(), Say.Bold(state, 17, horse.Off || horse.Watch ? Skin.Burgundy : Words.ConditionColor(word))).Hint("The number is where Saturday finds it. The mark is what a horse needs to race its best."),
 			Meter.Full("Fitness", Skin.Fitness, horse.Fitness, look.Fitness, Condition.Ready.Fitness).Hint(Term("Fitness")),
 			Meter.Full("Freshness", Skin.Freshness, horse.Freshness, look.Freshness, Condition.Ready.Freshness).Hint($"{Term("Freshness")} {Words.Raced(horse, S.Week)}".Trim()),
 			Meter.Full("Edge", Skin.Edge, horse.Edge, look.Edge, Condition.Ready.Edge).Hint(Term("Edge")));
@@ -335,8 +423,6 @@ public partial class BarnPage : Page
 			condition.AddChild(Risk(look.Risk));
 		else if (Condition.Comeback(horse) < 0.72)
 			condition.AddChild(Say.Para($"{Words.Raced(horse, S.Week)} Weeks without a race put that right.", 14, Skin.Burgundy, Skin.Data));
-		else
-			condition.AddChild(Say.Para("The number is where Saturday finds it. The mark is what a horse needs to race its best.", 14, Skin.InkSoft, Skin.Data));
 
 		Routine[] routines = [Routine.Gallops, Routine.Easy, Routine.Rest];
 		var routine = Buttons.Choices([.. routines.Select(r => (Words.RoutineName(r), Words.RoutineHint(r)))], Array.IndexOf(routines, horse.Off || horse.Watch ? Routine.Rest : horse.Routine), i => Frame.Do(E.SetRoutine(horse.Id, routines[i])));
@@ -347,11 +433,17 @@ public partial class BarnPage : Page
 				button.Unless(horse.Off ? "Resting until it is sound" : "The vet wants an easy week");
 		}
 
-		var body = Lay.Column(9, header, condition, routine.Wide(), Sheet.Hair(), Races(horse), Sheet.Hair(), About(horse));
+		var body = Lay.Column(8, header, condition, routine.Wide(), Sheet.Hair(), Races(horse), Sheet.Hair(), About(horse));
 		var foot = Buttons.Make("Open the horse's page", () => Frame.OpenHorse(horse.Id), "", "horse");
 		foot.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-		_stall.AddChild(Sheet.Of(Lay.Column(8, Lay.Scroll(body).Tall(), foot), 18).Place(0, 0, 1, 1, 0, 0, 0, -76));
+		var scroll = Lay.Scroll(body);
+		var paper = Sheet.Of(Lay.Column(8, scroll, foot), 16);
+		// Only as tall as what is on it: the yard shows under it.
+		void Fit() => scroll.CustomMinimumSize = new Vector2(0, Mathf.Min(body.GetCombinedMinimumSize().Y, _stall.Size.Y - 76 - 32 - 8 - foot.GetCombinedMinimumSize().Y));
+		body.MinimumSizeChanged += Fit;
+		_stall.AddChild(paper.Place(0, 0, 1, 0));
 		_stall.AddChild(go);
+		Fit();
 	}
 
 	private static string Term(string name) => Game.Content.Terms.Find(t => t.Term == name)?.Text ?? "";
@@ -508,7 +600,7 @@ public partial class BarnPage : Page
 	}
 }
 
-/// <summary>Room for one card of the hand: the card rises out of it when the pointer comes.</summary>
+/// <summary>Room for one card of the hand. Its foot is below the edge of the screen until the pointer comes: then it rises.</summary>
 public partial class HandSlot : Control
 {
 	public CardView View;
@@ -517,87 +609,83 @@ public partial class HandSlot : Control
 
 	public override void _Ready()
 	{
-		CustomMinimumSize = new Vector2(CardView.Face.X, 246);
+		CustomMinimumSize = new Vector2(CardView.Face.X, CardView.Face.Y);
 		MouseFilter = MouseFilterEnum.Ignore;
 		_showing = View.Showing;
 		View.Position = Rest;
 		View.PivotOffset = new Vector2(CardView.Face.X / 2, CardView.Face.Y);
 		AddChild(View);
+		// The one in your hand stays where it is, below the line that says what to do with it.
+		if (Up)
+			return;
 		View.MouseEntered += () => Rise(true);
 		View.MouseExited += () => Rise(false);
 	}
 
-	private Vector2 Rest => new(0, Up ? -22 : 3);
+	private Vector2 Rest => new(0, Up ? -26 : 4);
 
 	private void Rise(bool up)
 	{
 		ZIndex = up ? 5 : 0;
 		View.Showing = up ? CardView.Face.X : _showing;
 		var tween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-		tween.TweenProperty(View, "position", up ? new Vector2(0, -34) : Rest, 0.12f);
+		tween.TweenProperty(View, "position", up ? new Vector2(0, -66) : Rest, 0.12f);
 		tween.TweenProperty(View, "scale", up ? new Vector2(1.13f, 1.13f) : Vector2.One, 0.12f);
 	}
 }
 
-/// <summary>One horse in the row: picture, name, condition, and where it runs. Cards are dropped here.</summary>
-public partial class HorseTile : Control
+/// <summary>
+/// One horse's place in the yard: the board over its door with name, condition and where it runs, and the door itself with
+/// the horse in it. Cards are dropped here.
+/// </summary>
+public partial class StallBoard : Control
 {
-	/// <summary>The least room for a tile with everything on it.</summary>
-	public const int Full = 126;
+	private const float High = 79;
 
 	public Horse Horse;
 	public BarnPage Page;
-
-	/// <summary>In a full barn: a smaller picture, with the word for its condition under it.</summary>
-	public bool Tight;
 	private PanelContainer _panel;
+	private Control _pinned;
+	private Label _name, _word;
+	private Control _sign;
 	private Meter[] _meters;
 	private Card _card;
-	private bool _looked, _chosen, _inside;
+	private bool _chosen, _inside;
 
 	private static SeasonEngine E => Game.Engine;
 
 	public override void _Ready()
 	{
-		this.Wide();
-		CustomMinimumSize = new Vector2(Tight ? 52 : 104, 0);
-		Resized += () => _panel.Size = Size;
 		MouseDefaultCursorShape = CursorShape.PointingHand;
 		var look = E.Look(Horse);
 		var marks = Condition.Ready;
 		_meters = [Meter.Slim(Skin.Fitness, Horse.Fitness, look.Fitness, marks.Fitness), Meter.Slim(Skin.Freshness, Horse.Freshness, look.Freshness, marks.Freshness), Meter.Slim(Skin.Edge, Horse.Edge, look.Edge, marks.Edge)];
-		var entry = Game.S.EnteredIn(Horse.Id);
-		var (word, ink) = Words.State(Horse);
-		var routine = Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft);
-		var feel = Say.Bold(word, Tight ? 15 : 16, ink);
-		BoxContainer signs = Tight ? Lay.Column(1) : Lay.Row(4);
-		if (entry != null)
-			signs.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, null, 0, 0), Lay.Pad(Say.Bold(Tight ? $"R{entry.Number}" : $"Race {entry.Number}", 14, Skin.Paper), Tight ? 3 : 5, -2, Tight ? 3 : 5, -1)));
-		foreach (var _ in E.CardsOn(Horse.Id))
-			signs.AddChild(Icons.Icon("cards", 14, Skin.Brass.Darkened(0.15f)));
-		var name = Say.Bold(Horse.Name, Tight ? 15 : 17);
-		(name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
-		(feel.AutowrapMode, feel.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new Vector2(40, 0));
-		feel.AddThemeConstantOverride("line_spacing", -5);
-		var high = Tight ? 44 : 62;
-		var picture = HorsePicture.Of(Horse, Tight ? 44 : 74, high);
-		var side = (Tight ? Lay.Column(2, routine, signs) : Lay.Column(1, Lay.Row(5, routine, signs), feel)).Wide();
-		side.Alignment = BoxContainer.AlignmentMode.Center;
-		var column = Lay.Column(Tight ? 2 : 3, name, Lay.Row(Tight ? 5 : 8, picture, side));
-		if (Tight)
-			column.AddChild(feel);
 		foreach (var meter in _meters)
-			column.AddChild(meter);
-		Resized += () => Say.Fit(name, Size.X - 14, Tight ? 15 : 17, 12);
-		Resized += () => picture.CustomMinimumSize = new Vector2(Mathf.Clamp(Size.X * (Tight ? 0.5f : 0.42f), 34, 88), high);
-		_panel = Lay.Panel(Skin.Box(Skin.Paper, 6, Skin.PaperEdge, 1, 7, 6), column);
-		Ignore(_panel);
+			meter.CustomMinimumSize = new Vector2(40, 7);
+		var (word, ink) = Words.State(Horse);
+		_name = Say.Bold(Horse.Name, 17, align: HorizontalAlignment.Center);
+		(_name.ClipText, _name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
+		_sign = Icons.Icon(Words.RoutineIcon(Horse.Off || Horse.Watch ? Routine.Rest : Horse.Routine), 15, Skin.InkSoft);
+		var state = Lay.Row(5, _sign, _word = Say.Bold(word, 16, ink));
+		state.Alignment = BoxContainer.AlignmentMode.Center;
+		var column = Lay.Column(2, _name, state, _meters[0], _meters[1], _meters[2]);
+		_panel = Lay.Panel(Skin.Box(Skin.Paper), Lay.Pad(column, 0, -4, 0, 1));
 		AddChild(_panel);
+
+		// Where it runs and what has been done with it this week are pinned to the board.
+		var pinned = Lay.Row(3);
+		foreach (var _ in E.CardsOn(Horse.Id))
+			pinned.AddChild(Lay.Panel(Skin.Box(Skin.Paper, 9, Skin.Brass, 1, 0), Lay.Pad(Icons.Icon("cards", 13, Skin.Brass.Darkened(0.2f)), 3)));
+		if (Game.S.EnteredIn(Horse.Id) is { } entry)
+			pinned.AddChild(Lay.Panel(Skin.Box(Skin.Burgundy, 3, Skin.BrassLight, 1, 0), Lay.Pad(Say.Bold($"Race {entry.Number}", 14, Skin.Paper), 5, -2, 5, -1)));
+		AddChild(_pinned = pinned);
+		Ignore(_panel);
+		Ignore(_pinned);
 		MouseEntered += () => Hover(true);
 		MouseExited += () => Hover(false);
 	}
 
-	/// <summary>The tile itself takes the mouse, not its parts.</summary>
+	/// <summary>The board itself takes the mouse, not its parts.</summary>
 	private static void Ignore(Control control)
 	{
 		control.MouseFilter = MouseFilterEnum.Ignore;
@@ -605,18 +693,45 @@ public partial class HorseTile : Control
 			Ignore(child);
 	}
 
+	/// <summary>Finds its place over a door.</summary>
+	/// <param name="door">From the board to the ground.</param>
+	/// <param name="plate">The middle of the board.</param>
+	public void Hang(Rect2 door, Vector2 plate)
+	{
+		var wide = Mathf.Min(door.Size.X - 6, 150);
+		var top = plate.Y - High / 2 - 6;
+		Position = new Vector2(door.Position.X, top);
+		Size = new Vector2(door.Size.X, door.End.Y - top);
+		_panel.Position = new Vector2((door.Size.X - wide) / 2, 0);
+		_panel.Size = new Vector2(wide, High);
+		Say.Fit(_name, wide - 12, 17, 12);
+		_sign.Visible = wide > 108;
+		Say.Fit(_word, wide - (_sign.Visible ? 34 : 12), 16, 12);
+		_pinned.ResetSize();
+		_pinned.Position = new Vector2(_panel.Position.X + wide - _pinned.GetCombinedMinimumSize().X + 4, -12);
+		QueueRedraw();
+	}
+
+	public override void _Draw()
+	{
+		// Two chains from the eave.
+		foreach (var x in new[] { _panel.Position.X + 12, _panel.Position.X + _panel.Size.X - 12 })
+			DrawLine(new Vector2(x, -9), new Vector2(x, 2), Skin.Brass.Darkened(0.25f), 2, true);
+	}
+
 	public void Mark(bool looked, Card card, bool chosen)
 	{
-		(_looked, _card, _chosen) = (looked, card, chosen);
+		(_card, _chosen) = (card, chosen);
 		var barred = card != null && E.Def(card).Target is not CardTarget.Barn && E.WhyNot(card, Horse) != null;
-		var edge = chosen ? Skin.Burgundy : card != null && !barred ? Skin.Brass : looked ? Skin.Brass : Skin.PaperEdge;
-		_panel.AddThemeStyleboxOverride("panel", Skin.Box(looked ? Skin.Paper.Lightened(0.25f) : Skin.Paper, 6, edge, chosen || looked || card != null && !barred ? 3 : 1, 7, 6));
+		var lit = chosen || looked || card != null && !barred;
+		var box = Skin.Box(looked ? Skin.Paper.Lightened(0.35f) : Skin.Paper, 4, chosen ? Skin.Burgundy : lit ? Skin.Brass : Skin.PaperEdge.Darkened(0.15f), lit ? 3 : 1, 6, 5);
+		_panel.AddThemeStyleboxOverride("panel", box);
 		Modulate = barred ? new Color(0.62f, 0.60f, 0.58f) : Colors.White;
 		TooltipText = barred ? E.WhyNot(card, Horse) : "";
 		Preview();
 	}
 
-	private void Hover(bool inside)
+	public void Hover(bool inside)
 	{
 		_inside = inside;
 		Preview();
@@ -634,11 +749,14 @@ public partial class HorseTile : Control
 		_meters[2].Set(Horse.Edge, look.Edge);
 	}
 
-	public override void _GuiInput(InputEvent input)
+	public override void _GuiInput(InputEvent input) => Take(this, input);
+
+	/// <summary>A click on this horse, wherever it is: on its board, on its door, or on the horse itself.</summary>
+	public void Take(Control on, InputEvent input)
 	{
 		if (input is not InputEventMouseButton { Pressed: true } click)
 			return;
-		AcceptEvent();
+		on.AcceptEvent();
 		if (click.ButtonIndex == MouseButton.Left && click.DoubleClick && _card == null)
 			Page.Frame.OpenHorse(Horse.Id);
 		else if (click.ButtonIndex == MouseButton.Left)
@@ -647,7 +765,90 @@ public partial class HorseTile : Control
 			Page.Frame.OpenHorse(Horse.Id);
 	}
 
-	public override bool _CanDropData(Vector2 at, Variant data) => data.VariantType == Variant.Type.Int && Game.S.Hand.Find(c => c.Id == data.AsInt32()) is { } card && E.WhyNot(card, Horse) == null;
+	public override bool _CanDropData(Vector2 at, Variant data) => Takes(data);
+
+	public bool Takes(Variant data) => data.VariantType == Variant.Type.Int && Game.S.Hand.Find(c => c.Id == data.AsInt32()) is { } card && E.WhyNot(card, Horse) == null;
 
 	public override void _DropData(Vector2 at, Variant data) => Page.DropOn(data.AsInt32(), Horse);
+}
+
+/// <summary>The horse that has been led out, for the mouse: its outline in the picture does what its board does.</summary>
+public partial class InFront : Control
+{
+	public BarnPage Page;
+
+	public override void _Ready()
+	{
+		MouseDefaultCursorShape = CursorShape.PointingHand;
+		MouseEntered += () => Page.Out?.Hover(true);
+		MouseExited += () => Page.Out?.Hover(false);
+	}
+
+	public override bool _HasPoint(Vector2 at) => Page.Out != null && Page.Frame.Yard?.Touches(GlobalPosition + at) == true;
+
+	public override void _GuiInput(InputEvent input) => Page.Out?.Take(this, input);
+
+	public override string _GetTooltip(Vector2 at) => Page.Out?.TooltipText ?? "";
+
+	public override bool _CanDropData(Vector2 at, Variant data) => Page.Out?.Takes(data) == true;
+
+	public override void _DropData(Vector2 at, Variant data) => Page.DropOn(data.AsInt32(), Page.Out.Horse);
+}
+
+/// <summary>What came of a card, on a slip of paper that lies on the lawn for a while. A click puts it away.</summary>
+public sealed partial class NoteSlip : Control
+{
+	private const float Wide = 318;
+	private BarnPage _page;
+	private double _left;
+
+	public void Tell(BarnPage page, Played played)
+	{
+		_page = page;
+		this.Clear();
+		var entry = BarnPage.LogEntry(played);
+		if (played.Notes.Count == 0 && played.Horses.Count == 1 && Game.S.Horse(played.Horses[0]) is { } horse)
+		{
+			var look = Game.Engine.Look(horse);
+			entry.AddChild(Lay.Row(14, Say.Bold($"Fitness {look.Fitness:0}", 16, Skin.Fitness), Say.Bold($"Freshness {look.Freshness:0}", 16, Skin.Freshness.Darkened(0.15f)), Say.Bold($"Edge {look.Edge:0}", 16, Skin.Edge))
+				.Hint("Where this leaves the horse by Saturday, with the routine it has."));
+		}
+		var sheet = Sheet.Of(entry, 14, fill: Skin.Paper.Lightened(0.25f), shadow: 10);
+		sheet.CustomMinimumSize = new Vector2(Wide, 0);
+		sheet.MouseFilter = MouseFilterEnum.Ignore;
+		AddChild(sheet);
+		(MouseFilter, Visible, Modulate, _left) = (MouseFilterEnum.Stop, true, Colors.White, 5 + played.Notes.Sum(n => n.Length) / 16.0);
+		sheet.Resized += Settle;
+		Settle();
+	}
+
+	/// <summary>In the middle of what the horse in front leaves free of the lawn.</summary>
+	private void Settle()
+	{
+		if (_page.Frame.Yard is not { } yard || GetChildCount() == 0)
+			return;
+		var sheet = GetChild<Control>(0);
+		Size = sheet.Size;
+		var lawn = yard.Lawn;
+		var middle = lawn.GetCenter() - GetParent<Control>().GlobalPosition;
+		Position = (middle - Size / 2).Clamp(new Vector2(12, 40), new Vector2(Mathf.Max(12, BarnPage.Free(_page.Size).End.X - Size.X - 10), _page.Size.Y - Size.Y - 200));
+	}
+
+	public override void _Process(double delta)
+	{
+		if (!Visible)
+			return;
+		_left -= delta;
+		Modulate = new Color(1, 1, 1, Settings.CalmMotion ? 1 : (float)Math.Clamp(_left / 0.5, 0, 1));
+		if (_left <= 0)
+			Visible = false;
+	}
+
+	public override void _GuiInput(InputEvent input)
+	{
+		if (input is not InputEventMouseButton { Pressed: true })
+			return;
+		AcceptEvent();
+		Visible = false;
+	}
 }

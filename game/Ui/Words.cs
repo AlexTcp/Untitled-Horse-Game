@@ -86,6 +86,9 @@ public static class Words
 		_ => Skin.InkSoft,
 	};
 
+	/// <summary>How a horse of yours feels today, as far as anybody can see it: from 1 full of itself to -1 tired.</summary>
+	public static float Spirits(Horse horse) => Condition.Word(horse) switch { "Fresh" => 1, "Sharp" => 0.8f, "Spot on" => 0.6f, "Well" => 0.15f, "Short of work" => -0.1f, "Dull" => -0.7f, "Tired" => -1, _ => 0 };
+
 	/// <summary>Colour of a condition word: green for ready, brass for middling, red for not today.</summary>
 	public static Color ConditionColor(string word) => word switch
 	{

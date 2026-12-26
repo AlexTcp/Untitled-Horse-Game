@@ -5,9 +5,12 @@ using Godot;
 using HorseGame.App;
 using HorseGame.Audio;
 using HorseGame.Barn;
+using HorseGame.Core;
 using HorseGame.Core.Season;
+using HorseGame.Figures;
 using HorseGame.Nature;
 using HorseGame.Race;
+using HorseGame.Race.Scenery;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -50,7 +53,7 @@ public partial class SeasonFrame : Control
 	private string _open = "";
 	private Control _desk, _bar, _holder, _advice, _sheets;
 	private Toasts _toasts;
-	private BarnView _barn;
+	private Yard _barn;
 	private RaceScreen _race;
 	private bool _visited;
 
@@ -107,14 +110,17 @@ public partial class SeasonFrame : Control
 		Guide.Show(_advice, _open);
 	}
 
-	/// <summary>What is seen behind the page: the shedrow, a place of the page's own, or the desk, which spares the graphics card the 3D picture.</summary>
+	/// <summary>What is seen behind the page: the stable yard, a place of the page's own, or the desk, which spares the graphics card the 3D picture.</summary>
 	public void Behind()
 	{
 		if (_page.ShowsBarn && _barn == null)
 		{
-			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Foliage.Of(Game.Content.Meet(Game.S.Week).Id)));
-			MoveChild(_barn, 0);
+			var s = Game.S;
+			var meet = Game.Content.Meet(s.Week);
+			_barn = Yard.Of(new YardPlan(s.Me.Name, s.Me.Silks, s.Stalls, Foliage.Of(meet.Id), Land.Of(Game.Content.Track(meet.Track).Name), Cast.Groom(Rng.Derive(s.Seed, "people"), s.Me.Silks)), BarnView.Mine);
 			Room();
+			AddChild(_barn);
+			MoveChild(_barn, 0);
 		}
 		else if (_phase != Phase.Planning && _barn != null)
 		{
@@ -126,17 +132,25 @@ public partial class SeasonFrame : Control
 		var place = _page.ShowsBarn || _page.ShowsPlace;
 		_desk.Visible = !place;
 		if (_barn != null)
-			_barn.Visible = _page.ShowsBarn;
+			(_barn.Visible, _barn.ProcessMode) = (_page.ShowsBarn, _page.ShowsBarn ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled);
 		GetViewport().Disable3D = !place;
 	}
 
-	/// <summary>The barn's camera keeps the horse above the row of tiles, whatever the window and the size of the interface.</summary>
-	private void Room() => _barn?.Room(BarnPage.Free(GetViewportRect().Size.Y));
+	/// <summary>The yard is composed for what the page leaves free, whatever the window and the size of the interface.</summary>
+	private void Room()
+	{
+		var size = GetViewportRect().Size;
+		_barn?.Frame(BarnPage.Free(size), size);
+		(_page as BarnPage)?.Arrange();
+	}
+
+	/// <summary>The yard behind the barn page, or null while there is none.</summary>
+	public Yard Yard => _barn;
 
 	/// <summary>Goes and stands with a horse.</summary>
 	public void Visit(int horse)
 	{
-		_barn?.Sync(BarnView.Mine, Game.S.Stalls);
+		_barn?.Sync(Game.S.Stalls, BarnView.Mine);
 		_barn?.Visit(horse, atOnce: !_visited);
 		_visited = true;
 	}

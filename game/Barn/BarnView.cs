@@ -14,7 +14,8 @@ using HorseGame.Ui;
 namespace HorseGame.Barn;
 
 /// <summary>A horse behind one of the doors.</summary>
-public readonly record struct Lodger(int Id, string Name, HorseLook Look, bool Resting);
+/// <param name="Spirits">How it feels, from -1 tired to 1 fresh.</param>
+public readonly record struct Lodger(int Id, string Name, HorseLook Look, bool Resting, float Spirits = 0);
 
 /// <summary>
 /// The shedrow on a working morning: one door for every stall, horses looking out over them, and a camera that walks
@@ -38,7 +39,7 @@ public partial class BarnView : Node3D
 	private Vector3 _eye = new(-2.4f, 1.75f, 2.85f), _look = new(0.763f, -0.142f, -0.638f);
 
 	/// <summary>Everyone in your barn today.</summary>
-	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off))];
+	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off, Words.Spirits(h)))];
 
 	/// <param name="year">The leaves on the trees, and the light of the morning.</param>
 	public static BarnView Of(List<Lodger> lodgers, int stalls, TimeOfYear year)
