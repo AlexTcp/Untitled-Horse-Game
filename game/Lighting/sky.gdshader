@@ -15,6 +15,7 @@ uniform float cover = 0.45;                 // 0 clear to 1 overcast
 uniform vec3 air : source_color = vec3(0.62, 0.74, 0.82);       // what the land fades to
 uniform vec3 ground : source_color = vec3(0.45, 0.42, 0.28);    // what the land throws back up
 uniform int country = 3;                    // the number of its Setting: 0 shore, 1 town, 2 lake, 3 park
+uniform float rain = 0.0;                   // 1 when it falls in the distance too
 
 float billow(vec2 p) {
 	float sum = 0.0, size = 0.5;
@@ -150,6 +151,13 @@ void sky() {
 		vec3 far = mix(wood * (0.8 + 0.7 * slope) * mix(vec3(1.0), sun_glow * 1.3, facing), air, 0.80 - 0.17 * n);
 		far = mix(far, mix(air, low, 0.45), 0.42 * smoothstep(ridge * land, 0.0, rise));
 		c = mix(c, far, cover_ * step(0.001, land));
+	}
+	if (rain > 0.0 && dir.y > -0.01) {
+		// Curtains of rain under the clouds, slanting with the wind, thick here and thin there.
+		float turn = around / TAU + 0.5 + rise * 0.045;
+		float curtain = smoothstep(0.30, 0.78, ringed(vec2(turn * 26.0, 3.0), 26.0) * 0.65 + ringed(vec2(turn * 71.0, 8.0), 71.0) * 0.35);
+		float thread = ringed(vec2(turn * 900.0, 15.0 + rise * 6.0), 900.0);
+		c = mix(c, mix(air, cloud_shade, 0.35) * (0.86 + 0.28 * thread), rain * (0.10 + 0.62 * curtain) * smoothstep(0.42, 0.02, rise) * (0.55 + 0.45 * smoothstep(-0.01, 0.02, dir.y)));
 	}
 	if (AT_CUBEMAP_PASS && dir.y < 0.0)
 		c = mix(low, ground, smoothstep(0.0, -0.20, dir.y));

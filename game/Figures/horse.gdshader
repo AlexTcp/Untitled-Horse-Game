@@ -20,6 +20,7 @@ uniform float face_size = 0.5;
 uniform vec4 socks = vec4(0.0);             // how far up each leg the white goes
 uniform float wet = 0.0;
 uniform float mud = 0.0;
+uniform vec3 mud_colour : source_color = vec3(0.37, 0.29, 0.22);
 
 varying vec4 rest;                          // CUSTOM0
 
@@ -122,9 +123,8 @@ void fragment() {
 	}
 	if (mud > 0.0 && piece < 3) {
 		// Thrown up from below and in front: legs, belly and chest first, then in spots everywhere.
-		float reach = smoothstep(1.5, 0.35, skin.y) + 0.5 * smoothstep(0.5, 1.3, skin.z);
-		float spots = noise(skin.zy * 26.0) * 0.6 + noise(skin.zy * 71.0) * 0.4;
-		c = mix(c, vec3(0.115, 0.075, 0.048), smoothstep(1.02, 0.90, spots + (1.0 - mud * reach) * 0.75) * 0.9);
+		float reach = clamp(0.25 + 0.75 * smoothstep(1.45, 0.45, skin.y) + 0.75 * smoothstep(0.35, 1.20, skin.z), 0.0, 1.1);
+		c = mix(c, mud_colour * (0.8 + 0.4 * noise(skin.zy * 33.0)), spattered(skin.zy + skin.x * vec2(1.3, 0.7), mud * reach));
 	}
 	c *= mix(1.0, 0.66, wet);
 	// The short hair catches light along the edge of the form.

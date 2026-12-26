@@ -52,6 +52,8 @@ void vertex() {
 		float kind = pick(seed, 8.0);
 		float lift = kind < 0.45 ? 2.75 + 0.22 * sin(beat + side) : kind < 0.8 ? 1.35 + 0.25 * sin(beat * 1.6) : 0.5;
 		float a = 0.18 + wild * lift + (1.0 - up) * 0.75;
+		if (INSTANCE_CUSTOM.w > 0.5 && side > 0.0)
+			a = 0.98;                                      // this hand holds the umbrella
 		vec3 v = VERTEX - vec3(side * 0.2, SHOULDER, 0.0);
 		v.yz = vec2(v.y * cos(a) - v.z * sin(a) * -1.0, v.z * cos(a) - v.y * sin(a));
 		VERTEX = v + vec3(side * 0.2, SHOULDER, 0.0);

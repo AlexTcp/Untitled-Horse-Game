@@ -76,6 +76,13 @@ public sealed partial class RaceField : Node3D
 		}
 	}
 
+	/// <summary>The mud of this track.</summary>
+	public void Earth(Color mud)
+	{
+		foreach (var horse in _horses)
+			horse.Earth(mud);
+	}
+
 	/// <summary>Where one horse is at any time of the race, without showing it.</summary>
 	public Stance At(double time, int runner) => _motion.At(time, runner);
 

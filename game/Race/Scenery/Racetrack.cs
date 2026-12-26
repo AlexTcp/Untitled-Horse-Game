@@ -44,14 +44,14 @@ public sealed partial class Racetrack : Node3D
 		var (x, z, _) = path.Place(0, 0);
 		if (z > 0)
 			track._gateCamera = (float)x;
-		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain);
+		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain, Wetness(show.Going));
 		track.AddChild(track.Ground(show));
 		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);
 		track.AddChild(track._gate = Gate.Create(show));
 		track.AddChild(track._tote = Tote.Create(show));
 		track._tote.Position = track.ToteAt;
-		track._crowd = new Crowd();
+		track._crowd = new Crowd(show.Rain);
 		Stand.Build(track, show, track._crowd);
 		track._crowd.Build(track);
 		var planting = new Planting(track, track.ToSun, show.Track);
@@ -122,6 +122,7 @@ public sealed partial class Racetrack : Node3D
 		material.SetShaderParameter("to_sun", ToSun);
 		material.SetShaderParameter("wire", Wire);
 		material.SetShaderParameter("wet", Wetness(show.Going));
+		material.SetShaderParameter("rain", show.Rain ? 1 : 0);
 		var (wild, other, bank, plots, sand) = Land.Setting switch
 		{
 			Setting.Shore => ("7f8a57", "a9a46e", "8a7b5c", 0f, 1f),

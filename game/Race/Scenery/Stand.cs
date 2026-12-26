@@ -98,7 +98,7 @@ public static class Stand
 	private static void Rail(Racetrack track, RaceShow show, Crowd crowd, float from, float to)
 	{
 		var rng = Rng.Stream(0, "rail:" + show.Track);
-		var full = show.Occasion switch { 1 => 0.30, 2 => 0.62, _ => 0.95 };
+		var full = show.Occasion switch { 1 => 0.30, 2 => 0.62, _ => 0.95 } * (show.Rain ? 0.7 : 1);
 		var rail = track.Oval.Radius + track.Oval.Edge;
 		for (var row = 0; row < 5; row++)
 			for (var x = from; x < to; x += 0.62f)

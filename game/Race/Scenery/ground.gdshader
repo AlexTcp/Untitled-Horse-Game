@@ -8,6 +8,7 @@ uniform sampler2D dirt_map : filter_linear_mipmap_anisotropic, repeat_enable;   
 uniform sampler2D turf_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wire = 0.0;                 // where along the home straight the finish is
 uniform float wet = 0.0;                  // 0 dry to 1 soaking
+uniform float rain = 0.0;                 // 1 while it falls
 uniform vec3 to_sun = vec3(0.6, 0.5, 0.6);
 
 uniform vec3 dirt_light : source_color = vec3(0.710, 0.545, 0.385);
@@ -28,6 +29,22 @@ varying vec3 lie;                         // the slope of the land
 // again from 0 once a lap.
 vec4 laid(sampler2D map, vec2 at, float wide, vec2 t, vec2 o, vec2 dx, vec2 dy) {
 	return textureGrad(map, at / wide, vec2(dot(dx, t), dot(dx, o)) / wide, vec2(dot(dy, t), dot(dy, o)) / wide);
+}
+
+// The rings that drops draw on standing water: the slope of its surface.
+vec2 rings(vec2 p) {
+	vec2 slope = vec2(0.0);
+	for (int k = 0; k < 2; k++) {
+		vec2 at = p * (2.7 + 1.9 * float(k)) + 17.0 * float(k);
+		vec2 cell = floor(at);
+		float own = hash(cell + 3.0 * float(k));
+		float clock = TIME * (1.0 + 0.6 * own) + own * 7.0;
+		float age = fract(clock);
+		vec2 to = fract(at) - 0.25 - 0.5 * vec2(hash(cell + floor(clock) * 1.7), hash(cell + floor(clock) * 2.3 + 9.0));
+		float far = length(to);
+		slope += to / max(far, 0.01) * sin((far - age * 0.42) * 48.0) * smoothstep(0.09, 0.0, abs(far - age * 0.42)) * (1.0 - age);
+	}
+	return slope;
 }
 
 void vertex() {
@@ -67,6 +84,15 @@ void fragment() {
 	vec3 bump = normalize(lie);
 	bump.xz -= ((blades.rg - 0.5) * 0.55 * close_by + (tufts.gr - 0.5) * 0.35) * 0.9;
 	float shine = mix(0.18, 0.40, wet);
+	float water = puddle(p, place, wet);
+	vec2 rippled = rain * water > 0.0 ? rings(p) * rain * 0.22 * clamp(1.3 - foot * 16.0, 0.0, 1.0) : vec2(0.0);
+	vec3 level = normalize(vec3(-rippled.x, 1.0, -rippled.y));
+	// In the hollows of the grass it stands between the blades.
+	colour = mix(colour, vec3(0.30, 0.31, 0.31), water);
+	float mirror = 0.40 * water;                                    // water throws back more than its due: that is how the eye reads wet
+	bump = mix(bump, level, water);
+	rough = mix(rough, 0.09, water);
+	shine = mix(shine, 0.5, water);
 
 	// Paving in front of the stand, in slabs.
 	float pave = on_paving(p, place);
@@ -79,8 +105,8 @@ void fragment() {
 		float laid_ = smoothstep(0.0, 0.3 + foot, pave);
 		colour = mix(colour, slabs * mix(1.0, 0.62, wet), laid_);
 		bump = mix(bump, vec3(0.0, 1.0, 0.0), laid_);
-		rough = mix(0.85, 0.25, wet);
-		shine = 0.4;
+		rough = mix(rough, mix(0.85, 0.16, wet), laid_);
+		shine = mix(0.4, 0.5, wet);
 	}
 
 	// The course itself, its edge a little ragged.
@@ -106,13 +132,12 @@ void fragment() {
 		bump.xz -= t * lean.x + o * lean.y;
 		// Wet: the tines are washed out, it goes dark and shines, and water stands in the low places.
 		c *= mix(1.0, 0.46, soaked);
-		float r = mix(0.95, 0.46, soaked);
-		float pool = smoothstep(0.60, 0.70, 0.55 * noise(p * vec2(0.16, 0.34)) + 0.45 * noise(p * vec2(0.6, 1.1) + 5.0) + 0.10 * (1.0 - smoothstep(0.0, 3.0, place.line)));
-		pool *= smoothstep(0.7, 1.0, wet);
-		c = mix(c, c * 0.72, pool);
-		bump = normalize(mix(bump, vec3(0.0, 1.0, 0.0), pool));
+		float r = mix(mix(0.95, 0.40, soaked), 0.22, smoothstep(0.75, 1.0, wet));      // sealed, it shines all over
+		c = mix(c, vec3(0.30, 0.30, 0.31), water);
+		mirror = mix(0.10 * smoothstep(0.75, 1.0, wet), 0.45, water);
+		bump = normalize(mix(bump, level, water));
 		colour = mix(colour, c, on_course);
-		rough = mix(rough, mix(r, 0.06, pool), on_course);
+		rough = mix(rough, mix(r, 0.035, water), on_course);
 		shine = mix(shine, mix(0.15, 0.5, soaked), on_course);
 	}
 
@@ -124,6 +149,7 @@ void fragment() {
 
 	ALBEDO = colour;
 	ROUGHNESS = rough;
+	METALLIC = mirror;
 	SPECULAR = shine;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(bump), 0.0)).xyz);
 }

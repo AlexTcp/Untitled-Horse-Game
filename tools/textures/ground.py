@@ -1,9 +1,9 @@
 """The ground close by, as pictures the shaders read: harrowed dirt, mown turf, the marks hooves leave, and dust.
 
-    python tools/textures/ground.py [dirt|turf|prints|puffs ...]
+    python tools/textures/ground.py [dirt|turf|prints|puffs|splash ...]
 
 Every picture is worked out from a seed (numpy and Pillow), nothing is photographed. Each writes assets/textures/NAME.png.
-In all of them red and green hold the slope of the surface (0.5 is level), so the sun of the scene does the shading.
+In all but the splash red and green hold the slope of the surface (0.5 is level), so the sun of the scene does the shading.
 """
 import os
 import sys
@@ -193,6 +193,49 @@ def puffs():
     write("puffs", *joined)
 
 
+def splash():
+    """Two crowns of water, as a hoof beats them out of a puddle: jets that lean outward and break up into drops. Red to blue
+    is how bright the water is, alpha how much of it there is. The foot of the crown is in the middle of the lower edge."""
+    n, fine, both = 256, 4, []
+    for i in range(2):
+        rng = np.random.default_rng(700 + i)
+        cover, light = Image.new("L", (n * fine, n * fine), 0), Image.new("L", (n * fine, n * fine), 90)
+        on_cover, on_light = ImageDraw.Draw(cover), ImageDraw.Draw(light)
+
+        def drop(x, y, r, bright):
+            for draw, fill in ((on_cover, 255), (on_light, bright)):
+                draw.ellipse([(x - r) * fine, (y - r * 1.15) * fine, (x + r) * fine, (y + r * 1.15) * fine], fill=fill)
+
+        for k in range(120):
+            lean = np.sign(rng.uniform(-1, 1)) * rng.uniform(0, 1) ** 0.6
+            up = rng.uniform(0.12, 0.80) * (1 - 0.35 * abs(lean)) * n
+            out = lean * rng.uniform(0.22, 0.48) * n
+            foot = n * 0.5 + lean * rng.uniform(0.04, 0.20) * n
+            wide, bright = rng.uniform(0.7, 2.6), int(rng.uniform(100, 250))
+            until = rng.uniform(0.7, 1.0)
+            for s in np.linspace(0, until, 70):
+                # A jet slows as it rises and bends outward.
+                x, y = foot + out * s, n * 0.985 - up * (1.9 * s - 0.9 * s * s)
+                if np.sin(s * 47 + k * 1.7) + np.sin(s * 23 + k) < 1.3 - 1.7 * s:
+                    drop(x, y, wide * (1 - 0.6 * s) + 0.3, bright)
+            drop(foot + out * until, n * 0.985 - up * (1.9 * until - 0.9 * until ** 2), wide * rng.uniform(0.4, 0.75), 255)
+        for k in range(260):
+            a, far = rng.uniform(-1.35, 1.35), rng.uniform(0.12, 0.95) * n * 0.80
+            x, y = n * 0.5 + np.sin(a) * far * 0.62, n * 0.97 - np.cos(a) * far
+            if 4 < x < n - 4 and 4 < y:
+                drop(x, y, rng.uniform(0.4, 1.9), int(rng.uniform(140, 255)))
+        shrink = lambda picture: np.asarray(picture.resize((n, n), Image.BOX), float) / 255
+        y, x = np.mgrid[0:n, 0:n] / n
+        torn = np.clip(0.62 + 0.9 * waves(rng, n, n / 14, 3), 0.15, 1)
+        spray = 0.62 * np.exp(-((x - 0.5) / 0.27) ** 2 - ((y - 1.0) / 0.26) ** 2) * torn
+        edge = np.clip((0.5 - np.abs(x - 0.5)) / 0.05, 0, 1) * np.clip(y / 0.05, 0, 1)
+        both.append((gaussian_filter(shrink(light), 0.6), np.clip(np.maximum(shrink(cover) * (0.35 + 0.65 * torn), spray), 0, 1) * edge))
+    light, cover = (np.concatenate([both[0][c], both[1][c]], 1) for c in (0, 1))
+    write("splash", light, light, light, cover)
+
+
+JOBS = {"dirt": dirt, "turf": turf, "prints": prints, "puffs": puffs, "splash": splash}
+
 if __name__ == "__main__":
-    for job in sys.argv[1:] or ["dirt", "turf", "prints", "puffs"]:
-        {"dirt": dirt, "turf": turf, "prints": prints, "puffs": puffs}[job]()
+    for job in sys.argv[1:] or JOBS:
+        JOBS[job]()

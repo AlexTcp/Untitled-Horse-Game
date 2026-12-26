@@ -48,6 +48,21 @@ The ground takes part in the race. It is seen from horse height, with a low sun 
   track spray.
 - Blades of grass grow within 40 m of the camera, on turf courses, on the lawns and longer under the rails.
 
+## Rain
+
+A rainy day is a look of its own, not the dry one with streaks over it:
+
+- `Daylight.Rain` is low and dark, with a pale band at the horizon and curtains of rain in the distance. Silks and
+  umbrellas are the strongest colours in the picture.
+- Soaked ground mirrors. `puddle()` in `courses.gdshaderinc` says where water stands: in long sheets on a sealed dirt
+  track, in the hollows of the grass. There the ground shader throws back more than water does, and screen reflections
+  are on, so horses and rails stand in it upside down.
+- Three layers fall: single streaks near the camera, two veils further off, and small crowns where drops land. Every hoof
+  beats a splash out of the ground (`splash.gdshader`).
+- Mud has the colour of the track's own earth. Those who run behind others end up brown from the front; the leader stays
+  clean (`RaceField.Splash`). Numbers on the cloth stay readable.
+- Most people on the lawn have an umbrella up, and there are fewer of them. The benches under the roof are as full as ever.
+
 ## Shared rules for every model
 
 - Built by a script in `tools/blender/` for **Blender 4.0** (`blender --background --factory-startup --python ...`). The

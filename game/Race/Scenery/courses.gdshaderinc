@@ -91,6 +91,17 @@ float on_paving(vec2 p, Place place) {
 	return p.y > 0.0 ? min(min(place.d - outside.x - 5.0, 60.0), min(p.x - paved.x, paved.y - p.x)) : -1.0;
 }
 
+// Water that stands on soaked ground, 0 none to 1 a puddle: much of it on bare dirt, some in the hollows of the grass.
+float puddle(vec2 p, Place place, float wet) {
+	bool bare = place.within > 0.0 && place.kind != 2;
+	// Along a course it lies in long shallow sheets, the way the harrow went, and most of it by the rail.
+	vec2 at = bare ? vec2(along(p, place), place.line) * vec2(0.085, 0.36) : p * vec2(0.16, 0.34);
+	float hollow = 0.50 * noise(at) + 0.33 * noise(at * 3.3 + 5.0) + 0.17 * noise(at * 9.7 + 21.0);
+	hollow += bare ? 0.10 * (1.0 - smoothstep(0.0, 3.0, place.line)) : 0.0;
+	float from = bare ? 0.46 : 0.66;
+	return smoothstep(from, from + (bare ? 0.17 : 0.10), hollow) * smoothstep(0.75, 1.0, wet);
+}
+
 // The colour of grass that is `light` from the mower, before the small things on it.
 vec3 grass_colour(vec2 p, float light, float wet) {
 	float broad = 0.6 * noise(p * 0.045) + 0.4 * noise(p * 0.21 + 7.0);

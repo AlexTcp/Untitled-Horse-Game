@@ -29,7 +29,7 @@ void vertex() {
 	float rail = abs(place.within + (course ? -0.02 : 0.10));
 	if (course || lawn)
 		tall += 0.11 * smoothstep(0.30, 0.05, rail) * step(0.25, r.x);
-	tall *= (0.55 + 0.75 * r.y) * smoothstep(reach, reach * 0.72, far);
+	tall *= (0.55 + 0.75 * r.y) * smoothstep(reach, reach * 0.72, far) * (1.0 - 0.75 * puddle(foot.xz, place, wet));
 
 	float light = mown_at(foot.xz, place, 0.0);
 	float turn = r.z * TAU;

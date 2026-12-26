@@ -19,6 +19,7 @@ uniform float wind = 0.0;                   // 0 to 1: how much the jacket blows
 uniform float flutter = 0.0;                // runs on with the race
 uniform float wet = 0.0;
 uniform float mud = 0.0;
+uniform vec3 mud_colour : source_color = vec3(0.37, 0.29, 0.22);
 
 varying vec4 rest;
 
@@ -70,9 +71,9 @@ void fragment() {
 		c = vec3(0.70, 0.66, 0.58);
 	}
 	if (mud > 0.0) {
-		float front = clamp(0.55 + rest.z * 0.9 - rest.y * 0.3, 0.0, 1.0);
-		float spots = noise(rest.zy * 34.0 + rest.x * 21.0) * 0.6 + noise(rest.zy * 90.0 + rest.x * 47.0) * 0.4;
-		c = mix(c, vec3(0.13, 0.085, 0.055), smoothstep(1.02, 0.92, spots + (1.0 - mud * front) * 0.72) * 0.85);
+		// It flies in from the front, so face, chest and knees take most of it.
+		float front = clamp(0.55 + rest.z * 1.0 - rest.y * 0.25, 0.15, 1.05);
+		c = mix(c, mud_colour * (0.8 + 0.4 * noise(rest.zy * 37.0)), spattered(rest.zy + rest.x * vec2(1.7, 0.9), mud * front));
 	}
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = c * mix(1.0, 0.78, wet) * (1.0 + 0.25 * edge);

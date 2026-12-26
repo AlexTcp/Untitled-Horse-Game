@@ -15,6 +15,7 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 	public static readonly Daylight Afternoon = new(new("ffefd0"), 1.32f, 0.66f, new("246aae"), new("70aed8"), new("dbe6e0"), new("fffaf0"), new("9db2cb"), 0.50f, new("9dbdd2"), 0.0006f);
 	public static readonly Daylight Evening = new(new("ffb469"), 1.62f, 0.52f, new("34558f"), new("a294b4"), new("ffb573"), new("ffc48c"), new("75698e"), 0.48f, new("b8959c"), 0.0009f);
 	public static readonly Daylight Overcast = new(new("dfe7ea"), 0.34f, 1.02f, new("66778a"), new("8c9aa5"), new("c3c9c6"), new("c4ccd0"), new("76838f"), 0.97f, new("a4b0b5"), 0.0021f);
+	public static readonly Daylight Rain = new(new("cdd8de"), 0.20f, 0.84f, new("46535f"), new("64737d"), new("bcc5c4"), new("8b97a0"), new("404c57"), 1.0f, new("8d9aa3"), 0.0026f);
 
 	public Daylight Toward(Daylight o, float t) => new(
 		Sun.Lerp(o.Sun, t), Mathf.Lerp(Strength, o.Strength, t), Mathf.Lerp(Shade, o.Shade, t), Top.Lerp(o.Top, t), Middle.Lerp(o.Middle, t), Horizon.Lerp(o.Horizon, t),
@@ -30,7 +31,8 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 	/// <summary>Sky, air and shade.</summary>
 	/// <param name="ground">What the ground is like here: in the sun it throws its colour back up.</param>
 	/// <param name="country">The hills on the horizon: 0 the shore, 1 the town, 2 the lake, 3 the park.</param>
-	public Environment Sky(Vector3 toSun, Color ground, int country)
+	/// <param name="rain">Rain hangs from the clouds in curtains.</param>
+	public Environment Sky(Vector3 toSun, Color ground, int country, bool rain = false)
 	{
 		var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Lighting/sky.gdshader") };
 		paint.SetShaderParameter("top", Top);
@@ -44,6 +46,7 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 		paint.SetShaderParameter("air", Air);
 		paint.SetShaderParameter("ground", ground);
 		paint.SetShaderParameter("country", country);
+		paint.SetShaderParameter("rain", rain ? 1 : 0);
 		return new Environment
 		{
 			BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = paint, RadianceSize = Godot.Sky.RadianceSizeEnum.Size128 },

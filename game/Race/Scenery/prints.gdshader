@@ -16,7 +16,8 @@ varying vec3 ahead;
 
 void vertex() {
 	float age = now - INSTANCE_CUSTOM.x;
-	shown = step(0.0, age) * clamp(INSTANCE_CUSTOM.y * 2.0 + 0.45, 0.0, 1.0);
+	// On a soaked dirt track they fill with water at once.
+	shown = step(0.0, age) * clamp(INSTANCE_CUSTOM.y * 2.0 + 0.45, 0.0, 1.0) * (on_turf ? 1.0 : 1.0 - 0.75 * smoothstep(0.75, 1.0, wet));
 	VERTEX *= step(0.001, shown) * (0.88 + 0.24 * INSTANCE_CUSTOM.z);
 	VERTEX.y = 0.010 + 0.006 * INSTANCE_CUSTOM.z;
 	// The horse goes up the picture.

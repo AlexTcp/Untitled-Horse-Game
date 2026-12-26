@@ -101,6 +101,8 @@ public partial class RaceView : Control
 		world.AddChild(_track = Racetrack.Create(_show));
 		world.AddChild(_field = RaceField.Create(_show));
 		world.AddChild(_kickback = Kickback.Create(_show, _field, _track));
+		var (light, dark) = _track.Soil(_show.Recording.Path.Course.Surface);
+		_field.Earth(dark.Lerp(light, 0.22f));
 		world.AddChild(_camera = new Camera3D { Name = "Camera", Near = 0.15f, Far = 1800, Current = true });
 		// Where the sun stands behind the horses as they are seen, a soft light from the camera keeps their coats and silks alive.
 		world.AddChild(_fill = new DirectionalLight3D { Name = "Fill", LightColor = new Color("fff4e2"), LightSpecular = 0.25f, LightCullMask = RaceField.Layer, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly });
@@ -186,7 +188,7 @@ public partial class RaceView : Control
 		_camera.RotateObjectLocal(Vector3.Down, Mathf.Atan(aside * Mathf.Tan(Mathf.DegToRad(view.Fov) / 2) * Size.X / Size.Y));
 		_track.SeenFrom(_camera, Time);
 		_fill.Basis = _camera.Basis * new Basis(Vector3.Right, -0.35f);
-		_fill.LightEnergy = Mathf.Lerp(0.40f, 0.08f, Mathf.Clamp(_camera.Basis.Z.Dot(_track.ToSun) * 1.6f, 0, 1));
+		_fill.LightEnergy = Mathf.Lerp(_show.Rain ? 0.65f : 0.40f, 0.08f, Mathf.Clamp(_camera.Basis.Z.Dot(_track.ToSun) * 1.6f, 0, 1));
 		_hud.Update(Time, _field.Now, delta, jump);
 		_hud.ShowResult(Time >= Official);
 		_photo?.ShowAt(Time < Official ? Time - _wire : -1);

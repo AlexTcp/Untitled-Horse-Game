@@ -69,7 +69,18 @@ public sealed partial class Kickback : Node3D
 		dust.SetShaderParameter("shade", track.Light.Middle.Lerp(new Color("e6dccb"), 0.5f));
 		dust.SetShaderParameter("shade_strength", track.Light.Shade * 0.85f);
 		dust.RenderPriority = 1;
-		var puff = Puffs();
+		if (wet > 0.6f)
+		{
+			var splash = kickback.Painted("splash");
+			splash.SetShaderParameter("splash", GD.Load<Texture2D>("res://assets/textures/splash.png"));
+			splash.SetShaderParameter("water", track.Light.Horizon.Lerp(new Color("ffffff"), 0.35f));
+			splash.SetShaderParameter("earth", turf ? soil.Dark.Lerp(new Color("6f7a55"), 0.5f) : soil.Dark.Lerp(soil.Light, 0.35f));
+			splash.SetShaderParameter("size", (turf ? 0.55f : 1) * wet);
+			var crown = Sheets(2);
+			foreach (var bundle in steps.Where(s => Force(s) > 0.05f).GroupBy(s => (int)Math.Floor(s.Down / Bundle)))
+				kickback._dust.Add((bundle.Key * Bundle, (bundle.Key + 1) * Bundle + 1, kickback.Lay(crown, splash, [.. bundle], field, s => s.Down, 0)));
+		}
+		var puff = Sheets(4);
 		foreach (var bundle in steps.Where(s => Force(s) > 0.05f).GroupBy(s => (int)Math.Floor(s.Off / Bundle)))
 			kickback._dust.Add((bundle.Key * Bundle, (bundle.Key + 1) * Bundle + Hangs, kickback.Lay(puff, dust, [.. bundle], field, s => s.Off, 0)));
 		return kickback;
@@ -114,14 +125,14 @@ public sealed partial class Kickback : Node3D
 		return clods.Build(thin: false);
 	}
 
-	/// <summary>One quick burst of earth and three clouds that stay, told apart by the alpha of their colour.</summary>
-	private static ArrayMesh Puffs()
+	/// <summary>Sheets for the shader to put somewhere, with random numbers for colours. The first has an alpha of 0: with dust it is the quick burst of earth, the others are the clouds that stay.</summary>
+	private static ArrayMesh Sheets(int count)
 	{
 		var rng = Core.Rng.Stream(0, "puffs");
-		var puffs = new Shapes();
-		for (var i = 0; i < 4; i++)
-			puffs.Quad(new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next(), i == 0 ? 0 : 1));
-		return puffs.Build(thin: false);
+		var sheets = new Shapes();
+		for (var i = 0; i < count; i++)
+			sheets.Quad(new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next(), i == 0 ? 0 : 1));
+		return sheets.Build(thin: false);
 	}
 
 	public void ShowAt(double time)

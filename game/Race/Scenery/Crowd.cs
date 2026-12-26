@@ -5,11 +5,13 @@ using HorseGame.Core;
 namespace HorseGame.Race.Scenery;
 
 /// <summary>Gathers the people on the stand and along the rail, then puts them all down as copies of two figures: a plain one for the benches and a finer one for those close to the cameras.</summary>
-public sealed class Crowd
+/// <param name="rain">Most of those on the lawn have an umbrella up.</param>
+public sealed class Crowd(bool rain)
 {
 	private readonly (List<Transform3D> Places, List<Color> Numbers) _seated = ([], []), _standing = ([], []);
 	private readonly Rng _rng = Rng.Stream(0, "crowd");
 	private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/crowd.gdshader") };
+	private readonly ShaderMaterial _cloth = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/umbrella.gdshader") };
 
 	/// <summary>Somebody with the feet here, looking this way.</summary>
 	/// <param name="standing">On their feet from the start, on the lawn.</param>
@@ -19,13 +21,23 @@ public sealed class Crowd
 		var turn = new Basis(Vector3.Up, facing + (float)_rng.Normal(0, 0.22, -0.6, 0.6));
 		places.Add(new Transform3D(turn.Scaled(Vector3.One * (float)_rng.Normal(1, 0.05, 0.86, 1.12)), feet));
 		// Some are up early, some only when it gets close.
-		numbers.Add(new Color((float)_rng.Next(), standing ? 1 : 0, (float)_rng.Range(0.22, 0.82), 0));
+		numbers.Add(new Color((float)_rng.Next(), standing ? 1 : 0, (float)_rng.Range(0.22, 0.82), standing && rain && _rng.Chance(0.72) ? 1 : 0));
 	}
 
 	public void Build(Node3D parent)
 	{
 		parent.Strew(Person(false), _seated.Places, _seated.Numbers, _material, square: 40, shadow: false);
 		parent.Strew(Person(true), _standing.Places, _standing.Numbers, _material, square: 30);
+		if (!rain)
+			return;
+		var (places, numbers) = (new List<Transform3D>(), new List<Color>());
+		for (var i = 0; i < _standing.Places.Count; i++)
+			if (_standing.Numbers[i].A > 0)
+			{
+				places.Add(_standing.Places[i]);
+				numbers.Add(_standing.Numbers[i]);
+			}
+		parent.Strew(Umbrella(), places, numbers, _cloth, square: 30);
 	}
 
 	/// <param name="mood">0 bored to 1 beside themselves.</param>
@@ -33,6 +45,29 @@ public sealed class Crowd
 	{
 		_material.SetShaderParameter("clock", (float)time + 20);
 		_material.SetShaderParameter("mood", mood);
+		_cloth.SetShaderParameter("clock", (float)time + 20);
+	}
+
+	/// <summary>An open umbrella of eight panels where a raised right hand holds it. COLOR.r counts the panels, .g is 1 on the cloth.</summary>
+	private static ArrayMesh Umbrella()
+	{
+		var (hand, top) = (new Vector3(0.20f, 1.08f, 0.40f), new Vector3(0.07f, 2.22f, 0.13f));
+		var up = (top - hand).Normalized();
+		var side = up.Cross(Vector3.Back).Normalized();
+		var front = side.Cross(up);
+		var umbrella = new Shapes().Drum(hand - up * 0.12f, top + up * 0.06f, 0.012f, 0.009f, Colors.Black, 5);
+		(float Out, float Down)[] rings = [(0.02f, 0), (0.26f, 0.055f), (0.46f, 0.175f), (0.60f, 0.335f)];
+		for (var panel = 0; panel < 8; panel++)
+			for (var ring = 0; ring + 1 < rings.Length; ring++)
+			{
+				Vector3 At(int rib, int level)
+				{
+					var turn = rib * Mathf.Tau / 8;
+					return top + (side * Mathf.Cos(turn) + front * Mathf.Sin(turn)) * rings[level].Out - up * rings[level].Down;
+				}
+				umbrella.Face(new Color(panel / 8f, 1, 0), At(panel, ring + 1), At(panel, ring), At(panel + 1, ring), At(panel + 1, ring + 1));
+			}
+		return umbrella.Build(thin: false);
 	}
 
 	/// <summary>A figure 1.75 m tall whose colours are numbers for the shader: which part of the body, and which arm.</summary>

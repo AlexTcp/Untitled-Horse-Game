@@ -129,6 +129,13 @@ public partial class HorseFigure : Node3D
 		ShowIdle();
 	}
 
+	/// <summary>What kind of mud it is that sticks to them.</summary>
+	public void Earth(Color mud)
+	{
+		foreach (var material in new[] { _coat, _tack, _silks })
+			material?.SetShaderParameter("mud_colour", mud);
+	}
+
 	/// <summary>Rain in the coat and the silks, and mud thrown over both. 0 to 1 each. After tack and rider are on.</summary>
 	public void Soak(float wet, float mud)
 	{

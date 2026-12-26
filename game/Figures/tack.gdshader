@@ -1,6 +1,7 @@
 shader_type spatial;
 // Racing tack. CUSTOM0.w is the piece: 0 leather, 1 steel, 2 the numbered cloth, 3 girth, 4 blinkers.
 // The cloth's UV runs 0 to 1 on each side so that the number reads the right way round from both.
+#include "noise.gdshaderinc"
 
 uniform vec3 cloth : source_color;
 uniform vec3 number_colour : source_color;
@@ -8,6 +9,7 @@ uniform int number = 1;
 uniform sampler2D numbers : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float wet = 0.0;
 uniform float mud = 0.0;
+uniform vec3 mud_colour : source_color = vec3(0.37, 0.29, 0.22);
 
 varying vec4 rest;
 
@@ -44,7 +46,7 @@ void fragment() {
 		rough = 0.7;
 	}
 	if (mud > 0.0)
-		c = mix(c, vec3(0.115, 0.075, 0.048), mud * 0.35 * smoothstep(1.5, 1.1, rest.y));
+		c = mix(c, mud_colour, spattered(rest.zy, mud * (0.45 + 0.35 * smoothstep(1.5, 1.1, rest.y))) * 0.8);      // the number stays readable
 	ALBEDO = c * mix(1.0, 0.72, wet);
 	ROUGHNESS = mix(rough, rough * 0.55, wet);
 	METALLIC = metal;
