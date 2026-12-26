@@ -28,6 +28,25 @@ public static class Kit
 		return Meshes[name] = mesh.GetMesh();
 	}
 
+	/// <summary>The same piece with some of its materials in other colours, by their names.</summary>
+	public static ArrayMesh Mesh(string name, Dictionary<string, Color> paints)
+	{
+		if (paints.Count == 0)
+			return Mesh(name);
+		var key = name + ":" + string.Join(",", paints.Values);
+		if (Meshes.TryGetValue(key, out var made))
+			return made;
+		Meshes[key] = made = (ArrayMesh)Mesh(name).Duplicate();
+		for (var i = 0; i < made.GetSurfaceCount(); i++)
+			if (made.SurfaceGetMaterial(i) is BaseMaterial3D old && paints.TryGetValue(old.ResourceName, out var color))
+			{
+				var painted = (BaseMaterial3D)old.Duplicate();
+				painted.AlbedoColor = color;
+				made.SurfaceSetMaterial(i, painted);
+			}
+		return made;
+	}
+
 	private static void Collect(Node node, Transform3D place, List<(Material Material, SurfaceTool Tool)> tools)
 	{
 		if (node is Node3D spatial)
@@ -62,7 +81,8 @@ public static class Kit
 	/// </summary>
 	/// <param name="tints">Four numbers of its own for each copy, handed to the shader as INSTANCE_CUSTOM.</param>
 	/// <param name="seen">Metres from which a square is no longer drawn, 0 for always.</param>
-	public static void Strew(this Node3D parent, Mesh mesh, List<Transform3D> places, List<Color> tints = null, Material material = null, float square = 90, float seen = 0, bool shadow = true)
+	/// <param name="layers">The lights that fall on them.</param>
+	public static void Strew(this Node3D parent, Mesh mesh, List<Transform3D> places, List<Color> tints = null, Material material = null, float square = 90, float seen = 0, bool shadow = true, uint layers = 1)
 	{
 		var squares = new Dictionary<Vector2I, List<int>>();
 		for (var i = 0; i < places.Count; i++)
@@ -87,9 +107,17 @@ public static class Kit
 			parent.AddChild(new MultiMeshInstance3D
 			{
 				Multimesh = many, Position = middle, MaterialOverride = material, VisibilityRangeEnd = seen > 0 ? seen + square : 0,
-				CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+				Layers = layers, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
 			});
 		}
+	}
+
+	/// <summary>The soft light from the camera falls on this piece, too.</summary>
+	public static Node3D Lit(this Node3D piece)
+	{
+		foreach (var mesh in piece.FindChildren("*", "MeshInstance3D", true, false))
+			((MeshInstance3D)mesh).Layers |= RaceField.Layer;
+		return piece;
 	}
 
 	/// <summary>Gives every surface of one material a colour of its own on this piece only.</summary>
@@ -105,6 +133,14 @@ public static class Kit
 				}
 		foreach (var child in node.GetChildren())
 			child.Paint(material, color);
+	}
+
+	/// <summary>Gives a piece the colours of a track, by the names of its materials.</summary>
+	public static Node3D In(this Node3D piece, Dictionary<string, Color> paints)
+	{
+		foreach (var (material, color) in paints)
+			piece.Paint(material, color);
+		return piece;
 	}
 
 	/// <summary>Letters standing on a board, seen from its front.</summary>

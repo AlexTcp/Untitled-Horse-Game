@@ -167,6 +167,7 @@ public sealed class Planting
 		List<Transform3D> row = [], ends = [];
 		var z = -_oval.Radius - _oval.Edge - Land.Lane - (_land.Setting == Setting.Lake ? 14 : 18);
 		var length = stalls * step + 24;
+		var paints = Architecture.Of(_land.Setting).Barns;
 		for (var barn = 0; barn < count; barn++)
 		{
 			var x = -_oval.Half * 0.75f + barn * length;
@@ -174,12 +175,12 @@ public sealed class Planting
 				row.Add(new Transform3D(Basis.Identity, new Vector3(x + (i + 0.5f) * step, 0, z)));
 			foreach (var side in new[] { -1, 1 })
 			{
-				var end = Kit.Piece("barn_end");
+				var end = Kit.Piece("barn_end").In(paints);
 				(end.Position, end.Scale) = (new Vector3(x + (side < 0 ? 0 : stalls * step), 0, z), new Vector3(side, 1, 1));
 				_track.AddChild(end);
 			}
 		}
-		_track.Strew(Kit.Mesh("barn_stall"), row, square: 120);
+		_track.Strew(Kit.Mesh("barn_stall", paints), row, square: 120);
 	}
 
 	/// <summary>The front of the infield, kept for the people in the stand: a clipped hedge behind the board, and beds of flowers along the rail.</summary>
@@ -202,9 +203,10 @@ public sealed class Planting
 				beds.Add(new Transform3D(Basis.FromScale(new Vector3(1.2f, 1, 1.2f)), new Vector3(x, 0, rail - 3.6f)));
 		// Along the outside, between the rail and the lawn before the stand.
 		var (half, middle) = Stand.Extent(_track);
+		var wing = Architecture.Of(_land.Setting).Wing;
 		foreach (var side in new[] { -1, 1 })
 			for (var i = 0; i < 12; i++)
-				hedges.Add(new Transform3D(Basis.Identity, new Vector3(middle + side * (half + 3 + i * 2), 0, _track.StandFront - 0.5f)));
+				hedges.Add(new Transform3D(Basis.Identity, new Vector3(middle + side * (half + wing + 2 + i * 2), 0, _track.StandFront - 0.5f)));
 		_track.Strew(Kit.Mesh("hedge"), hedges, square: 60);
 		_track.Strew(Kit.Mesh("flowerbed"), beds, square: 60, seen: 320);
 	}

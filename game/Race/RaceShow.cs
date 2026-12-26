@@ -39,6 +39,9 @@ public sealed class RaceShow
 	/// <summary>1 for an ordinary weekday card to 3 for Cup Day: how full the stands are and how loud.</summary>
 	public int Occasion = 1;
 
+	/// <summary>The time of day on the clock of the track when they go off: the card starts at half past twelve.</summary>
+	public float Hour = 13;
+
 	/// <summary>In post order, the same order as the recording's runners.</summary>
 	public List<ShowRunner> Runners = [];
 
@@ -50,7 +53,7 @@ public sealed class RaceShow
 		var show = new RaceShow
 		{
 			Recording = outcome.Recording, Result = outcome.Result, Title = $"Race {race.Number}, {Conditions.Title(race)}", Terms = TermsOf(race.Furlongs, race.Surface, outcome.Going, race.Purse),
-			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race), Year = Foliage.Of(content.Meet(season.Week).Id),
+			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race), Year = Foliage.Of(content.Meet(season.Week).Id), Hour = 12.5f + (race.Number - 1) * 0.55f,
 		};
 		foreach (var entry in race.Entries.OrderBy(e => e.Post))
 		{

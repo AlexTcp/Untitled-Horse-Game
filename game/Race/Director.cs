@@ -18,6 +18,9 @@ public readonly record struct View(Vector3 Eye, Vector3 Target, float Fov);
 /// </summary>
 public sealed class Director
 {
+	/// <summary>Seconds before the start at which the picture goes from the stand to the gate.</summary>
+	public const double ToTheGate = 4;
+
 	private const double Step = 0.1;
 
 	/// <summary>Seconds before the start from which there is something to see.</summary>
@@ -30,6 +33,7 @@ public sealed class Director
 
 	private readonly RacePath _path;
 	private readonly RaceField _field;
+	private readonly Racetrack _track;
 	private readonly float _width;
 	private readonly int _mine;
 	private readonly List<Shot> _shots = [];
@@ -39,9 +43,9 @@ public sealed class Director
 	private readonly double[] _middle, _span, _out, _widest, _leader, _follow, _followOut, _inTheWay;
 
 	/// <param name="mine">The runner the player's own camera follows.</param>
-	public Director(RaceShow show, RaceField field, int mine)
+	public Director(RaceShow show, RaceField field, Racetrack track, int mine)
 	{
-		(_path, _field, _width, _mine) = (show.Recording.Path, field, (float)show.Recording.Path.Course.Width, mine);
+		(_path, _field, _track, _width, _mine) = (show.Recording.Path, field, track, (float)show.Recording.Path.Course.Width, mine);
 		var count = (int)((field.End + Before) / Step) + 1;
 		(_middle, _span, _out, _widest) = (new double[count], new double[count], new double[count], new double[count]);
 		(_leader, _follow, _followOut, _inTheWay) = (new double[count], new double[count], new double[count], new double[count]);
@@ -51,6 +55,7 @@ public sealed class Director
 
 	public View Look(double time, CameraChoice choice) => choice switch
 	{
+		_ when time < -ToTheGate => Opening(time),
 		CameraChoice.MyHorse => MyHorse(time),
 		CameraChoice.Overhead => Overhead(time),
 		_ => ShotAt(time).Look(time),
@@ -207,6 +212,17 @@ public sealed class Director
 	}
 
 	// ---- The shots ----
+
+	/// <summary>Before anything else: along the stand from the inner rail, slowly, to see where they are today.</summary>
+	private View Opening(double time)
+	{
+		var (half, middle) = Stand.Extent(_track);
+		var on = (float)((time + Before) / (Before - ToTheGate));
+		Vector3 Spot(float along, float up, float before) => new(middle + along, up, _track.StandFront - before);
+		// The long stand is seen along its front, the short one more from before. The finish post stays behind the camera.
+		var whole = Mathf.Clamp((66 - half) / 36, 0, 1);
+		return new View(Spot(half * 0.80f - 13 * on, 2.6f + 2.0f * on, 31 + 2 * on), Spot(half * 0.16f - 10 * on, 7.2f + half * 0.030f, 0), 50 + 8 * whole);
+	}
 
 	/// <summary>On the track before the gate, a little outside: the doors open and they come past.</summary>
 	private View Gate(double time)

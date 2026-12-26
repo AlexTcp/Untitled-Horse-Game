@@ -26,8 +26,8 @@ public sealed class Crowd(bool rain)
 
 	public void Build(Node3D parent)
 	{
-		parent.Strew(Person(false), _seated.Places, _seated.Numbers, _material, square: 40, shadow: false);
-		parent.Strew(Person(true), _standing.Places, _standing.Numbers, _material, square: 30);
+		parent.Strew(Person(false), _seated.Places, _seated.Numbers, _material, square: 40, shadow: false, layers: 1 | RaceField.Layer);
+		parent.Strew(Person(true), _standing.Places, _standing.Numbers, _material, square: 30, layers: 1 | RaceField.Layer);
 		if (!rain)
 			return;
 		var (places, numbers) = (new List<Transform3D>(), new List<Color>());

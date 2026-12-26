@@ -63,6 +63,20 @@ Every meet has a time of year (`TimeOfYear`, after the meet's id), and everythin
   (`drift.gdshader`). Courses and paving are kept clear of it.
 - The hills on the horizon carry the woods of the season.
 
+## Buildings
+
+Each track has its own stand, and `Architecture` (`game/Race/Scenery/Architecture.cs`) says which, with the colours its
+barns, tote board and finish post take from it.
+
+- Cinder Creek, the railway town: brick with limestone bands, a row of arched iron roofs with fan windows, two square
+  towers. Alder Point, the lake: white boards and lattice, a navy striped awning, a terrace with parasols on the roof, two
+  round turrets. Old Meridian, the old park: limestone, a gallery over the benches, a slate mansard with copper-hooded
+  windows, and a clock tower whose hands show the time of the card.
+- The models come in 12 m sections from `tools/blender/env/build_stands.py` (`NAME_mid`, `NAME_end` with its tower outside
+  the section, `meridian_tower` for the middle). All share the seating of `build_stand.py`, so the crowd fits any of them.
+- The stand turns its back to the sun. The soft light from the camera, made for the horses, falls on stand and crowd, too.
+- Every race opens with three seconds along the stand (`Director.Opening`), then goes to the gate.
+
 ## Rain
 
 A rainy day is a look of its own, not the dry one with streaks over it:

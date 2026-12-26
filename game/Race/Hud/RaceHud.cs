@@ -21,7 +21,7 @@ public partial class RaceHud : Control
 	private PanelContainer _callBox;
 	private Button _pause, _camera;
 	private readonly List<(double Speed, Button Button)> _speeds = [];
-	private Control _running, _result;
+	private Control _running, _working, _result;
 	private List<Line> _lines;
 
 	public static RaceHud Create(RaceView view, RaceShow show, RaceField field, RaceOrder order)
@@ -35,14 +35,15 @@ public partial class RaceHud : Control
 
 		var title = Lay.Panel(Skin.Box(Skin.Paper, 4, Skin.Brass, 2, 12, 8), Lay.Column(-2, Skin.Text(show.Title, Skin.Title, 24, Skin.Green), Skin.Text($"{show.Track}.  {show.Terms}", Skin.Data, 18, Skin.InkSoft)));
 		hud._running.AddChild(title.Place(0, 0, 0, 0, 24, 20));
+		hud._running.AddChild(hud._working = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
 		hud._clock = ClockBoard.Create(show).Place(1, 0, 1, 0, -24, 20, -24);
 		hud._clock.GrowHorizontal = GrowDirection.Begin;
-		hud._running.AddChild(hud._clock);
+		hud._working.AddChild(hud._clock);
 
 		hud._strip = RunningOrder.Create(show, order).Place(0, 1, 1, 1, 24, -76, -24, -20);
-		hud._running.AddChild(hud._strip);
+		hud._working.AddChild(hud._strip);
 		hud._map = TrackMap.Create(show, new Vector2(250, 138)).Place(0, 1, 0, 1, 24, -226, 274, -88);
-		hud._running.AddChild(hud._map);
+		hud._working.AddChild(hud._map);
 
 		hud._call = Skin.Text("", Skin.TitleItalic, 25, Skin.Paper, HorizontalAlignment.Center);
 		hud._callBox = Lay.Panel(Skin.Box(new Color(Skin.GreenDeep, 0.82f), 4, null, 1, 10), hud._call).Place(0.5f, 1, 0.5f, 1, 0, -176, 0, -132);
@@ -50,7 +51,7 @@ public partial class RaceHud : Control
 		hud._callBox.MouseFilter = MouseFilterEnum.Ignore;
 		hud._running.AddChild(hud._callBox);
 
-		hud._running.AddChild(hud.Controls());
+		hud._working.AddChild(hud.Controls());
 		return hud;
 	}
 
@@ -88,6 +89,7 @@ public partial class RaceHud : Control
 	/// <param name="jump">The time did not run on from the last call: nothing slides into place.</param>
 	public void Update(double time, Stance[] now, double delta, bool jump)
 	{
+		_working.Modulate = new Color(Colors.White, (float)Mathf.SmoothStep(-Director.ToTheGate, -Director.ToTheGate + 0.6, time));
 		_strip.Update(delta, jump);
 		_map.Update(now);
 		_clock.Update(time, _order.Leader);

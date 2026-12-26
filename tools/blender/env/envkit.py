@@ -32,6 +32,17 @@ MATERIALS = {
     "Seat": ("#3E6B47", 0.60, 0.0),
     "Roof": ("#6E1F2B", 0.72, 0.0),
     "Door": ("#2F5C3F", 0.58, 0.0),
+    # Masonry, and the roofs of the other tracks
+    "Brick": ("#9C5340", 0.88, 0.0),
+    "Limestone": ("#DCCDAC", 0.82, 0.0),
+    "White": ("#F6F2E8", 0.60, 0.0),
+    "Black": ("#2A2E31", 0.48, 0.15),
+    "Navy": ("#26395C", 0.55, 0.0),
+    "Slate": ("#565C68", 0.62, 0.0),
+    "Sheet": ("#5D605F", 0.50, 0.2),
+    "Shingle": ("#6E8793", 0.75, 0.0),
+    "Copper": ("#79A592", 0.60, 0.1),
+    "Pane": ("#55686F", 0.10, 0.0),
     "Siding": ("#AD7C50", 0.85, 0.0),
     "Bunting": ("#FFFFFF", 0.85, 0.0),
     # Starting gate
@@ -599,7 +610,7 @@ class Part:
 
 # ------------------------------------------------------------------------------------------------------------- roofs
 
-def courses(part, rng, height, x0, x1, count, cell, step=0.045, tone=1.0):
+def courses(part, rng, height, x0, x1, count, cell, step=0.045, tone=1.0, mat="Roof"):
     """Slates laid in stepped courses on a slope. Local x runs along the eave, y up the slope, z out of it.
     x0 and x1 give the ends of a course as functions of the distance up the slope."""
     for i in range(count):
@@ -612,9 +623,9 @@ def courses(part, rng, height, x0, x1, count, cell, step=0.045, tone=1.0):
         cuts = [0.0] + [(j + (0.5 if i % 2 else 0.0)) / n for j in range(0 if i % 2 else 1, n)] + [1.0]
         for s0, s1 in zip(cuts, cuts[1:]):
             part.face([(lerp(a0, b0, s0), v0, step), (lerp(a0, b0, s1), v0, step), (lerp(a1, b1, s1), v1, 0.0),
-                       (lerp(a1, b1, s0), v1, 0.0)], "Roof", tone=vary(rng, 0.13, 0.025, tone))
+                       (lerp(a1, b1, s0), v1, 0.0)], mat, tone=vary(rng, 0.13, 0.025, tone))
         if b0 - a0 > 0.05:
-            part.face([(a0, v0, -0.02), (b0, v0, -0.02), (b0, v0, step), (a0, v0, step)], "Roof", tone=times(tone, 0.55))
+            part.face([(a0, v0, -0.02), (b0, v0, -0.02), (b0, v0, step), (a0, v0, step)], mat, tone=times(tone, 0.55))
 
 
 def lean(pitch):

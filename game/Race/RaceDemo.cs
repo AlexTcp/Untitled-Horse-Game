@@ -56,6 +56,18 @@ public partial class RaceDemo : Node
 
 	public void Look(string camera) => _view.Camera = Enum.Parse<CameraChoice>(camera, true);
 
+	/// <summary>For captures: a camera of our own, to look at the scenery. Places count from the wire along the track, and from the front of the stand toward the infield.</summary>
+	public void Visit(float x, float y, float off, float atX, float atY, float atOff, float fov)
+	{
+		_view.Paused = true;
+		var track = _view.FindChildren("*", "", true, false).OfType<Scenery.Racetrack>().First();
+		Vector3 Place(float along, float up, float before) => new(track.Wire + along, up, track.StandFront - before);
+		var camera = new Camera3D { Fov = fov, Far = 3000 };
+		track.AddChild(camera);
+		camera.LookAtFromPosition(Place(x, y, off), Place(atX, atY, atOff));
+		camera.MakeCurrent();
+	}
+
 	/// <summary>Runs the season with a bot in charge until the race that was asked for.</summary>
 	private static RaceOutcome Find(SeasonEngine engine, ulong seed, int number)
 	{

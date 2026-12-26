@@ -13,10 +13,10 @@ public sealed partial class Tote : Node3D
 	private readonly Label3D[] _numbers = new Label3D[4], _names = new Label3D[4];
 	private Label3D _clock;
 
-	public static Tote Create(RaceShow show)
+	public static Tote Create(RaceShow show, Architecture style)
 	{
 		var tote = new Tote { Name = "Tote", _show = show };
-		tote.AddChild(Kit.Piece("tote"));
+		tote.AddChild(Kit.Piece("tote").In(style.Furniture));
 		for (var i = 0; i < 4; i++)
 		{
 			var y = 5.05f - i * 0.78f;

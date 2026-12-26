@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using HorseGame.Core.Racing;
 using HorseGame.Lighting;
@@ -32,6 +33,12 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>World X of the camera before the gate, when the race starts in front of the people.</summary>
 	private float _gateCamera = float.MaxValue;
 
+	/// <summary>The hands of the clock on the stand, where there is one.</summary>
+	internal (List<Node3D> Minutes, List<Node3D> Hours) Clock { get; set; } = ([], []);
+
+	/// <summary>What the clock says when the gate opens, in hours.</summary>
+	private float _hour;
+
 	private Gate _gate;
 	private Tote _tote;
 	private Crowd _crowd;
@@ -41,7 +48,7 @@ public sealed partial class Racetrack : Node3D
 	public static Racetrack Create(RaceShow show)
 	{
 		var path = show.Recording.Path;
-		var track = new Racetrack { Name = "Track", Oval = new Oval(path, show.Courses), Year = show.Year, Wire = (float)path.Place(path.Distance, 0).X };
+		var track = new Racetrack { Name = "Track", Oval = new Oval(path, show.Courses), Year = show.Year, _hour = show.Hour, Wire = (float)path.Place(path.Distance, 0).X };
 		track.Land = new Land(track.Oval, track.Wire, show.Track);
 		var (x, z, _) = path.Place(0, 0);
 		if (z > 0)
@@ -51,7 +58,7 @@ public sealed partial class Racetrack : Node3D
 		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);
 		track.AddChild(track._gate = Gate.Create(show));
-		track.AddChild(track._tote = Tote.Create(show));
+		track.AddChild(track._tote = Tote.Create(show, Architecture.Of(track.Land.Setting)));
 		track._tote.Position = track.ToteAt;
 		track._crowd = new Crowd(show.Rain);
 		Stand.Build(track, show, track._crowd);
@@ -74,6 +81,11 @@ public sealed partial class Racetrack : Node3D
 		_tote.ShowAt(time, order);
 		_crowd.ShowAt(time, mood);
 		_train?.ShowAt(time);
+		var hour = _hour + (float)time / 3600;
+		foreach (var hand in Clock.Minutes)
+			hand.Rotation = new Vector3(0, 0, -hour * Mathf.Tau);
+		foreach (var hand in Clock.Hours)
+			hand.Rotation = new Vector3(0, 0, -hour / 12 * Mathf.Tau);
 	}
 
 	/// <summary>What is only there close to the camera.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using HorseGame.Core;
 using HorseGame.Core.Racing;
@@ -24,57 +25,99 @@ public static class Stand
 		return (length / 2, track.Wire - length * BeforeTheWire);
 	}
 
+	/// <summary>The clock on the tower of the old park: height of its middle, its size, and how far its faces are from the middle of the tower.</summary>
+	private const float ClockUp = 16.95f, ClockSize = 1.8f, ClockBack = 2.1f, ClockOut = 3.15f;
+
 	public static void Build(Racetrack track, RaceShow show, Crowd crowd)
 	{
 		var (half, middle) = Extent(track);
 		var sections = Sections(track.Land.Setting);
+		var style = Architecture.Of(track.Land.Setting);
 		// The kit faces +Z. The track lies on the other side.
 		var turned = new Basis(Vector3.Up, Mathf.Pi);
-		var places = new System.Collections.Generic.List<Transform3D>();
+		var places = new List<Transform3D>();
 		for (var i = 0; i < sections; i++)
 		{
 			var at = new Vector3(middle - half + (i + 0.5f) * Section, 0, track.StandFront);
-			if (i > 0 && i < sections - 1)
+			if (style.Tower != null && i == sections / 2)
+			{
+				var tower = Kit.Piece(style.Tower).Lit();
+				tower.Transform = new Transform3D(turned, at);
+				Hoist(tower);
+				track.AddChild(tower);
+				track.Clock = Clock(tower);
+			}
+			else if (i > 0 && i < sections - 1)
 				places.Add(new Transform3D(turned, at));
 			else
 			{
-				var end = Kit.Piece("grandstand_end");
+				var end = Kit.Piece(style.Stand + "_end").Lit();
 				end.Transform = new Transform3D(turned * Basis.FromScale(new Vector3(i == 0 ? 1 : -1, 1, 1)), at);
-				((MeshInstance3D)end.FindChild("Pennant")).MaterialOverride = Flags.Cloth(Skin.Burgundy, Skin.Paper, 1, 2);
+				Hoist(end);
 				track.AddChild(end);
 			}
 		}
-		track.Strew(Kit.Mesh("grandstand_mid"), places, square: 1000);
-		Name(track, show.Track, new Vector3(middle, 11.1f, track.StandFront + 4.6f));
-		Seats(track, show, crowd, middle - half, sections);
+		track.Strew(Kit.Mesh(style.Stand + "_mid"), places, square: 1000, layers: 1 | RaceField.Layer);
+		Name(track, show.Track, new Vector3(middle, style.Name.Up, track.StandFront + style.Name.Back), style);
+		Seats(track, show, crowd, middle - half, sections, style.Tower != null);
+		Guests(track, show, crowd, style, middle, half);
 		Rail(track, show, crowd, middle - half - 14, track.Wire + 46);
 		Finish(track);
 	}
 
-	/// <summary>The name of the track on a board along the ridge.</summary>
-	private static void Name(Racetrack track, string name, Vector3 at)
+	private static void Hoist(Node3D piece) => ((MeshInstance3D)piece.FindChild("Pennant")).MaterialOverride = Flags.Cloth(Skin.Burgundy, Skin.Paper, 1, 2);
+
+	/// <summary>Hangs two hands on each of the four faces of the tower's clock. Returns the long ones and the short ones.</summary>
+	private static (List<Node3D> Minutes, List<Node3D> Hours) Clock(Node3D tower)
 	{
-		const float tall = 1.9f;
+		var (minutes, hours) = (new List<Node3D>(), new List<Node3D>());
+		var black = new Color("1d1f22");
+		for (var side = 0; side < 4; side++)
+		{
+			var face = new Node3D { Position = new Vector3(0, ClockUp, -ClockBack), RotationDegrees = new Vector3(0, side * 90, 0) };
+			tower.AddChild(face);
+			foreach (var (list, length, wide, lift) in new[] { (hours, 0.58f, 0.20f, 0.17f), (minutes, 0.86f, 0.13f, 0.22f) })
+			{
+				var hand = new Shapes().Box(new Vector3(0, length * ClockSize * 0.42f, 0), new Vector3(wide, length * ClockSize * 1.16f, 0.03f), black).Stand(new Vector3(0, 0, ClockOut + lift));
+				face.AddChild(hand);
+				list.Add(hand);
+			}
+		}
+		return (minutes, hours);
+	}
+
+	/// <summary>The name of the track on a board over the stand, or cut into its wall.</summary>
+	private static void Name(Racetrack track, string name, Vector3 at, Architecture style)
+	{
+		var tall = style.Name.Tall;
 		var font = Skin.TitleHeavy;
 		var text = name.ToUpperInvariant();
+		var (ground, frame, letters) = style.Board;
+		if (tall == 0)
+		{
+			var cut = Kit.Sign(text, font, 0.78f, letters, at);
+			cut.RotationDegrees = new Vector3(0, 180, 0);
+			track.AddChild(cut);
+			return;
+		}
 		var wide = font.GetStringSize(text, fontSize: 96).X / 96 * tall * 0.78f + 2;
 		var board = new Shapes()
-			.Box(new Vector3(0, tall / 2, 0), new Vector3(wide, tall, 0.16f), Skin.Green)
-			.Box(new Vector3(0, tall, 0), new Vector3(wide + 0.3f, 0.16f, 0.26f), Skin.Paper).Box(new Vector3(0, 0, 0), new Vector3(wide + 0.3f, 0.16f, 0.26f), Skin.Paper)
-			.Box(new Vector3(-wide / 2 - 0.07f, tall / 2, 0), new Vector3(0.16f, tall, 0.26f), Skin.Paper).Box(new Vector3(wide / 2 + 0.07f, tall / 2, 0), new Vector3(0.16f, tall, 0.26f), Skin.Paper);
+			.Box(new Vector3(0, tall / 2, 0), new Vector3(wide, tall, 0.16f), ground)
+			.Box(new Vector3(0, tall, 0), new Vector3(wide + 0.3f, 0.16f, 0.26f), frame).Box(new Vector3(0, 0, 0), new Vector3(wide + 0.3f, 0.16f, 0.26f), frame)
+			.Box(new Vector3(-wide / 2 - 0.07f, tall / 2, 0), new Vector3(0.16f, tall, 0.26f), frame).Box(new Vector3(wide / 2 + 0.07f, tall / 2, 0), new Vector3(0.16f, tall, 0.26f), frame);
 		for (var x = -wide / 2 + 0.6f; x < wide / 2; x += 2.4f)
-			board.Beam(new Vector3(x, 0, 0.1f), new Vector3(x, -1.2f, 0.9f), 0.1f, Skin.Paper);
+			board.Beam(new Vector3(x, 0, 0.1f), new Vector3(x, -1.2f, 0.9f), 0.1f, frame);
 		var sign = board.Stand(at);
 		sign.RotationDegrees = new Vector3(0, 180, 0);
-		sign.AddChild(Kit.Sign(text, font, tall * 0.78f, Skin.Paper, new Vector3(0, tall / 2, 0.1f)));
+		sign.AddChild(Kit.Sign(text, font, tall * 0.78f, letters, new Vector3(0, tall / 2, 0.1f)));
 		track.AddChild(sign);
 	}
 
 	/// <summary>Fills the benches: more people on a big day, and more near the wire.</summary>
-	private static void Seats(Racetrack track, RaceShow show, Crowd crowd, float from, int sections)
+	private static void Seats(Racetrack track, RaceShow show, Crowd crowd, float from, int sections, bool tower)
 	{
 		var rng = Rng.Stream(0, "seats:" + show.Track);
-		var full = show.Occasion switch { 1 => 0.42, 2 => 0.70, _ => 0.97 };
+		var full = Full(show);
 		for (var section = 0; section < sections; section++)
 			for (var row = 0; row < Rows; row++)
 			{
@@ -83,14 +126,36 @@ public static class Stand
 				for (var seat = 0; seat < 20; seat++)
 				{
 					var x = -Section / 2 + 0.45f + seat * Seat;
-					if (Mathf.Abs(x) < 0.75f)
-						continue; // the stairs
+					if (Mathf.Abs(x) < (tower && section == sections / 2 ? 4 : 0.75f))
+						continue; // the stairs, or the tower
 					if (rng.Chance(0.25))
 						clump = rng.Next();
 					var at = from + (section + 0.5f) * Section + x;
 					if (clump < full * (1.12 - Mathf.Min(0.5f, Mathf.Abs(at - track.Wire) / 160)))
 						crowd.Add(new Vector3(at + (float)rng.Range(-0.08, 0.08), FirstTread + row * Rise, track.StandFront + FirstRow + row * Deep), Mathf.Pi, false);
 				}
+			}
+	}
+
+	private static double Full(RaceShow show) => show.Occasion switch { 1 => 0.42, 2 => 0.70, _ => 0.97 };
+
+	/// <summary>The better places: the gallery of the old park, and the terrace on the roof by the lake.</summary>
+	private static void Guests(Racetrack track, RaceShow show, Crowd crowd, Architecture style, float middle, float half)
+	{
+		var rng = Rng.Stream(0, "upstairs:" + show.Track);
+		var full = Full(show);
+		if (style.Upstairs == Upstairs.Gallery)
+			for (var row = 0; row < 3; row++)
+				for (var x = -half + 0.5f; x < half; x += Seat)
+					if (Mathf.Abs(x) > 4.2f && rng.Chance(full * 0.85))
+						crowd.Add(new Vector3(middle + x + (float)rng.Range(-0.1, 0.1), 7.35f + 0.45f * (row + 1), track.StandFront + 0.55f + 0.9f * row + 0.62f), Mathf.Pi, false);
+		if (style.Upstairs == Upstairs.Terrace && !show.Rain)
+			for (var x = -half + 0.5f; x < half; x += 0.7f)
+			{
+				if (rng.Chance(full * 0.75))
+					crowd.Add(new Vector3(middle + x, 7.64f, track.StandFront - 0.35f + (float)rng.Range(0, 0.25)), Mathf.Pi, true);
+				if (rng.Chance(full * 0.45))
+					crowd.Add(new Vector3(middle + x, 7.64f, track.StandFront + (float)rng.Range(0.8, 5.8)), (float)rng.Range(0, Mathf.Tau), true);
 			}
 	}
 
@@ -124,11 +189,12 @@ public static class Stand
 
 	private static void Finish(Racetrack track)
 	{
-		var post = Kit.Piece("finish_post");
+		var style = Architecture.Of(track.Land.Setting);
+		var post = Kit.Piece("finish_post").In(style.Furniture);
 		post.Position = track.WireAt(-1.6f);
-		post.AddChild(Kit.Sign("FINISH", Skin.DataBold, 0.34f, Skin.Burgundy, new Vector3(0, 4.42f, 0.2f)));
+		post.AddChild(Kit.Sign("FINISH", Skin.DataBold, 0.34f, style.Furniture.GetValueOrDefault("StripeA", Skin.Burgundy), new Vector3(0, 4.42f, 0.2f)));
 		track.AddChild(post);
-		var circle = Kit.Piece("winners_circle");
+		var circle = Kit.Piece("winners_circle").In(style.Furniture);
 		circle.Position = new Vector3(track.Wire + 25, 0, track.Oval.Radius + track.Oval.InnerEdge - 12);
 		circle.AddChild(Kit.Sign("WINNER'S CIRCLE", Skin.DataBold, 0.42f, Skin.Green, new Vector3(0, 1.83f, -5.56f)));
 		track.AddChild(circle);

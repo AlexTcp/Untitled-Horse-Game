@@ -15,8 +15,8 @@ namespace HorseGame.Race;
 /// </summary>
 public partial class RaceView : Control
 {
-	/// <summary>Seconds the field stands in the gate before the start.</summary>
-	private const double InTheGate = 5;
+	/// <summary>Seconds before the start at which the picture begins: first the stand, then the field in the gate.</summary>
+	private const double Opening = Director.ToTheGate + 3.4;
 
 	/// <summary>Seconds after the winner until the result comes up.</summary>
 	private const double UntilOfficial = 7.5;
@@ -34,7 +34,7 @@ public partial class RaceView : Control
 	public float CrowdLevel { get; private set; }
 
 	/// <summary>Seconds since the gate opened, below 0 before. The race clock starts a little later.</summary>
-	public double Time { get; private set; } = -InTheGate;
+	public double Time { get; private set; } = -Opening;
 
 	private double _speed = 1;
 	private bool _paused;
@@ -110,7 +110,7 @@ public partial class RaceView : Control
 		// The player's own camera follows the best placed of the player's horses, or the winner.
 		var results = _show.Result.Runners;
 		var mine = results.Find(r => _show.Runners[r.Index].Mine) ?? results[0];
-		(_director, _order, _mood) = (new Director(_show, _field, mine.Index), new RaceOrder(_show), new Mood(_show));
+		(_director, _order, _mood) = (new Director(_show, _field, _track, mine.Index), new RaceOrder(_show), new Mood(_show));
 		AddChild(_hud = RaceHud.Create(this, _show, _field, _order).Cover());
 		_cues.AddRange([(0, "bell"), (0, "gates"), (TurnForHome(), "roar"), (_wire, "wire"), (Official, "result")]);
 		if (results.Count > 1 && results[1].Behind < 0.5)
@@ -166,7 +166,7 @@ public partial class RaceView : Control
 	/// <summary>Shows the race at any moment. No cues sound on the way.</summary>
 	public void Seek(double time)
 	{
-		Time = Math.Max(-InTheGate, time);
+		Time = Math.Max(-Opening, time);
 		Render(0, true);
 	}
 

@@ -56,16 +56,16 @@ def column(part, x, z, foot, top, half=0, sides=8, plain=False):
                    "Trim", count, 40, span)
 
 
-def bracket(part, reach, drop, thick=0.055, steps=4, ring=True):
+def bracket(part, reach, drop, thick=0.055, steps=4, ring=True, mat="Iron"):
     """A curved iron bracket in the corner between a column (x = 0) and the beam above it (y = 0)."""
     outer = [(reach - x, -drop + y) for x, y in k.arc(0, 0, reach, drop, 0, 90, steps)]
     inner = [(reach - x, -drop + y) for x, y in k.arc(0, 0, reach - 0.085, drop - 0.085, 0, 90, steps)]
-    part.ribbon(inner, outer, (-thick / 2, thick / 2), "Iron", crease=80, ends="ab")
+    part.ribbon(inner, outer, (-thick / 2, thick / 2), mat, crease=80, ends="ab")
     if ring:
         r = 0.115 * drop
         c = (0.27 * reach, -0.27 * drop)
         a, b = k.arc(*c, r, r, 0, 360, 6), k.arc(*c, r - 0.035, r - 0.035, 0, 360, 6)
-        part.ribbon(b, a, (-0.004, 0.004), "Iron", inside=False, outside=False)
+        part.ribbon(b, a, (-0.004, 0.004), mat, inside=False, outside=False)
 
 
 def outrigger(part, x, half):
@@ -186,12 +186,18 @@ def base(part, rng, end=False):
     for x in (-4, 0, 4):
         with part.at((x, 2.50, 0.10)):
             fan(part, 1.12)
-    # Seating steps
+    seating(part, rng, end)
+
+
+def seating(part, rng, end=False, bench="Seat", riser="Trim", rear="Seat"):
+    """The steps with their benches, the promenade behind them and the rear wall. Every stand has the same, so that the
+    game can seat people in all of them."""
+    left, right = -HALF, HALF
     cuts = [left, -AISLE, AISLE, right]
     for i in range(ROWS):
         y, z = row(i)
         for a, b in zip(cuts, cuts[1:]):
-            part.face([(a, y - RISE, z), (b, y - RISE, z), (b, y, z), (a, y, z)], "Trim", tone=0.80)
+            part.face([(a, y - RISE, z), (b, y - RISE, z), (b, y, z), (a, y, z)], riser, tone=0.80)
             part.face([(a, y, z), (b, y, z), (b, y, z - TREAD), (a, y, z - TREAD)], "Wood", tone=k.vary(rng, 0.05, 0.01, 0.95))
         # Half-steps in the aisle
         part.box((-AISLE + 0.02, AISLE - 0.02), (y - RISE, y - RISE / 2), (z - 0.01, z + 0.36), "Wood", 0.0, "yz", 0.9)
@@ -199,8 +205,8 @@ def base(part, rng, end=False):
         for a, b, hidden in ((left, -AISLE, "x"), (AISLE, right, "" if end else "X")):
             if end and hidden == "":
                 b = right - 0.16
-            part.box((a, b), (y + 0.42, y + 0.47), (z - 0.70, z - 0.34), "Seat", 0.015, hidden + "z", k.vary(rng, 0.08, 0.01), along="x")
-            part.box((a, b), (y + 0.62, y + 0.90), (z - 0.745, z - 0.71), "Seat", 0.0, hidden + "y", k.vary(rng, 0.08, 0.01))
+            part.box((a, b), (y + 0.42, y + 0.47), (z - 0.70, z - 0.34), bench, 0.015, hidden + "z", k.vary(rng, 0.08, 0.01), along="x")
+            part.box((a, b), (y + 0.62, y + 0.90), (z - 0.745, z - 0.71), bench, 0.0, hidden + "y", k.vary(rng, 0.08, 0.01))
             for j in range(2):
                 x = a + (b - a) * (j + 0.5) / 2
                 part.box((x - 0.03, x + 0.03), (y, y + 0.42), (z - 0.66, z - 0.40), "Iron", 0.0, "yYz")
@@ -210,11 +216,11 @@ def base(part, rng, end=False):
     wall = TOP + 1.08
     for i in range(6):
         x = left + i * 2.0
-        part.face([(x + 2, 0, REAR), (x, 0, REAR), (x, wall, REAR), (x + 2, wall, REAR)], "Seat", tone=k.vary(rng, 0.08, 0.01))
-        part.box((x + 0.94, x + 1.06), (0, wall), (REAR - 0.03, REAR), "Trim", 0.0, "yYZ")
-    part.face([(left, TOP, REAR + 0.06), (right, TOP, REAR + 0.06), (right, wall, REAR + 0.06), (left, wall, REAR + 0.06)], "Trim", tone=0.86)
-    part.box((left, right), (wall, wall + 0.07), (REAR - 0.05, REAR + 0.11), "Trim", 0.0, "xX")
-    part.box((left, right), (TOP - 0.10, TOP + 0.05), (REAR - 0.05, REAR), "Trim", 0.0, "xXZ")
+        part.face([(x + 2, 0, REAR), (x, 0, REAR), (x, wall, REAR), (x + 2, wall, REAR)], rear, tone=k.vary(rng, 0.08, 0.01))
+        part.box((x + 0.94, x + 1.06), (0, wall), (REAR - 0.03, REAR), riser, 0.0, "yYZ")
+    part.face([(left, TOP, REAR + 0.06), (right, TOP, REAR + 0.06), (right, wall, REAR + 0.06), (left, wall, REAR + 0.06)], riser, tone=0.86)
+    part.box((left, right), (wall, wall + 0.07), (REAR - 0.05, REAR + 0.11), riser, 0.0, "xX")
+    part.box((left, right), (TOP - 0.10, TOP + 0.05), (REAR - 0.05, REAR), riser, 0.0, "xXZ")
 
 
 def frame_line(part, x, half, tall=None):
