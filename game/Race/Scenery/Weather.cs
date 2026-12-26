@@ -21,7 +21,8 @@ public static class Weather
 
 	/// <summary>Adds sky, sun, haze and what is in the air. Returns the way to the sun and its light.</summary>
 	/// <param name="wet">How soaked the ground is, 0 to 1. Standing water mirrors what is over it.</param>
-	public static (Vector3 ToSun, Daylight Light) Build(Node3D parent, Sky sky, Setting setting, TimeOfYear year, bool rain, float wet)
+	/// <param name="close">For a view of people a few steps away: finer shadows with an even edge, which end sooner.</param>
+	public static (Vector3 ToSun, Daylight Light) Build(Node3D parent, Sky sky, Setting setting, TimeOfYear year, bool rain, float wet, bool close = false)
 	{
 		var (light, around, up) = Of(sky);
 		if (rain)
@@ -36,7 +37,10 @@ public static class Weather
 		if (wet > 0.6f)
 			(air.SsrEnabled, air.SsrMaxSteps, air.SsrFadeIn, air.SsrFadeOut, air.SsrDepthTolerance) = (true, 72, 0.08f, 1.2f, 0.6f);
 		parent.AddChild(new WorldEnvironment { Environment = air });
-		parent.AddChild(light.Beam(toSun, 130));
+		var sun = light.Beam(toSun, close ? 60 : 130);
+		if (close)
+			sun.LightAngularDistance = 0;
+		parent.AddChild(sun);
 		if (!rain)
 			parent.AddChild(Foliage.Drift(year));
 		else

@@ -55,16 +55,40 @@ public sealed class RaceShow
 	/// <summary>In post order, the same order as the recording's runners.</summary>
 	public List<ShowRunner> Runners = [];
 
+	/// <summary>One of today's races, without anybody in it.</summary>
+	private static RaceShow Of(SeasonEngine engine, RaceCard race, Going going)
+	{
+		var (season, content) = (engine.S, engine.Content);
+		var track = content.Track(race.Track);
+		return new RaceShow
+		{
+			Title = $"Race {race.Number}, {Conditions.Title(race)}", Terms = TermsOf(race.Furlongs, race.Surface, going, race.Purse),
+			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = going, Sky = SkyOf(race.Number, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race), Year = Foliage.Of(content.Meet(season.Week).Id), Hour = HourOf(race.Number), Week = season.Week,
+		};
+	}
+
+	/// <summary>One of today's races before it is run, with everybody who is in it: for the paddock.</summary>
+	public static RaceShow Before(SeasonEngine engine, RaceCard race)
+	{
+		var show = Of(engine, race, engine.GoingFor(race));
+		foreach (var entry in race.Entries.OrderBy(e => e.Post))
+		{
+			var horse = engine.S.Horse(entry.Horse);
+			var stable = engine.S.Stables[horse.Stable];
+			show.Runners.Add(new ShowRunner
+			{
+				Id = horse.Id, Horse = horse.Name, Jockey = engine.Content.Jockeys[entry.Jockey].Name, Stable = stable.Name, Trainer = stable.Trainer, Look = horse.Look, Silks = stable.Silks, Number = entry.Post, Mine = horse.Stable == SeasonState.Mine, Blinkers = horse.Blinkers,
+			});
+		}
+		return show;
+	}
+
 	/// <summary>Fills in the show for one of today's races that has been run and recorded.</summary>
 	public static RaceShow From(SeasonEngine engine, RaceOutcome outcome)
 	{
-		var (race, season, content) = (outcome.Race, engine.S, engine.Content);
-		var track = content.Track(race.Track);
-		var show = new RaceShow
-		{
-			Recording = outcome.Recording, Result = outcome.Result, Title = $"Race {race.Number}, {Conditions.Title(race)}", Terms = TermsOf(race.Furlongs, race.Surface, outcome.Going, race.Purse),
-			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race.Number, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race), Year = Foliage.Of(content.Meet(season.Week).Id), Hour = HourOf(race.Number), Week = season.Week,
-		};
+		var (race, season) = (outcome.Race, engine.S);
+		var show = Of(engine, race, outcome.Going);
+		(show.Recording, show.Result) = (outcome.Recording, outcome.Result);
 		foreach (var entry in race.Entries.OrderBy(e => e.Post))
 		{
 			var horse = season.Horse(entry.Horse);
@@ -73,7 +97,7 @@ public sealed class RaceShow
 			var stable = season.Stables[line.StableWas];
 			show.Runners.Add(new ShowRunner
 			{
-				Horse = horse.Name, Jockey = line.Jockey, Stable = stable.Name, Look = horse.Look, Silks = stable.Silks, Number = entry.Post, Mine = line.StableWas == SeasonState.Mine, Blinkers = line.Blinkers,
+				Id = horse.Id, Horse = horse.Name, Jockey = line.Jockey, Stable = stable.Name, Trainer = stable.Trainer, Look = horse.Look, Silks = stable.Silks, Number = entry.Post, Mine = line.StableWas == SeasonState.Mine, Blinkers = line.Blinkers,
 			});
 		}
 		if (show.Runners[show.Result.Runners[0].Index].Mine)
@@ -109,9 +133,12 @@ public sealed class RaceShow
 
 public sealed class ShowRunner
 {
+	/// <summary>The horse's number in the season.</summary>
+	public int Id;
 	public string Horse;
 	public string Jockey;
 	public string Stable;
+	public string Trainer;
 	public HorseLook Look;
 	public Silks Silks;
 

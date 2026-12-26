@@ -21,7 +21,6 @@ public sealed partial class Grass : Node3D
 
 	private Oval _oval;
 	private Vector2 _paved;
-	private float _stand;
 	private ShaderMaterial _blades, _fallen;
 	private MultiMesh _litter;
 	private readonly MultiMesh[] _beds = new MultiMesh[Thick.Length];
@@ -31,11 +30,17 @@ public sealed partial class Grass : Node3D
 
 	public static Grass Create(Racetrack track, Going going)
 	{
-		var grass = new Grass { Name = "Grass", _oval = track.Oval, _stand = track.StandFront };
 		var (half, middle) = Stand.Extent(track);
-		grass._paved = new Vector2(middle - half - 12, Math.Max(middle + half + 12, track.Wire + 50));
+		return Create(track.Oval, track.Plan, new Vector2(middle - half - 12, Math.Max(middle + half + 12, track.Wire + 50)), going);
+	}
+
+	/// <param name="plan">Tells the shaders of the grass where everything lies.</param>
+	/// <param name="paved">From where to where along X there is paving on the side toward +Z.</param>
+	public static Grass Create(Oval oval, Action<ShaderMaterial> plan, Vector2 paved, Going going)
+	{
+		var grass = new Grass { Name = "Grass", _oval = oval, _paved = paved };
 		grass._blades = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/grass.gdshader") };
-		track.Plan(grass._blades);
+		plan(grass._blades);
 		grass._blades.SetShaderParameter("wet", Racetrack.Wetness(going));
 		grass._blades.SetShaderParameter("reach", Reach);
 		var tuft = Tuft();
@@ -52,7 +57,7 @@ public sealed partial class Grass : Node3D
 			}
 		}
 		grass._fallen = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Nature/fallen.gdshader") };
-		track.Plan(grass._fallen);
+		plan(grass._fallen);
 		grass._fallen.SetShaderParameter("reach", Reach);
 		grass._litter = Litter(rng);
 		return grass;

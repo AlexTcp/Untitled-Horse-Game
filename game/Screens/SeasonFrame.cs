@@ -20,6 +20,9 @@ public abstract partial class Page : Control
 	/// <summary>The barn itself is seen behind this page, instead of the desk.</summary>
 	public virtual bool ShowsBarn => false;
 
+	/// <summary>This page has a place of its own in 3D behind it at the moment.</summary>
+	public virtual bool ShowsPlace => false;
+
 	/// <summary>The season has changed: show it.</summary>
 	public abstract void Refresh();
 }
@@ -104,8 +107,8 @@ public partial class SeasonFrame : Control
 		Guide.Show(_advice, _open);
 	}
 
-	/// <summary>What is seen behind the page: the shedrow, or the desk, which spares the graphics card the 3D picture.</summary>
-	private void Behind()
+	/// <summary>What is seen behind the page: the shedrow, a place of the page's own, or the desk, which spares the graphics card the 3D picture.</summary>
+	public void Behind()
 	{
 		if (_page.ShowsBarn && _barn == null)
 		{
@@ -120,10 +123,11 @@ public partial class SeasonFrame : Control
 			_barn.QueueFree();
 			(_barn, _visited) = (null, false);
 		}
-		_desk.Visible = !_page.ShowsBarn;
+		var place = _page.ShowsBarn || _page.ShowsPlace;
+		_desk.Visible = !place;
 		if (_barn != null)
 			_barn.Visible = _page.ShowsBarn;
-		GetViewport().Disable3D = !_page.ShowsBarn;
+		GetViewport().Disable3D = !place;
 	}
 
 	/// <summary>The barn's camera keeps the horse above the row of tiles, whatever the window and the size of the interface.</summary>
@@ -196,9 +200,10 @@ public partial class SeasonFrame : Control
 		var show = RaceShow.From(Game.Engine, outcome);
 		Main.Cut(() =>
 		{
+			// The page gives up its place: races use the same 3D world.
+			_page.Refresh();
 			Pages(false);
 			GetViewport().Disable3D = false;
-			_page.Refresh();
 			AddChild(_race = RaceScreen.Of(show, outcome.Race.Surface, () => Main.Cut(Back)));
 		});
 	}
@@ -217,7 +222,7 @@ public partial class SeasonFrame : Control
 	{
 		foreach (var part in new[] { _holder, _advice, _bar, _sheets, _toasts })
 			part.Visible = shown;
-		_desk.Visible = shown && !_page.ShowsBarn;
+		_desk.Visible = shown && !_page.ShowsBarn && !_page.ShowsPlace;
 	}
 
 	// ---- The board along the top ----

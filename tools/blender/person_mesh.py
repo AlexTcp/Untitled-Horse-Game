@@ -7,7 +7,7 @@ from jockey_mesh import normals, outward_from, sheet
 from person_shape import Body, P, SIDE
 from sdf import smooth, unit, unit_rows
 
-EVERY = ['Skin', 'Short', 'Bob', 'Bun', 'Shirt', 'Trousers', 'Skirt', 'Calves', 'Shoe', 'Hand', 'Vest', 'Jacket', 'Tie', 'FlatCap', 'Cap', 'Fedora', 'Sunhat', 'Helmet']
+EVERY = ['Skin', 'Short', 'Bob', 'Bun', 'Shirt', 'Trousers', 'Skirt', 'Calves', 'Shoe', 'Hand', 'Vest', 'Jacket', 'Tie', 'FlatCap', 'Cap', 'Fedora', 'Sunhat', 'Helmet', 'SilkCap', 'Goggles']
 
 
 def net(material, clay, cell, size, r, cut=(), lines=(), pad=.02):
@@ -198,6 +198,19 @@ def hats(b):
     return out
 
 
+def silk_cap(b):
+    """What a jockey has on the head, as in the saddle, with the goggles pushed up. The two heads have one form, so it only moves over."""
+    import jockey_mesh
+    import jockey_shape as K
+
+    def over(p, name):
+        def turn(d):
+            return (d @ K.FACE)[:, None] * b.FACE + (d @ K.CROWN)[:, None] * b.CROWN + d[:, :1] * SIDE
+        return Piece(name, b.SKULL + turn(p.v - K.SKULL) * b.h, p.f, turn(p.n))
+    gear = [p for p in jockey_mesh.goggle(K.face(), K.cap()) if p.material in ('GoggleUp', 'Chin')]
+    return [over(p, 'SilkCap') for p in jockey_mesh.cap(fine=True)] + [over(p, 'Goggles') for p in gear]
+
+
 def person(woman, say=print):
     b = Body(woman)
     skin = b.head()
@@ -216,7 +229,7 @@ def person(woman, say=print):
     out += [p.both() for p in parts] + turn
     if not woman:
         out.append(tie(b, b.shirt()))
-    out += hats(b)
+    out += hats(b) + silk_cap(b)
     total = {}
     for p in out:
         total[p.material] = total.get(p.material, 0) + len(p.f)

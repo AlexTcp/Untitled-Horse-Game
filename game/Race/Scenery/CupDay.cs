@@ -238,14 +238,15 @@ public sealed partial class CupDay : Node3D
 		{
 			// None before the letters.
 			var along = -116 + i * (146f / (2 * count - 1));
-			Banner(show.Runners[i % count].Silks, new Vector3(track.Wire + along + (along > -25 ? 34 : 0), 0, rail - 2.2f), 1.75f, 5.2f);
+			Banner(this, show.Runners[i % count].Silks, new Vector3(track.Wire + along + (along > -25 ? 34 : 0), 0, rail - 2.2f), 1.75f, 5.2f);
 		}
 		var (half, middle) = Stand.Extent(track);
 		for (var i = 0; i < count; i++)
-			Banner(show.Runners[i].Silks, new Vector3(middle - half + (i + 0.5f) * 2 * half / count, 0, track.Oval.Radius + track.Oval.Edge + 1.5f), 1.15f, 3.3f);
+			Banner(this, show.Runners[i].Silks, new Vector3(middle - half + (i + 0.5f) * 2 * half / count, 0, track.Oval.Radius + track.Oval.Edge + 1.5f), 1.15f, 3.3f);
 	}
 
-	private void Banner(Silks silks, Vector3 foot, float wide, float tall)
+	/// <summary>One banner on its pole, seen from +Z unless it is turned.</summary>
+	internal static void Banner(Node3D parent, Silks silks, Vector3 foot, float wide, float tall, Basis? turned = null)
 	{
 		var high = tall + 2.9f;
 		var pole = new Shapes().Drum(Vector3.Zero, new Vector3(0, high, 0), 0.075f, 0.05f, new Color("e9e4d6"), 8).Ball(new Vector3(0, high + 0.10f, 0), Vector3.One * 0.15f, new Color("c99a45"), 10, 6)
@@ -263,7 +264,8 @@ public sealed partial class CupDay : Node3D
 			Mesh = new PlaneMesh { Orientation = PlaneMesh.OrientationEnum.Z, Size = new Vector2(wide, tall), SubdivideWidth = 4, SubdivideDepth = 14, CenterOffset = new Vector3(wide / 2 + 0.08f, -tall / 2, 0) },
 			Position = new Vector3(0, high - 0.20f, 0.02f), MaterialOverride = cloth, Layers = 1 | RaceField.Layer,
 		});
-		AddChild(pole);
+		pole.Basis = turned ?? Basis.Identity;
+		parent.AddChild(pole);
 	}
 
 	private static readonly Shader Hangs = GD.Load<Shader>("res://game/Race/Scenery/banner.gdshader");

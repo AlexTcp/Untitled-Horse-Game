@@ -120,6 +120,22 @@ its mount with what belongs under a win photo (`Hud/WinPrint.cs`). A click goes 
 - `demo=Race until=won` (or `wonstakes`, `woncup`) opens the first race the barn wins. In `race_demo.tscn`, `win=1` gives any winner to
   the player, and `Win(2)` takes another picture of it.
 
+## The paddock
+
+Race Day opens in the paddock of the track (`Race/Paddock.cs`, the page is `Screens/PaddockView.cs`): the runners are led round
+the ring, their people stand together on the lawn, and your rider stands before you in your colours and waits for a word.
+
+- The place (`Race/Scenery/Grounds.cs`) has the light, weather and season of the race that follows. Every track has its own: at Cinder
+  Creek a brick arcade with a clock over the gate and a fountain, at Alder Point a white veranda with navy number plates and a bench
+  round the old tree, at Old Meridian a limestone arcade and a bronze horse. On Cup Day banners in the runners' colours hang before it.
+- You hold the program at the left, the picture is composed for what the paper leaves free (`Paddock.Room`). The rider's orders
+  lie under it. An order is answered in a bubble beside the rider's head (`Words.Answer`), and the rider nods.
+- Your horses carry their names. Another one says its name when you point at it, or at its line in the program; a click opens its page.
+- Only your own horse shows how it feels (`Spirits`: head high and looking about, or plodding along). About the others nothing is given away.
+- Every horse is led by its groom in the colours of the stable, always the same one for yours. All trainers have a look of their own in
+  `data/faces.json` (`Faces.Trainer`).
+- Seen this close the sun's shadows have an even edge and end after 60 m (`Weather.Build`, `close`).
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:
@@ -273,7 +289,8 @@ Everybody on foot, and whoever sits on a pony, is one of two figures with all ga
 place of each point. All of them are invented.
 
 - Garments, in the order the shader counts them: skin, short hair, bob, bun, shirt, trousers, skirt, calves, shoes, hands,
-  vest, jacket, tie, flat cap, cap, felt hat, sun hat, helmet. `Outfit` says who wears what and in which colours.
+  vest, jacket, tie, flat cap, cap, felt hat, sun hat, helmet, a jockey's cap and its goggles (the ones of the rider in the saddle).
+  `Outfit` says who wears what and in which colours.
 - `Cast.For(job, rng)` dresses somebody for their work: outrider, gate crew, starter, groom, photographer, trainer, owner,
   official. The same stream gives the same person.
 - They are modelled with the arms held out by 40 degrees, so that sleeves come free of the body. The clips let them down.
@@ -312,6 +329,8 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `barn_stall.glb` | One stall front of a wooden shedrow, 3.6 m wide, tiled sideways: board walls, Dutch door with the top leaf open (opening 1.2 m wide, 1.3 to 2.5 m high), post, eave, nameplate node `Plate`, hook with a halter |
 | `barn_end.glb`, `hay_bale.glb`, `bucket.glb`, `lantern.glb`, `saddle_rack.glb`, `wheelbarrow.glb` | Barn dressing |
 | `winners_circle.glb` | Low hedge ring, sign, flower urns |
+| `saddling_cinder.glb`, `saddling_alder.glb`, `saddling_meridian.glb`, `fence_*.glb` | The paddock of each track: eight saddling stalls with a gate in the middle, and a 3 m panel of its fence |
+| `fountain.glb`, `tree_bench.glb`, `plinth.glb` | What stands in the middle of the walking ring |
 
 ### Placing the pieces
 

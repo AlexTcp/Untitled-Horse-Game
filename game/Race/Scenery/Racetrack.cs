@@ -99,17 +99,16 @@ public sealed partial class Racetrack : Node3D
 		_train?.ShowAt(time);
 		_day?.ShowAt(time);
 		var hour = _hour + (float)time / 3600;
-		foreach (var hand in Clock.Minutes)
-			hand.Rotation = new Vector3(0, 0, -hour * Mathf.Tau);
-		foreach (var hand in Clock.Hours)
-			hand.Rotation = new Vector3(0, 0, -hour / 12 * Mathf.Tau);
+		Stand.Set(Clock, hour);
 	}
 
 	/// <summary>What is only there close to the camera.</summary>
 	public void SeenFrom(Camera3D camera, double time) => _grass.ShowAt(camera.Position, -camera.Basis.Z, time);
 
 	/// <summary>The earth of a course, sunlit and in its shade. Every track has its own: sand by the sea, cinders in the town.</summary>
-	public (Color Light, Color Dark) Soil(Surface surface) => (surface, Land.Setting) switch
+	public (Color Light, Color Dark) Soil(Surface surface) => Soil(surface, Land.Setting);
+
+	public static (Color Light, Color Dark) Soil(Surface surface, Setting setting) => (surface, setting) switch
 	{
 		(Surface.Turf, _) => (new("8a6c4a"), new("4a3724")),
 		(Surface.Synthetic, _) => (new("958a7e"), new("544d46")),
@@ -122,17 +121,7 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>Tells a shader that includes courses.gdshaderinc where everything lies, and what the grass is like.</summary>
 	public void Plan(ShaderMaterial material)
 	{
-		material.SetShaderParameter("half_straight", Oval.Half);
-		material.SetShaderParameter("radius", Oval.Radius);
-		var bands = new Vector4[3];
-		for (var i = 0; i < Oval.Bands.Count; i++)
-		{
-			var band = Oval.Bands[i];
-			bands[i] = new Vector4(band.From, band.To, band.Surface switch { Surface.Dirt => 1, Surface.Turf => 2, _ => 3 }, 0);
-		}
-		material.SetShaderParameter("bands", bands);
-		material.SetShaderParameter("chute", Oval.Chute);
-		material.SetShaderParameter("chute_side", Oval.ChuteSide);
+		Oval.Plan(material);
 		var (half, middle) = Stand.Extent(this);
 		material.SetShaderParameter("outside", new Vector2(Oval.Edge, Oval.Edge + Apron));
 		material.SetShaderParameter("paved", new Vector2(middle - half - 12, Math.Max(middle + half + 12, Wire + 50)));

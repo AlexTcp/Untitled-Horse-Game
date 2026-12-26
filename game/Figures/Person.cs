@@ -9,7 +9,7 @@ namespace HorseGame.Figures;
 
 public enum HairCut { Short, Bob, Bun, Bald }
 
-public enum Hat { None, FlatCap, Cap, Fedora, Sunhat, Helmet }
+public enum Hat { None, FlatCap, Cap, Fedora, Sunhat, Helmet, Jockey }
 
 public enum Weave { Plain, Checks, Stripes, Silks }
 
@@ -70,7 +70,7 @@ public sealed partial class Person : Node3D
 	public const float WalkSpeed = 1.30f;
 
 	/// <summary>All garments of the models. The shader knows them by their place in this list.</summary>
-	private static readonly string[] Every = ["Skin", "Short", "Bob", "Bun", "Shirt", "Trousers", "Skirt", "Calves", "Shoe", "Hand", "Vest", "Jacket", "Tie", "FlatCap", "Cap", "Fedora", "Sunhat", "Helmet"];
+	private static readonly string[] Every = ["Skin", "Short", "Bob", "Bun", "Shirt", "Trousers", "Skirt", "Calves", "Shoe", "Hand", "Vest", "Jacket", "Tie", "FlatCap", "Cap", "Fedora", "Sunhat", "Helmet", "SilkCap", "Goggles"];
 
 	private static readonly Dictionary<string, FigureModel> Models = [];
 	private static readonly Shader Look = GD.Load<Shader>("res://game/Figures/person.gdshader");
@@ -113,7 +113,7 @@ public sealed partial class Person : Node3D
 		if (o.Tie)
 			worn.Add("Tie");
 		if (o.Hat != Hat.None)
-			worn.Add(o.Hat.ToString());
+			worn.AddRange(o.Hat == Hat.Jockey ? ["SilkCap", "Goggles"] : [o.Hat.ToString()]);
 		var path = o.Woman ? "res://assets/models/woman.glb" : "res://assets/models/man.glb";
 		var key = path + string.Join(",", worn);
 		if (!Models.TryGetValue(key, out var model))
@@ -180,6 +180,17 @@ public sealed partial class Person : Node3D
 		if (share < 1)
 			_pose.Mix(_model.Clips[from], at);
 		_pose.Mix(_model.Clips[to], then, share);
+		_pose.Write(_body);
+	}
+
+	/// <summary>Turns the head out of the pose that is shown: to their left above 0, and down above 0. In radians.</summary>
+	public void TurnHead(float turn, float nod)
+	{
+		foreach (var (bone, aside, down) in new[] { ("Chest", 0.16f, 0.0f), ("Neck", 0.36f, 0.35f), ("Head", 0.48f, 0.65f) })
+		{
+			_model.Turn(_pose, _model.Bone(bone), Vector3.Up, turn * aside);
+			_model.Turn(_pose, _model.Bone(bone), Vector3.Right, nod * down);
+		}
 		_pose.Write(_body);
 	}
 

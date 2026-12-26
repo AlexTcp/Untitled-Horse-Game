@@ -2,6 +2,7 @@ shader_type spatial;
 // One jockey, all of him. CUSTOM0 is the place on him at rest, and in w the piece: 0 jacket, 1 cap, 2 breeches, 3 boots,
 // 4 skin, 5 goggles, 6 gloves, 7 the strap under the chin.
 #include "noise.gdshaderinc"
+#include "cloth.gdshaderinc"
 #include "silks.gdshaderinc"
 #include "face.gdshaderinc"
 
@@ -36,16 +37,6 @@ vec3 on_head(vec3 at) {
 	return vec3(from.x, 0.9988 * from.y + 0.0499 * from.z, 0.9988 * from.z - 0.0499 * from.y);
 }
 
-// Folds in thin cloth, from a height in metres: the light falls on them, the outline stays.
-vec3 creased(vec3 normal, vec3 place, float height) {
-	vec3 across = dFdx(place);
-	vec3 down = dFdy(place);
-	vec3 one = cross(down, normal);
-	vec3 two = cross(normal, across);
-	float size = dot(across, one);
-	return normalize(abs(size) * normal - sign(size) * (dFdx(height) * one + dFdy(height) * two));
-}
-
 void vertex() {
 	rest = CUSTOM0;
 	if (joy > 0.0 && abs(rest.w - 4.0) < 0.5)
@@ -68,9 +59,7 @@ void fragment() {
 	float px = max(length(fwidth(rest.xyz)), 0.0002);
 	float near = 1.0 - smoothstep(0.004, 0.011, px);
 	if (piece == 0) {
-		// Loose silk lies in folds: round the arms, and slanting down the body.
-		vec2 at = UV.x > 1.5 ? vec2(fract(UV.x) * 4.0, UV.y * 13.0 + 0.8 * sin(UV.x * TAU)) : vec2(UV.x * 15.0 + UV.y * 4.0, UV.y * 5.0);
-		float fold = noise(at) + 0.45 * noise(at * 2.1 + 7.0);
+		float fold = silk_folds(UV.x > 1.5 ? vec2(fract(UV.x), UV.y) : UV, UV.x > 1.5);
 		NORMAL = creased(NORMAL, VERTEX, 0.0050 * fold * (1.0 - smoothstep(0.005, 0.014, px)));
 		c = UV.x > 1.5 ? silk_sleeve(vec2(fract(UV.x), UV.y), sleeves, sleeve_main, sleeve_second) : silk_body(UV, pattern, main_colour, second_colour);
 		rough = 0.50;

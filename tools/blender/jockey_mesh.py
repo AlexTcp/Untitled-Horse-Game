@@ -160,8 +160,8 @@ def face(collar, helmet):
     return Piece('Skin', v, f, normals(c, v, .004))
 
 
-def cap():
-    """The helmet's silk cover: shell, its underside, a peak and the bobble on top."""
+def cap(fine=False):
+    """The helmet's silk cover: shell, its underside, a peak and the bobble on top, which is rounder for somebody seen close."""
     c = K.cap()
     size = sizes(.030)
     v, f = cast(c, *box(c, .01), .009, size, cut=[K.above_rim])
@@ -187,10 +187,11 @@ def cap():
     out.append(Piece('Cap', v, *outward_from(v, f, root.mean(0) + BROW * .02)))
     # The bobble.
     top = K.on_shell(-.05, 0, 1, .010)
-    ring = [top + r * (np.cos(b) * BROW + np.sin(b) * SIDE) + h * CREST for r, h in ((.0135, -.010), (.0195, .003), (.0130, .0165)) for b in np.linspace(0, 2 * np.pi, 9, endpoint=False)]
-    v, f = sheet(np.array(ring).reshape(3, 9, 3), closed=True)
+    n, rows = (14, ((.0110, -.012), (.0165, -.005), (.0195, .003), (.0180, .0105), (.0115, .0180))) if fine else (9, ((.0135, -.010), (.0195, .003), (.0130, .0165)))
+    ring = [top + r * (np.cos(b) * BROW + np.sin(b) * SIDE) + h * CREST for r, h in rows for b in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+    v, f = sheet(np.array(ring).reshape(len(rows), n, 3), closed=True)
     v = np.concatenate([v, [top + CREST * .0215]])
-    f = np.concatenate([f, [(18 + i, 18 + (i + 1) % 9, 27) for i in range(9)]])
+    f = np.concatenate([f, [(len(ring) - n + i, len(ring) - n + (i + 1) % n, len(ring)) for i in range(n)]])
     out.append(Piece('Cap', v, *outward_from(v, f, top + CREST * .003)))
     return out
 

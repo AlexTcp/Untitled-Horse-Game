@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Godot;
 using HorseGame.App;
 using HorseGame.Core.Bots;
+using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
 using HorseGame.Race;
 using HorseGame.Screens;
@@ -203,7 +204,12 @@ public partial class SmokeTest : Node
 		if (s.Phase == Phase.Planning)
 			await Press(frame, "Go on to Saturday");
 		Check(s.Phase == Phase.RaceDay, "Saturday did not come");
-		await WatchRace(frame, "To the gate");
+		// In the paddock the rider can still be told something else.
+		var orders = race.Entries.First(e => e.Horse == runner.Id).Tactics;
+		var other = orders.Position == PositionCall.Settle ? ("Sit close", PositionCall.Stalk) : ("Settle", PositionCall.Settle);
+		await Press(frame, other.Item1);
+		Check(race.Entries.First(e => e.Horse == runner.Id).Tactics.Position == other.Item2, "The rider did not take the order");
+		await WatchRace(frame, "Riders up");
 		Check(Game.Engine.Outcomes.Count == 1, "The race was not run");
 		await WatchRace(frame, "Watch it again");
 		Check(Game.Engine.Outcomes.Count == 1, "Watching a race again ran it again");

@@ -74,6 +74,9 @@ public static class Words
 
 	public static string Count(int n, string one, string many = null) => n == 1 ? $"1 {one}" : $"{n} {many ?? one + "s"}";
 
+	/// <summary>"This, that and the other".</summary>
+	public static string List(IReadOnlyList<string> parts) => parts.Count < 2 ? string.Concat(parts) : $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}";
+
 	public static Color FitColor(Fit fit) => fit switch
 	{
 		Fit.StandsOut => Skin.Green,
@@ -161,6 +164,35 @@ public static class Words
 		(MoveCall.OnTheTurn, "On the turn", "Ask on the turn for home, two and a half furlongs out. For a horse that needs a long run at it."),
 		(MoveCall.Wait, "Wait for the stretch", "Sit still until little more than a furlong from home. For a horse with a short, sharp run, or one that stops in front."),
 	];
+
+	/// <summary>What a rider answers to an order. Two ways to say each, and every rider has one of them.</summary>
+	private static readonly Dictionary<PositionCall, string[]> OnPosition = new()
+	{
+		[PositionCall.JockeysCall] = ["I will see how we break and take it from there.", "Leave it to me."],
+		[PositionCall.Lead] = ["To the front it is. Let them come and get us.", "Out of the gate and gone. I like it."],
+		[PositionCall.Stalk] = ["Just behind the leaders. I will keep them honest.", "Second or third, sitting nicely."],
+		[PositionCall.Settle] = ["Nice and quiet in the middle. Will do.", "I will get the head down and let them go on."],
+		[PositionCall.DropIn] = ["Last, and in no hurry. We come with one run.", "I will drop in, find cover, and wait."],
+	};
+
+	private static readonly Dictionary<PathCall, string[]> OnPath = new()
+	{
+		[PathCall.JockeysCall] = ["I will go where there is room.", "I will find us a way."],
+		[PathCall.SaveGround] = ["Down on the rail. If a gap comes, I take it.", "The short way round. Understood."],
+		[PathCall.StayClear] = ["Out in the clear, and no dirt in the face.", "One path wider. Nobody boxes us in."],
+	};
+
+	private static readonly Dictionary<MoveCall, string[]> OnMove = new()
+	{
+		[MoveCall.JockeysCall] = ["I will ask when I feel a horse under me.", "I will know when it is time."],
+		[MoveCall.Early] = ["I start asking three furlongs out.", "A long run for home. Good."],
+		[MoveCall.OnTheTurn] = ["On the turn I let go of the brakes.", "I will be rolling before the stretch."],
+		[MoveCall.Wait] = ["I will sit on my hands until the last furlong.", "One short run, right at the end."],
+	};
+
+	/// <summary>What the rider says to new orders, or null when nothing has changed.</summary>
+	public static string Answer(Tactics before, Tactics now, int rider) =>
+		before == null || now == null ? null : before.Position != now.Position ? OnPosition[now.Position][rider % 2] : before.Path != now.Path ? OnPath[now.Path][rider % 2] : before.Move != now.Move ? OnMove[now.Move][rider % 2] : null;
 
 	/// <summary>Instructions in a phrase: "Sit close, save ground, wait for the stretch".</summary>
 	public static string Orders(Tactics tactics)

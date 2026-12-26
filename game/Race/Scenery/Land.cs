@@ -28,8 +28,11 @@ public sealed class Land
 	public Land(Oval oval, float wire, string track)
 	{
 		(_oval, _wire) = (oval, wire);
-		Setting = track switch { "Saltmarsh Park" => Setting.Shore, "Cinder Creek" => Setting.Town, "Alder Point" => Setting.Lake, _ => Setting.Park };
+		Setting = Of(track);
 	}
+
+	/// <summary>The country a track lies in, by its name.</summary>
+	public static Setting Of(string track) => track switch { "Saltmarsh Park" => Setting.Shore, "Cinder Creek" => Setting.Town, "Alder Point" => Setting.Lake, _ => Setting.Park };
 
 	/// <summary>Noise from -1 to 1 whose hills are about <paramref name="size"/> metres apart.</summary>
 	private float Hills(float x, float z, float size) => _noise.GetNoise2D(x * 100 / size, z * 100 / size);

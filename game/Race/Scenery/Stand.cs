@@ -65,10 +65,20 @@ public static class Stand
 		Finish(track);
 	}
 
-	private static void Hoist(Node3D piece) => ((MeshInstance3D)piece.FindChild("Pennant")).MaterialOverride = Flags.Cloth(Skin.Burgundy, Skin.Paper, 1, 2);
+	internal static void Hoist(Node3D piece) => ((MeshInstance3D)piece.FindChild("Pennant")).MaterialOverride = Flags.Cloth(Skin.Burgundy, Skin.Paper, 1, 2);
+
+	/// <summary>Sets the hands of a clock.</summary>
+	/// <param name="hour">Of the day, with its part after the point.</param>
+	internal static void Set((List<Node3D> Minutes, List<Node3D> Hours) clock, float hour)
+	{
+		foreach (var hand in clock.Minutes)
+			hand.Rotation = new Vector3(0, 0, -hour * Mathf.Tau);
+		foreach (var hand in clock.Hours)
+			hand.Rotation = new Vector3(0, 0, -hour / 12 * Mathf.Tau);
+	}
 
 	/// <summary>Hangs two hands on each of the four faces of the tower's clock. Returns the long ones and the short ones.</summary>
-	private static (List<Node3D> Minutes, List<Node3D> Hours) Clock(Node3D tower)
+	internal static (List<Node3D> Minutes, List<Node3D> Hours) Clock(Node3D tower)
 	{
 		var (minutes, hours) = (new List<Node3D>(), new List<Node3D>());
 		var black = new Color("1d1f22");

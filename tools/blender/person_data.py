@@ -18,7 +18,7 @@ def person(kind, say=print):
         v, f, n, _ = join(pieces)
         return dict(v=v, f=f, n=n, w=table(pieces, person_rig.skeleton(body).names), m=np.concatenate([np.full(len(p.f), EVERY.index(p.material)) for p in pieces]),
                     pm=np.concatenate([np.full(len(p.v), EVERY.index(p.material)) for p in pieces]))
-    return Body(kind == 'woman'), cached(kind, ['sdf.py', 'remesh.py', 'casting.py', 'person_shape.py', 'person_mesh.py', 'person_rig.py'], make, say)
+    return Body(kind == 'woman'), cached(kind, ['sdf.py', 'remesh.py', 'casting.py', 'person_shape.py', 'person_mesh.py', 'person_rig.py', 'jockey_shape.py', 'jockey_mesh.py'], make, say)
 
 
 if __name__ == '__main__':

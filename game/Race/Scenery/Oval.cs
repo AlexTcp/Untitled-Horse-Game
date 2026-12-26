@@ -52,6 +52,28 @@ public sealed class Oval
 		Bands = bands;
 	}
 
+	/// <summary>A walking ring: one path round two straights.</summary>
+	/// <param name="half">Half the length of a straight.</param>
+	/// <param name="radius">Of the inner edge of the path at both ends.</param>
+	public Oval(float half, float radius, float width)
+	{
+		(Half, Radius, Width, ChuteSide) = (half, radius, width, 1);
+		Bands = [new Band(Surface.Dirt, 0, width)];
+	}
+
+	/// <summary>Tells a shader that includes courses.gdshaderinc where the courses lie.</summary>
+	public void Plan(ShaderMaterial material)
+	{
+		material.SetShaderParameter("half_straight", Half);
+		material.SetShaderParameter("radius", Radius);
+		var bands = new Vector4[3];
+		for (var i = 0; i < Bands.Count; i++)
+			bands[i] = new Vector4(Bands[i].From, Bands[i].To, Bands[i].Surface switch { Surface.Dirt => 1, Surface.Turf => 2, _ => 3 }, 0);
+		material.SetShaderParameter("bands", bands);
+		material.SetShaderParameter("chute", Chute);
+		material.SetShaderParameter("chute_side", ChuteSide);
+	}
+
 	/// <summary>Length of the line that runs <paramref name="d"/> metres out from the inside rail.</summary>
 	public float Lap(float d) => 4 * Half + Mathf.Tau * (Radius + d);
 

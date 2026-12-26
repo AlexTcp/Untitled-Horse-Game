@@ -76,6 +76,8 @@ public static class Demo
 			return s.Phase == Phase.Evening && Game.Engine.Outcomes.Values.Any(o => o.Race.Cup && s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine);
 		if (moment == "runner")
 			return s.Phase == Phase.RaceDay && s.ThisWeek.Any(Mine);
+		if (moment == "rain")
+			return s.Phase == Phase.RaceDay && s.Wet >= 2 && s.ThisWeek.Any(Mine);
 		if (moment.StartsWith("won"))
 			return s.Phase == Phase.RaceDay && s.ThisWeek.Where(r => Mine(r) && !Game.Engine.Outcomes.ContainsKey(r.Id) && (moment == "won" || r.Type == RaceType.Stakes && (moment != "woncup" || r.Cup))).Select(r => Game.Engine.Run(r.Id))
 				.FirstOrDefault(o => s.Horse(o.Result.Runners[0].Entrant.HorseId).Stable == SeasonState.Mine) is { } won && (_won = won) != null;

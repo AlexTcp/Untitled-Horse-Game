@@ -10,6 +10,8 @@ uniform float chute = 0.0;                // length
 uniform float chute_side = 1.0;           // 1 on the backstretch, -1 on the home side
 uniform vec2 outside = vec2(20.0, 34.0);  // outer edge of the last course, and the front of the stand
 uniform vec2 paved = vec2(-60.0, 60.0);   // the paving in front of the stand runs from here to there
+uniform vec4 yard = vec4(1.0, 1.0, -1.0, -1.0);   // one more paved place, from a corner (x, z) to the other
+uniform float strip = 7.0;                // how wide the strips are that the mower leaves on the lawns
 
 uniform vec3 turf_light : source_color = vec3(0.455, 0.620, 0.290);
 uniform vec3 turf_dark : source_color = vec3(0.330, 0.500, 0.200);
@@ -88,12 +90,13 @@ float mown_at(vec2 p, Place place, float foot) {
 		float lap = 4.0 * half_straight + TAU * place.middle;
 		return mown(along(p, place), lap / (2.0 * round(lap / 16.0)), foot);
 	}
-	return mix(0.5, mown(p.x * 0.8 + p.y * 0.6, 7.0, foot), 0.7 * smoothstep(60.0, 20.0, place.d - outside.x));
+	return mix(0.5, mown(p.x * 0.8 + p.y * 0.6, strip, foot), 0.7 * smoothstep(60.0, 20.0, place.d - outside.x));
 }
 
-// Metres inside the paving in front of the stand, below 0 on the grass.
+// Metres inside the paving, below 0 on the grass.
 float on_paving(vec2 p, Place place) {
-	return p.y > 0.0 ? min(min(place.d - outside.x - 5.0, 60.0), min(p.x - paved.x, paved.y - p.x)) : -1.0;
+	vec2 inside = min(p - yard.xy, yard.zw - p);
+	return max(min(inside.x, inside.y), p.y > 0.0 ? min(min(place.d - outside.x - 5.0, 60.0), min(p.x - paved.x, paved.y - p.x)) : -1.0);
 }
 
 // How thick it lies here, 0 to 1, in drifts. Courses and paving are kept clear of it.

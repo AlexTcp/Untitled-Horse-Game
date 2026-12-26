@@ -7,38 +7,66 @@ using HorseGame.Audio;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Race;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
 
 /// <summary>
-/// Saturday: the day's program on the left, one race on the right. Before it is run that is the program page with last
-/// words to the rider; afterwards it is the chart, and why your horse finished where it did.
+/// Saturday, one race at a time. Before it is run you stand in the paddock; afterwards the day's program lies on the left,
+/// and on the right the chart of the race with why your horse finished where it did.
 /// </summary>
 public partial class RaceDayPage : Page
 {
 	private static int _race;
 
+	/// <summary>What is seen before the race.</summary>
+	private PaddockView _paddock;
+
+	public override bool ShowsPlace => _paddock != null;
+
 	private static SeasonEngine E => Game.Engine;
 	private static SeasonState S => Game.S;
 
-	private static bool Mine(RaceCard race) => race.Entries.Any(e => S.Horse(e.Horse).Stable == SeasonState.Mine || WasMine(race, e.Horse));
+	internal static bool Mine(RaceCard race) => race.Entries.Any(e => S.Horse(e.Horse).Stable == SeasonState.Mine || WasMine(race, e.Horse));
 
 	/// <summary>A horse of yours that was claimed out of the race ran in your colours all the same.</summary>
 	private static bool WasMine(RaceCard race, int horse) => E.Outcomes.TryGetValue(race.Id, out var outcome) && outcome.Reviews.Exists(r => r.Horse == horse);
 
-	private static List<RaceCard> Today => [.. S.ThisWeek];
+	internal static List<RaceCard> Today => [.. S.ThisWeek];
 
 	public override void Refresh()
 	{
-		this.Clear();
 		if (S.Race(_race) is not { } race || race.Week != S.Week)
 			race = Today.FirstOrDefault(r => Mine(r) && !E.Outcomes.ContainsKey(r.Id)) ?? Today.FirstOrDefault();
 		_race = race?.Id ?? 0;
-		AddChild(Sheet.Of(Program(), 20).Place(0, 0, 0, 1, 14, 14, 424, -14));
-		var page = race == null ? Say.Quote("No racing today.", 20) : E.Outcomes.TryGetValue(race.Id, out var outcome) ? Chart(outcome) : Runners(race);
-		AddChild(Sheet.Of(page, 22).Place(0, 0, 1, 1, 438, 14, -14, -14));
+		var waits = race != null && !E.Outcomes.ContainsKey(race.Id);
+		if (waits && _paddock?.Race == race)
+		{
+			_paddock.Refresh();
+			return;
+		}
+		this.Clear();
+		_paddock = null;
+		if (waits)
+			AddChild(_paddock = PaddockView.Of(this, race));
+		else
+		{
+			AddChild(Sheet.Of(Program(), 20).Place(0, 0, 0, 1, 14, 14, 424, -14));
+			AddChild(Sheet.Of(race == null ? Say.Quote("No racing today.", 20) : Chart(E.Outcomes[race.Id]), 22).Place(0, 0, 1, 1, 438, 14, -14, -14));
+		}
+		Frame.Behind();
 	}
+
+	/// <summary>Turns to another race of the day.</summary>
+	internal void Turn(RaceCard race)
+	{
+		_race = race.Id;
+		Refresh();
+	}
+
+	/// <summary>What it is like outside.</summary>
+	internal static string Sky => S.Wet switch { 0 => "A dry day.", 1 => "Rain overnight, drying out.", 2 => "Rain all morning.", _ => "It is pouring." };
 
 	// ---- The day ----
 
@@ -48,16 +76,15 @@ public partial class RaceDayPage : Page
 		var rows = Lay.Column(4);
 		foreach (var race in Today)
 			rows.AddChild(Row(race));
-		var wet = S.Wet switch { 0 => "A dry day.", 1 => "Rain overnight, drying out.", 2 => "Rain all morning.", _ => "It is pouring." };
 		var waiting = Today.Count(r => Mine(r) && !E.Outcomes.ContainsKey(r.Id));
 		var home = Buttons.Primary(waiting > 0 ? "Skip the rest and go home" : "Home to the barn", () => End(waiting), "stall");
 		home.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		if (waiting > 0)
 			home.ThemeTypeVariation = "";
-		return Lay.Column(8, Say.Title(track.Name, 28), Say.Data($"Saturday of week {S.Week}. {wet} {Words.Rail(S.Rail)}.", 16, Skin.InkSoft), Sheet.Rule(), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall(), home);
+		return Lay.Column(8, Say.Title(track.Name, 28), Say.Data($"Saturday of week {S.Week}. {Sky} {Words.Rail(S.Rail)}.", 16, Skin.InkSoft), Sheet.Rule(), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall(), home);
 	}
 
-	private void End(int waiting)
+	internal void End(int waiting)
 	{
 		void Go() => Frame.Do(E.EndRaceDay(), "page");
 		if (waiting == 0)
@@ -78,72 +105,13 @@ public partial class RaceDayPage : Page
 			names.AddChild(Lay.Row(6, Cloth.Of(entry.Post, 18), Say.Bold(text, 16, Skin.Burgundy)));
 		}
 		var number = Lay.Panel(Skin.Box(run ? Skin.InkSoft : Mine(race) ? Skin.Burgundy : Skin.Green, 3), Say.Bold(race.Number.ToString(), 18, Skin.Paper, HorizontalAlignment.Center)).Sized(28, 28).Top();
-		return Pick.Row(Lay.Row(10, number, names, run ? Icons.Icon("check", 16, Skin.GreenMid) : Lay.Gap(1)), race.Id == _race, () =>
-		{
-			_race = race.Id;
-			Refresh();
-		});
+		return Pick.Row(Lay.Row(10, number, names, run ? Icons.Icon("check", 16, Skin.GreenMid) : Lay.Gap(1)), race.Id == _race, () => Turn(race));
 	}
 
 	// ---- Before the race ----
 
-	private Control Runners(RaceCard race)
-	{
-		var field = race.Entries.OrderBy(e => e.Post).ToList();
-		var horses = field.Select(e => S.Horse(e.Horse)).ToList();
-		var going = E.GoingFor(race);
-		var pace = Form.Pace(horses);
-		var picks = field.OrderByDescending(e => Form.Public(S.Horse(e.Horse), race.Furlongs, race.Surface) ?? 40).Take(3).ToList();
-		var course = Game.Content.Track(race.Track).Courses.First(c => c.Surface == race.Surface).Build();
-
-		var picked = Lay.Row(6, Say.Bold("Clocker's selections", 16, Skin.InkSoft));
-		foreach (var entry in picks)
-			picked.AddChild(Cloth.Of(entry.Post, 22));
-		var head = Lay.Row(18, Lay.Column(2, Say.Head($"Race {race.Number}"), Say.Title(Conditions.Title(race), 28, race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Ink),
-			Say.Data($"{Units.DistanceName(race.Furlongs)}, {Words.Surface(race.Surface)} ({going.ToString().ToLowerInvariant()}). {Words.Money(race.Purse)}. {Words.Who(race)}.", 17, Skin.InkSoft), picked).Wide(), TrackMap.Of(course, race.Furlongs, 200));
-
-		var rows = Lay.Column(0);
-		foreach (var entry in field)
-			rows.AddChild(Runner(race, entry));
-
-		var column = Lay.Column(8, head, Sheet.Rule(), Lay.Row(16, PaceMap(field, horses).Wide(), Lay.Column(0, Say.Bold($"Early pace: {pace.Word}", 17, Skin.Burgundy), Say.Para(pace.Text, 16)).Sized(330)),
-			Lay.Column(2, Lay.Pad(Line(Lay.Gap(54, 1), "HORSE", "", "TRAINER", "RIDER", "LBS", "STYLE", "RECORD", "LAST", "FIGURES", Lay.Gap(48, 1), 13, Skin.InkSoft), 6, 0, 14, 0), Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall()).Tall());
-		foreach (var entry in field.Where(e => S.Horse(e.Horse).Stable == SeasonState.Mine))
-			column.AddChild(Paddock(race, entry));
-		var watch = Buttons.Primary(Mine(race) ? "To the gate" : "Watch it", () => Run(race, watch: true), "flag", sound: "bell_small");
-		watch.AddThemeFontSizeOverride("font_size", 24);
-		column.AddChild(Lay.Row(10, Lay.Push(), Buttons.Make("Only the result", () => Run(race, watch: false), icon: "ledger"), watch));
-		return column;
-	}
-
-	private Control Runner(RaceCard race, Entry entry)
-	{
-		var horse = S.Horse(entry.Horse);
-		var stable = S.Stables[horse.Stable];
-		var mine = horse.Stable == SeasonState.Mine;
-		var jockey = Game.Content.Jockeys[entry.Jockey];
-		var row = Line(Lay.Row(4, Cloth.Of(entry.Post, 24), Badge.Of(stable.Silks, 26)).Sized(54), horse.Name, Words.Kind(horse), stable.Trainer, Words.Rider(jockey), $"{entry.Weight - jockey.Allowance}", Words.Style(horse),
-			horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), Words.Finishes(horse, 4), Words.LastFigures(horse), Slim(Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id))).Sized(48), 16, mine ? Skin.Burgundy : Skin.Ink);
-		Control lines = row;
-		var remark = race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one." : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: {Words.Likely(horse, race)}." : "";
-		if (remark != "" && !mine)
-			lines = Lay.Column(-4, row, Lay.Pad(Say.Data(remark, 15, Skin.GreenMid), 64, 0, 0, 0));
-		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.40f : 0.05f), 3), Lay.Pad(lines, 6, 2, 6, 2));
-	}
-
-	/// <summary>One line of the program. The heading has the same columns.</summary>
-	private HBoxContainer Line(Control badge, string horse, string kind, string trainer, string rider, string weight, string style, string record, string last, string figures, Control form, int size, Color color)
-	{
-		var heading = size < 15;
-		Color? ink = heading ? color : null;
-		var (sort, starts) = (Say.Cell(kind, 122, size - (heading ? 0 : 1), Skin.InkSoft), Say.Cell(record, 68, size, ink));
-		sort.Visible = starts.Visible = !Lay.Narrow(this);
-		return Lay.Row(9, badge, Say.Cell(horse, 60, size + (heading ? 0 : 2), color, bold: true).Wide(1.2f), sort, Say.Cell(trainer, 60, size, ink).Wide(1.2f), Say.Cell(rider, 60, size, ink).Wide(1.1f), Say.Cell(weight, 28, size, ink),
-			Say.Cell(style, 88, size, ink), starts, Say.Cell(last, 58, size, ink), Say.Cell(figures, 66, size, ink, bold: !heading), form);
-	}
-
 	/// <summary>A button no higher than its row of the table.</summary>
-	private static Button Slim(Button button)
+	internal static Button Slim(Button button)
 	{
 		foreach (var state in new[] { "normal", "hover", "pressed", "focus" })
 		{
@@ -157,7 +125,7 @@ public partial class RaceDayPage : Page
 	}
 
 	/// <summary>Who should be where early on, from front to back.</summary>
-	private static Control PaceMap(List<Entry> field, List<Horse> horses)
+	internal static Control PaceMap(List<Entry> field, List<Horse> horses)
 	{
 		var map = Lay.Row(6);
 		RunStyle?[] places = [RunStyle.FrontRunner, RunStyle.Stalker, RunStyle.MidPack, RunStyle.Closer];
@@ -174,25 +142,7 @@ public partial class RaceDayPage : Page
 		return map;
 	}
 
-	/// <summary>Last words before the riders go up.</summary>
-	private Control Paddock(RaceCard race, Entry entry)
-	{
-		var horse = S.Horse(entry.Horse);
-		var word = Condition.Word(horse);
-		var feel = word switch
-		{
-			"Spot on" => "walks round the paddock like the race is already won",
-			"Sharp" => "is on the toes and bright in the eye",
-			"Fresh" => "is full of beans, perhaps a little too fresh",
-			"Tired" or "Dull" => "looks a little flat today",
-			"Short of work" => "is carrying a bit of condition still",
-			_ => "looks well",
-		};
-		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.72f), 5, Skin.Brass, 1, 10), Lay.Row(16, HorsePicture.Of(horse, 122, 146).Top(),
-			Lay.Column(4, Lay.Row(8, Cloth.Of(entry.Post, 22), Say.Bold($"{horse.Name} {feel}.", 18)), new OrdersView { Frame = Frame, Horse = horse, Race = race }).Wide()));
-	}
-
-	private void Run(RaceCard race, bool watch)
+	internal void Run(RaceCard race, bool watch)
 	{
 		var outcome = E.Run(race.Id);
 		Game.Save();
@@ -235,11 +185,7 @@ public partial class RaceDayPage : Page
 		column.AddChild(table.Tall());
 
 		var next = Today.FirstOrDefault(r => Mine(r) && !E.Outcomes.ContainsKey(r.Id));
-		column.AddChild(Lay.Row(10, Lay.Push(), next != null ? Buttons.Primary($"On to race {next.Number}", () =>
-		{
-			_race = next.Id;
-			Refresh();
-		}, "right") : Buttons.Primary("Home to the barn", () => End(0), "stall")));
+		column.AddChild(Lay.Row(10, Lay.Push(), next != null ? Buttons.Primary($"On to race {next.Number}", () => Turn(next), "right") : Buttons.Primary("Home to the barn", () => End(0), "stall")));
 		return column;
 	}
 

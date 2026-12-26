@@ -1,8 +1,10 @@
 shader_type spatial;
 // One person, clothes and all. CUSTOM0 is the place on them at rest (upright, looking along +Z, the arms held out), and in w
 // the garment by its number in Person.Every: 0 skin, 1 short hair, 2 bob, 3 bun, 4 shirt, 5 trousers, 6 skirt, 7 calves, 8 shoes,
-// 9 hands, 10 vest, 11 jacket, 12 tie, 13 flat cap, 14 cap, 15 felt hat, 16 sun hat, 17 helmet.
+// 9 hands, 10 vest, 11 jacket, 12 tie, 13 flat cap, 14 cap, 15 felt hat, 16 sun hat, 17 helmet, 18 a jockey's cap,
+// 19 its goggles and chin strap.
 #include "noise.gdshaderinc"
+#include "cloth.gdshaderinc"
 #include "silks.gdshaderinc"
 #include "face.gdshaderinc"
 
@@ -45,6 +47,9 @@ varying vec4 rest;
 void vertex() {
 	rest = CUSTOM0;
 	rest.xyz /= size;
+	// Under a jockey's cap the hair lies flat.
+	if (weave == 3 && rest.w > 0.5 && rest.w < 3.5)
+		VERTEX -= NORMAL * 0.013 * smoothstep(1.625, 1.665, rest.y);
 	if (joy > 0.0 && rest.w < 0.5)
 		VERTEX += NORMAL * joy * cheeks((rest.xyz - vec3(0.0, 1.654, 0.016)) / (size < 0.97 ? 1.01 : 1.0));
 }
@@ -83,6 +88,12 @@ void fragment() {
 			float rim = smoothstep(0.052, 0.036, h.y) * smoothstep(-0.050, -0.030, h.y) * smoothstep(0.022, 0.002, h.z);
 			c = mix(c, grown * bristle, bald * rim * 0.95);
 			shine += 0.25 * bald * smoothstep(0.05, 0.09, h.y);
+			if (weave == 3 && p.y < 1.531 - 0.10 * p.z) {
+				// The white stock a jockey wears under the silks.
+				c = vec3(0.84, 0.82, 0.78) * (1.0 - 0.16 * near * smoothstep(0.35, 0.10, abs(fract(p.y / 0.0125) - 0.5)));
+				rough = 0.85;
+				shine = 0.2;
+			}
 		} else if (piece == 9 && gloves)
 			c = vec3(0.13, 0.085, 0.055);
 		else if (piece == 9)
@@ -98,7 +109,9 @@ void fragment() {
 		vec2 d = vec2(0.6428, -0.7660);
 		vec2 out_ = vec2(side - 0.176, p.y - 1.414);
 		float down = dot(out_, d);
-		bool arm = down > 0.045 && abs(dot(out_, vec2(0.7660, 0.6428))) < 0.068;
+		// The sleeve is set in at the armhole, from the top of the shoulder to the armpit.
+		float hole = side - mix(0.198, 0.156, smoothstep(1.275, 1.345, p.y));
+		bool arm = hole > 0.0;
 		vec2 at = arm ? vec2(down, atan(dot(out_, vec2(0.7660, 0.6428)), p.z + 0.02) * 0.055) : vec2(p.y, p.x);
 		c = shirt;
 		if (weave == 1) {
@@ -109,8 +122,12 @@ void fragment() {
 		} else if (weave == 2)
 			c = mix(shirt, thread, smoothstep(0.32, 0.38, abs(fract(at.y / 0.022) - 0.5)) * (1.0 - smoothstep(0.006, 0.016, px)) + 0.3 * smoothstep(0.006, 0.016, px));
 		else if (weave == 3) {
-			vec2 body = vec2(atan(p.x, p.z) / TAU + 0.5, clamp((1.47 - p.y) / 0.45, 0.0, 1.0));
-			c = arm ? silk_sleeve(vec2(0.5, clamp(down / 0.52, 0.0, 1.0)), sleeves, sleeve_main, sleeve_second) : silk_body(body, pattern, main_colour, second_colour);
+			// Laid out as on the rider in the saddle: from the breast bone round by the left, and from the belt to the collar.
+			vec2 body = vec2(fract(atan(p.x, p.z) / TAU + 1.0), (p.y - 1.0) / 0.47);
+			vec2 sleeve = vec2(0.5 + atan(p.z, dot(out_, vec2(0.7660, 0.6428))) / TAU, down / 0.52);
+			c = arm ? silk_sleeve(sleeve, sleeves, sleeve_main, sleeve_second) : silk_body(body, pattern, main_colour, second_colour);
+			NORMAL = creased(NORMAL, VERTEX, 0.0095 * silk_folds(arm ? sleeve : body, arm) * (1.0 - smoothstep(0.005, 0.014, px)));
+			c *= 1.0 - 0.30 * near * smoothstep(0.0016, 0.0006, abs(hole)) * step(1.28, p.y);
 			rough = 0.42;
 			shine = 0.45;
 		}
@@ -189,6 +206,25 @@ void fragment() {
 		rough = 0.24;
 		shine = 0.55;
 		c = mix(c, vec3(0.02), step(h.y, 0.030) * step(length(h.xz), 0.200) * 0.75);
+	} else if (piece == 18) {
+		// The silk over a jockey's helmet, as in the saddle (rider.gdshader): the panels, the button on top and the peak.
+		vec3 at = h - vec3(0.0, 0.030, -0.008);
+		vec2 around = vec2(at.x, -at.z);
+		float up = atan(at.y - 0.05 * at.z, length(around)) / (0.5 * PI);
+		bool button = length(around) < 0.022;
+		bool peak = at.z > 0.100 && up < 0.42;
+		c = button ? cap_second : peak ? cap_main : silk_cap(vec2(atan(around.x, around.y) / TAU + 0.5, clamp(up, 0.0, 1.0)), cap, cap_main, cap_second);
+		// The seams where the panels meet under the button.
+		float panel = abs(fract(atan(around.x, around.y) / TAU * 4.0) - 0.5) * length(around);
+		c *= 1.0 - 0.22 * near * smoothstep(0.0022, 0.0008, panel) * step(0.02, at.y) * float(!button);
+		rough = 0.38;
+		shine = 0.5;
+	} else if (piece == 19) {
+		// Dark glass in a black rim; the straps are cloth.
+		bool glass = h.y > 0.060 && h.z > 0.030;
+		c = glass ? mix(vec3(0.020, 0.022, 0.028), vec3(0.10, 0.12, 0.15), smoothstep(0.075, 0.115, h.y)) : vec3(0.030, 0.029, 0.032);
+		rough = glass ? 0.10 : 0.7;
+		shine = glass ? 0.8 : 0.25;
 	} else if (piece >= 13) {
 		c = hat;
 		if (piece == 13)
@@ -211,7 +247,7 @@ void fragment() {
 		}
 		dark *= 1.0;
 	}
-	if (piece != 0 && piece != 9 && piece != 17)
+	if (piece != 0 && piece != 9 && piece < 17)
 		dark *= 0.90 + 0.10 * smoothstep(0.0, 0.5, p.y);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = c * dark * mix(1.0, 0.78, wet) * (1.0 + 0.22 * edge);
