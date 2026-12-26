@@ -188,7 +188,7 @@ public partial class RaceDayPage : Page
 			"Short of work" => "is carrying a bit of condition still",
 			_ => "looks well",
 		};
-		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.72f), 5, Skin.Brass, 1, 10), Lay.Row(16, HorsePicture.Of(horse, 110, 84),
+		return Lay.Panel(Skin.Box(Skin.BrassLight.Lerp(Skin.Paper, 0.72f), 5, Skin.Brass, 1, 10), Lay.Row(16, HorsePicture.Of(horse, 122, 146).Top(),
 			Lay.Column(4, Lay.Row(8, Cloth.Of(entry.Post, 22), Say.Bold($"{horse.Name} {feel}.", 18)), new OrdersView { Frame = Frame, Horse = horse, Race = race }).Wide()));
 	}
 
@@ -255,7 +255,7 @@ public partial class RaceDayPage : Page
 		foreach (var reason in review.Reasons.Take(4))
 			text.AddChild(Lay.Row(8, Say.Bold(reason.What, 16, Skin.InkSoft).Sized(82).Top(), new Balance { Lengths = reason.Lengths }.Sized(150, 18).Top(), Say.Para(reason.Text, 16)));
 		text.AddChild(Lay.Row(8, Icons.Icon("eye", 17, Skin.Brass).Top(), Say.Para(review.Lesson, 16, Skin.InkSoft)));
-		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.45f), 5, Skin.PaperEdge, 1, 12), Lay.Row(16, HorsePicture.Of(horse, 130, 104).Top(), text.Wide()));
+		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.45f), 5, Skin.PaperEdge, 1, 12), Lay.Row(16, HorsePicture.Of(horse, 146, 178).Top(), text.Wide()));
 	}
 
 	/// <summary>Lengths gained to the right in green, lost to the left in burgundy.</summary>

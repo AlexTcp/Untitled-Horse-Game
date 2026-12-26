@@ -45,9 +45,8 @@ public static class HorsePage
 		var insight = mine || sale != null || s.Scouted.ContainsKey(horse.Id);
 
 		// Left: the picture and who it is.
-		// From its first win on, the picture is the one that was taken that day.
 		var wins = s.Pictures.Where(p => p.Horse == horse.Id).Reverse().ToList();
-		var left = Lay.Column(8, HorsePicture.Of(horse, 400, 250, wins.Count > 0 ? Barn.Shot.Win : Barn.Shot.Side), Plate.Of(horse.Name, 24, 400));
+		var left = Lay.Column(8, HorsePicture.Of(horse, 400, 340), Plate.Of(horse.Name, 24, 400));
 		left.AddChild(Say.Data($"{Words.Kind(horse)}{(horse.BarnName != "" && mine ? $"  ·  \"{horse.BarnName}\" in the barn" : "")}", 18, Skin.Ink, HorizontalAlignment.Center));
 		left.AddChild(Say.Data($"By {horse.Sire} out of {horse.Dam}, by {horse.DamSire}", 17, Skin.InkSoft, HorizontalAlignment.Center));
 		left.AddChild(Lay.Row(8, Lay.Push(), Badge.Of(stable.Silks, 30), Say.Data(mine ? stable.Name : $"{stable.Trainer}, {stable.Name}", 17), Lay.Push()));
@@ -73,6 +72,7 @@ public static class HorsePage
 		{
 			left.AddChild(Sheet.Hair());
 			left.AddChild(Say.Head(wins.Count == 1 ? "A win this season, in your silks" : $"{wins.Count} wins this season, in your silks"));
+			left.AddChild(HorsePicture.Of(horse, 400, 250, Barn.Shot.Win));
 			foreach (var win in wins)
 				left.AddChild(Say.Para($"Week {win.Week}: {win.Race}, by {Units.Margin(win.Margin)}. {win.Jockey} up.", 16, win.Big ? Skin.Burgundy : Skin.InkSoft));
 		}

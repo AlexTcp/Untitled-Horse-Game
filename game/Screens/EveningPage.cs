@@ -30,7 +30,7 @@ public partial class EveningPage : Page
 		foreach (var horse in S.Horses.Where(h => h.LastRace is { } l && l.Week == S.Week && l.StableWas == SeasonState.Mine && l.Finish > 1))
 		{
 			var line = horse.LastRace;
-			var row = Lay.Row(12, HorsePicture.Of(horse, 84, 62), Lay.Column(-2, Say.Bold($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)} of {line.Field}", 19), Say.Data($"{(line.Stakes && line.RaceName != "" ? line.RaceName : line.Class)}, {Units.ShortDistance(line.Furlongs)}, beaten {Units.Margin(line.Behind)}. Figure {line.Figure}{(line.Earned > 0 ? $", {Words.Money(line.Earned)}" : "")}", 16, Skin.InkSoft), Say.Quote(Sentence(line.Note), 16)).Wide());
+			var row = Lay.Row(12, HorsePicture.Of(horse, 84, 76), Lay.Column(-2, Say.Bold($"{horse.Name}, {SeasonEngine.Ordinal(line.Finish)} of {line.Field}", 19), Say.Data($"{(line.Stakes && line.RaceName != "" ? line.RaceName : line.Class)}, {Units.ShortDistance(line.Furlongs)}, beaten {Units.Margin(line.Behind)}. Figure {line.Figure}{(line.Earned > 0 ? $", {Words.Money(line.Earned)}" : "")}", 16, Skin.InkSoft), Say.Quote(Sentence(line.Note), 16)).Wide());
 			column.AddChild(row);
 		}
 		if (S.Results.All(r => r.Week != S.Week || !r.Mine))
@@ -120,7 +120,7 @@ public partial class EveningPage : Page
 			var bars = Lay.Column(4, Meter.Slim(Skin.Fitness, horse.Fitness, horse.Fitness, ready.Fitness), Meter.Slim(Skin.Freshness, horse.Freshness, horse.Freshness, ready.Freshness), Meter.Slim(Skin.Edge, horse.Edge, horse.Edge, ready.Edge));
 			var text = Lay.Column(4, Lay.Row(6, Say.Bold(horse.Name, 17).Wide(), Say.Data(word, 16, ink)), bars);
 			text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 62), text.Wide()).Wide().Hint("Fitness, freshness and edge tonight. The marks are what a horse needs to race its best."));
+			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 76), text.Wide()).Wide().Hint("Fitness, freshness and edge tonight. The marks are what a horse needs to race its best."));
 		}
 		column.AddChild(stalls);
 	}
@@ -151,7 +151,7 @@ public partial class EveningPage : Page
 			var record = runs.Count == 0 ? "Did not start this season" : $"{runs.Count}: {string.Join("-", Enumerable.Range(1, 3).Select(place => runs.Count(l => l.Finish == place)))}, {Words.Money(runs.Sum(l => l.Earned))}";
 			var text = Lay.Column(-2, Say.Bold(horse.Name, 19), Say.Data(record, 17), Say.Data(best != null ? $"{(best.Big ? "Won the" : "Best day:")} {best.Race}" : runs.Count > 0 ? "Always tried" : "There is next year", 16, best is { Big: true } ? Skin.Burgundy : Skin.InkSoft));
 			text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 62), text.Wide()).Wide());
+			stalls.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 76), text.Wide()).Wide());
 		}
 		column.AddChild(stalls);
 	}

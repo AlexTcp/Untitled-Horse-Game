@@ -84,6 +84,24 @@ Three grades of day (`RaceShow.Occasion`): 1 an ordinary race, 2 a stakes race, 
 - **Paper** in the winner's colours, brass, cream and burgundy is shot up along both rails just ahead of the winner as it
   runs on. Every piece flies by a formula of the time since its shot (`confetti.gdshader`), so a pause, a seek and the slow motion work.
 
+## Portraits
+
+Every page that shows a horse shows its portrait: head and upper neck, painted, in a gilt frame (`Ui/HorsePicture.cs`).
+`Barn/Studio.cs` makes each one from the 3D figure, once, a few frames after a page first asks for it.
+
+- A dark room with one window: a warm spot from the side falls on the head, the neck comes out of the dark and the
+  shoulder stays in it, a weak cool light from behind draws the crest. The horse looks to the right, toward the text.
+- The cloth behind (`backdrop.gdshader`) is dark and deep in colour, chosen against the coat: two to four for each coat, and
+  always the same one for the same horse.
+- Then the picture is gone over with a brush (`painting.gdshader`): strokes follow the form, edges stay sharp, the brush
+  is fine round the eye, and ridges of paint catch a little light.
+- The eye of the model has a brown iris that glows in its lower half, a lying pupil and one catch light, all from
+  `horse.gdshader`. Small on the screen they fade out by themselves.
+- Portraits stand upright, about four to five; the frame is a twentieth of the shorter side. Small ones hang in better
+  light (`HorsePicture`), or their shadows would swallow the horse.
+- Out of doors stays only the picture of a win.
+- `demo=Gallery week=9 wide=196 high=245` shows the portraits of a season side by side.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:

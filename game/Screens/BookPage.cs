@@ -265,7 +265,7 @@ public partial class BookPage : Page
 			if (no != null)
 				text.AddChild(Say.Data(no + ".", 16, Skin.Burgundy));
 		}
-		var row = Lay.Row(12, HorsePicture.Of(horse, 84, 62).Top(), text, action);
+		var row = Lay.Row(12, HorsePicture.Of(horse, 84, 76).Top(), text, action);
 		var column = Lay.Column(8, row);
 		if (entry != null)
 		{

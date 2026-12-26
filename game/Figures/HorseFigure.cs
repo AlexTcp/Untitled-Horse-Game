@@ -255,6 +255,16 @@ public partial class HorseFigure : Node3D
 		return (Place(head) * _model.RestInModel(head).AffineInverse() * _model.Front).Z * Height;
 	}
 
+	/// <summary>Where its right eye is in the pose shown now, in the space the figure stands in.</summary>
+	public Vector3 Eye
+	{
+		get
+		{
+			var head = _neck[^1];
+			return Transform * (_horse.Transform * (Place(head) * _model.RestInModel(head).AffineInverse() * new Vector3(-0.105f, 1.757f, 1.243f)));
+		}
+	}
+
 	/// <summary>
 	/// How far in front of the origin a hoof stands halfway through its time on the ground, at a gallop on the left lead.
 	/// The legs: fore left, fore right, hind left, hind right.

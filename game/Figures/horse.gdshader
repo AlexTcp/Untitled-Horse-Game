@@ -97,14 +97,18 @@ void vertex() {
 	rest = CUSTOM0;
 	lie = CUSTOM1;
 	int part = int(CUSTOM0.w + 0.5);
+	vec3 p = CUSTOM0.xyz;
+	float crest = frame.z * around(p, vec2(0.82, 1.62), vec2(0.36, 0.30)) * (0.45 + 0.55 * smoothstep(1.45, 1.75, p.y - 0.4 * (p.z - 0.8)));
 	if (part == 0) {
-		vec3 p = CUSTOM0.xyz;
 		float out_ = frame.x * max(around(p, vec2(-0.57, 1.26), vec2(0.30, 0.42)), 0.8 * around(p, vec2(-0.60, 0.84), vec2(0.17, 0.22)))
 			+ frame.y * max(around(p, vec2(0.50, 1.10), vec2(0.17, 0.24)), 0.7 * around(p, vec2(0.52, 0.80), vec2(0.13, 0.22)))
-			+ frame.z * around(p, vec2(0.82, 1.62), vec2(0.36, 0.30)) * (0.45 + 0.55 * smoothstep(1.45, 1.75, p.y - 0.4 * (p.z - 0.8)))
+			+ crest
 			+ profile * around(p, vec2(1.375, 1.695), vec2(0.17, 0.17)) * smoothstep(0.25, 0.75, abs(NORMAL.z) + abs(NORMAL.y)) * step(1.3, p.z + 0.5 * (p.y - 1.6));
 		VERTEX += NORMAL * out_;
 		VERTEX.y += frame.w * smoothstep(1.12, 0.90, p.y) * smoothstep(-0.42, -0.10, p.z) * smoothstep(0.30, 0.05, p.z);
+	} else if (part == 1 && p.z > 0.0) {
+		// The mane lies on a neck that may be fuller than the model's.
+		VERTEX += NORMAL * (crest + 0.004 * smoothstep(1.16, 1.02, p.z));
 	}
 }
 
@@ -155,6 +159,11 @@ void fragment() {
 		}
 		bool nose = skin.z > 1.2 && skin.y < 1.85;
 		float black = smoothstep(0.08, 0.80, COLOR.r + 0.10 * strand * step(0.05, COLOR.r));
+		if (nose) {
+			// It darkens slowly down the face to the lips. (Metres from the poll.)
+			float down = dot(skin - vec3(0.0, 1.93, 1.15), vec3(0.0, -0.7558, 0.6548));
+			black = smoothstep(0.36, 0.565, down + 0.05 * (noise(skin.zy * 31.0 + own.xy * 7.0) - 0.5) + 0.02 * strand);
+		}
 		c = mix(c, nose ? muzzle : points, black);
 		// White: its skin shows pink round the lips.
 		float white = marking(UV + vec2(0.012, 0.010) * strand);
@@ -190,8 +199,20 @@ void fragment() {
 		rough = 0.36;
 		gleam = vec3(0.7, 0.0, 0.3);
 	} else {
-		// Dark brown and moist. More shine than this mirrors the whole sky, and the eye turns pale blue.
-		c = vec3(0.030, 0.014, 0.008);
+		// The eyeball, in measures of its own: across along the lids, up, and out. A dark brown iris, a pupil that lies on its
+		// side, and light that comes in from above and glows in the lower half.
+		vec3 ball = (vec3(abs(skin.x), skin.yz) - vec3(0.0740, 1.7537, 1.2366)) / 0.031;
+		vec2 at = vec2(dot(ball, vec3(-0.0610, -0.7243, 0.6868)), dot(ball, vec3(-0.2394, 0.6786, 0.6944)));
+		float fine = max(fwidth(at.x), fwidth(at.y));
+		float iris = 1.0 - smoothstep(0.70 - fine, 0.78 + fine, length(at));
+		float pupil = 1.0 - smoothstep(0.85, 1.15 + 3.0 * fine, length(at / vec2(0.44, 0.23)));
+		float glow = smoothstep(0.35, -0.55, at.y) * (0.75 + 0.5 * noise(vec2(atan(at.y, at.x) * 9.0, 3.0)));
+		c = mix(vec3(0.110, 0.080, 0.066), mix(vec3(0.026, 0.011, 0.006), vec3(0.190, 0.072, 0.022), glow), iris);
+		c = mix(c, vec3(0.004, 0.004, 0.006), pupil * iris);
+		// The window, or the sky, in it.
+		float glint = 1.0 - smoothstep(0.75, 1.15 + 2.0 * fine, length((at - vec2(-0.16, 0.34)) / vec2(0.17, 0.12)));
+		c = mix(c, vec3(1.0), glint * smoothstep(0.55, 0.15, fine));
+		// More shine than this mirrors the whole sky, and the eye turns pale blue.
 		rough = 0.13;
 		gleam = vec3(0.8, 0.0, 0.0);
 	}

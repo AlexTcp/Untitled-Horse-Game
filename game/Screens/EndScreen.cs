@@ -38,7 +38,7 @@ public partial class EndScreen : Control
 		right.AddChild(Sheet.Rule());
 		right.AddChild(Say.Title("What became of them", 26));
 		foreach (var horse in S.MyHorses)
-			right.AddChild(Lay.Row(12, HorsePicture.Of(horse, 96, 72), Lay.Column(0, Say.Bold(horse.Name, 19), Say.Para(Game.Engine.Epilogue(horse), 17)).Wide()));
+			right.AddChild(Lay.Row(12, HorsePicture.Of(horse, 84, 98), Lay.Column(0, Say.Bold(horse.Name, 19), Say.Para(Game.Engine.Epilogue(horse), 17)).Wide()));
 		AddChild(Sheet.Of(Lay.Scroll(Lay.Pad(right, 0, 0, 10, 0)), 24).Place(0.42f, 0, 1, 1, 8, 20, -20, -20));
 	}
 
