@@ -256,6 +256,23 @@ The horses for sale are led round the ring of a sales pavilion in the evening (`
 - Everybody comes in the opening week of a meet. In other weeks half of the steps are empty.
 - `demo=Sales seed=5 week=9` opens the sale of an opening week, `seed=5 week=1` one with stalls and money to buy.
 
+## The names board
+
+The standings hang on a painted board beside the paddock (`Race/NamesBoard.cs`), in the morning before the races, in the afternoon on race day and in
+the evening light afterwards. The leaflet at the left (`Screens/StandingsPage.cs`) says what the season is about, which horses to beat, and the results.
+
+- Every track has painted its own: green with cream at Cinder Creek, navy in a white frame at Alder Point, burgundy in walnut at Old Meridian.
+- The nine stables that race here all the time have a plank each, painted in the colours of their silks (`BoardPaint.Plank`). Letters take the second
+  colour, made darker or lighter until they can be told from the ground. Visitors are on the board only once they have won, in chalk on the slate.
+- What stays is painted (title, heads, names), what is counted hangs on hooks as enamel numbers (place, wins), what changes every week is chalk (seconds,
+  thirds, points, purses, the arrows for places won and lost). Yours is the one with a brass edge, a brass number and yellow chalk.
+- After a day of racing the board first shows how the names hung before it, and then rehangs them, from the bottom up, with a knock for each
+  (`NameBoard.Of` in `core` knows who was where). It does so once; with calm motion the names simply hang where they belong.
+- All lettering is drawn flat into pictures of 560 dots to the metre (`BoardPaint`), and the shaders `board_face` and `board_sign` lay it on wood, slate
+  and enamel. The height of a hook, the size of a plank and the columns are constants in `NamesBoard` and must match `build_board.py`.
+- The place is the paddock with nobody at the fences (`RaceShow.Occasion` 0): up to three of your own horses are walked round behind the board.
+- `demo=Standings seed=5 week=8` opens the green board with many visitors, `week=13 until=runner` the blue one, `week=20` the burgundy one.
+
 ## Portraits of the people
 
 Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn
@@ -475,6 +492,8 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `yard_end.glb`, `yard_loft.glb`, `yard_vane.glb` | The end of the row, the gable with the hay door over its middle, the horse that shows the wind |
 | `flower_tub.glb`, `pumpkins.glb`, `trough.glb` | What stands about in the yard |
 | `sales_wall.glb`, `sales_door.glb`, `sales_post.glb` | One of the eight sides of the sales pavilion, 8.4 m wide and 10.14 m from its middle, one with the great door, and the post in a corner with its beam to the middle |
+| `board.glb`, `board_plank.glb`, `board_edge.glb`, `board_tile.glb`, `board_hook.glb` | The names board (parts `Face` and `Slate` are painted by the game), a plank for a name, the brass round yours, a number, a hook. Pieces hang from their origin |
+| `paint_pots.glb` | Three tins, a brush and a rag, for whoever is painting |
 | `sales_kerb.glb`, `sales_wheel.glb`, `sales_rostrum.glb`, `sales_stand.glb` | The padded edge of the ring, the wheel of lamps, the desk of the auctioneer with its board, and the steps for the buyers |
 
 ### Placing the pieces

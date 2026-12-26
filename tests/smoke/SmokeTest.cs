@@ -134,6 +134,20 @@ public partial class SmokeTest : Node
 		}
 	}
 
+	/// <summary>Reads the board with the leading trainers, and every leaf of what lies beside it.</summary>
+	private async Task Read(SeasonFrame frame)
+	{
+		await Press(frame, "Standings");
+		foreach (var leaf in new[] { "Horses to beat", "Results", "What you are playing for" })
+		{
+			ButtonsOf(frame).Single(b => b.TooltipText.StartsWith(leaf)).EmitSignal(BaseButton.SignalName.Pressed);
+			await Frames();
+		}
+		var board = frame.FindChildren("NamesBoard", "", true, false).OfType<NamesBoard>().Single();
+		board.ShowAt(60);
+		Check(board.Hung.SequenceEqual(Game.S.Standings().Where(x => !x.Small)), "The names do not hang in the order of the standings");
+	}
+
 	private async Task Title()
 	{
 		_main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate<Main>();
@@ -209,6 +223,8 @@ public partial class SmokeTest : Node
 			await Press(frame, tab);
 			if (tab == "Sales")
 				await Leaf(frame);
+			if (tab == "Standings")
+				await Read(frame);
 		}
 		foreach (var part in new[] { "Stakes calendar", "Week 2", "This week", "The field", "Your horses" })
 			await Press(frame, part);
@@ -248,6 +264,8 @@ public partial class SmokeTest : Node
 		var paper = Paper.Of(s, Game.Content.Track(Game.Content.Meet(s.Week).Track).Name);
 		Check(paper.Horse?.Id == runner.Id, $"The paper is about {paper.Horse?.Name ?? "nobody"}");
 		Check(frame.FindChildren("*", "Label", true, false).Cast<Label>().Any(l => l.Text.Replace('\n', ' ') == paper.Headline), $"\"{paper.Headline}\" is not on the front page");
+		await Read(frame);
+		await Press(frame, "Evening");
 		if (s.Offer.Count > 0)
 			await Press(frame, "None of these");
 		await Press(frame, "On to week 2");

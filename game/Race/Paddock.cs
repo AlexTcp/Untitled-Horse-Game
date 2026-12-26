@@ -33,9 +33,8 @@ public sealed partial class Paddock : Node3D
 	private sealed class Walker
 	{
 		public ShowRunner Runner;
-		public HorseFigure Horse;
-		public Person Groom;
-		public Strap Shank;
+		public Led Pair;
+		public HorseFigure Horse => Pair.Horse;
 
 		/// <summary>Metres round the ring at time 0.</summary>
 		public float Start;
@@ -136,10 +135,10 @@ public sealed partial class Paddock : Node3D
 			horse.Tack(runner.Number, Gear.Of(runner.Look, runner.Silks, runner.Blinkers));
 			horse.Earth(dark.Lerp(light, 0.22f));
 			horse.Soak(_show.Rain ? 0.85f : 0.2f * wetness, 0);
-			var groom = Hire(runner.Mine ? Cast.Groom(people, runner.Silks) : Cast.Groom(rng, runner.Silks));
-			var walker = new Walker { Runner = runner, Horse = horse, Groom = groom, Shank = new Strap(), Clock = rng.Range(0, 40), Start = Enters + (first - i) * step, Spirits = runner.Mine ? spirits?.Invoke(runner.Id) ?? 0 : 0 };
-			AddChild(horse.Lit());
-			AddChild(walker.Shank.Lit());
+			var pair = Led.Create(horse, runner.Mine ? Cast.Groom(people, runner.Silks) : Cast.Groom(rng, runner.Silks));
+			pair.Leader.Soak(_show.Rain ? 0.6f : 0);
+			var walker = new Walker { Runner = runner, Pair = pair, Clock = rng.Range(0, 40), Start = Enters + (first - i) * step, Spirits = runner.Mine ? spirits?.Invoke(runner.Id) ?? 0 : 0 };
+			AddChild(pair);
 			_walkers.Add(walker);
 			if (runner.Mine)
 				_riders[runner.Id] = Waiting(runner);
@@ -151,18 +150,10 @@ public sealed partial class Paddock : Node3D
 		var gone = w.Start + Pace * time;
 		var at = Grounds.Ring.At((float)Mathf.PosMod(gone, Grounds.Ring.Lap(Grounds.Ring.Width / 2)), Grounds.Ring.Width / 2);
 		var clock = time + w.Clock;
-		w.Horse.Transform = new Transform3D(at.Basis * new Basis(Vector3.Up, Mathf.Pi / 2), at.Origin);
 		// A horse that feels well carries its head high and looks at everything. A flat one plods along.
 		var about = 0.16f * (1 + 0.9f * w.Spirits);
-		w.Horse.Show(new Moment
-		{
-			Idle = clock, Jump = HorseFigure.JumpLength, Strides = gone / HorseFigure.WalkStride / w.Horse.Height, Length = (float)HorseFigure.WalkStride, Walk = 1, Reach = -0.16f * w.Spirits,
-			Turn = 0.08f + about * Mathf.Sin((float)clock * 0.47f) * Mathf.Sin((float)clock * 0.19f + 1),
-		});
-		// On its left, at the head: that is toward the middle of the ring.
-		w.Groom.Transform = w.Horse.Transform * new Transform3D(Basis.Identity, new Vector3(0.62f, 0, 1.02f));
-		w.Groom.Show("lead", gone / Person.WalkSpeed / w.Groom.Outfit.Height);
-		w.Shank.Span(w.Horse.Bit(true), w.Groom.Transform * w.Groom.Limb("Hand.R").Origin, 0.05f);
+		var turn = 0.08f + about * Mathf.Sin((float)clock * 0.47f) * Mathf.Sin((float)clock * 0.19f + 1);
+		w.Pair.Walk(new Transform3D(at.Basis * new Basis(Vector3.Up, Mathf.Pi / 2), at.Origin), gone, clock, turn, -0.16f * w.Spirits);
 	}
 
 	// ---- The people ----

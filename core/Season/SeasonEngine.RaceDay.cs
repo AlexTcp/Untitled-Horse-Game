@@ -239,7 +239,7 @@ public sealed partial class SeasonEngine
 			stable.Thirds++;
 		if (position == 1 && race.Type == RaceType.Stakes)
 			stable.StakesWins++;
-		if (field >= FullField)
+		if (field >= NameBoard.FullField)
 		{
 			stable.MeetWins += position == 1 ? 1 : 0;
 			stable.MeetSeconds += position == 2 ? 1 : 0;
@@ -260,9 +260,6 @@ public sealed partial class SeasonEngine
 		stable.Points = Math.Max(0, stable.Points + points);
 		stable.Reputation = Math.Max(0, stable.Reputation + points);
 	}
-
-	/// <summary>Races smaller than this count neither for the title nor with the racing office.</summary>
-	private const int FullField = 4;
 
 	/// <summary>Standing for a finish. A win by class, then shares of it.</summary>
 	public static int Points(RaceCard race, int position)

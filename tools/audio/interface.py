@@ -183,6 +183,19 @@ def nail(r):
     return wet(x, yard(r), 0.10)
 
 
+@sound("hook", trim=0, variants=3)
+def hook(r, i):
+    """A painted name let go on its hook: the ring chinks, the lower edge knocks on the wall, and knocks again until it hangs."""
+    x = np.zeros(samples(0.55))
+    wood = body(r, 190, 2300, 20, 15, slope=-4.5)
+    ring = np.array([2380, 3720, 5650]) * (1 + 0.03 * i)
+    put(x, unit(strike(ring, [0.12, 0.08, 0.05], [1, 0.6, 0.35], 0.25, 0.0004)), 0.002, 0.15)
+    for at, level, soft in ((0.012, 0.85, 0.0014), (0.150 + 0.010 * i, 0.42, 0.0020), (0.252 + 0.014 * i, 0.19, 0.0028)):
+        put(x, unit(strike(*wood, 0.28, soft)), at, level)
+        put(x, burst(r, 0.02, [(700, -2), (2000, 0), (5000, -9), (9000, -26)], 0.007), at, 0.14 * level)
+    return wet(x, yard(r), 0.08)
+
+
 def yard(r):
     """The boards of the barn close by: only a hint of a place."""
     from kit import space

@@ -296,7 +296,7 @@ public partial class SoundCheck : Node
 		Sound.Music("morning");
 		Sound.Ambience("barn");
 		await Wait(5);
-		foreach (var name in new[] { "click", "page", "draw", "play", "stamp", "canter", "munch", "cant", "coins", "spend", "nail", "bell_small", "gold", "good", "bad", "snort", "hoof_step" })
+		foreach (var name in new[] { "click", "page", "draw", "play", "stamp", "canter", "munch", "cant", "coins", "spend", "nail", "hook", "bell_small", "gold", "good", "bad", "snort", "hoof_step" })
 		{
 			Note(name);
 			Sound.Play(name, 1, 0);

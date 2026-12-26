@@ -117,7 +117,7 @@ public sealed partial class Grounds : Node3D
 	{
 		List<Transform3D> panels = [], beds = [];
 		_crowd = new Crowd(_show.Rain);
-		var full = _show.Occasion switch { 1 => 0.45, 2 => 0.78, _ => 1.0 } * (_show.Rain ? 0.7 : 1);
+		var full = _show.Occasion switch { 0 => 0, 1 => 0.45, 2 => 0.78, _ => 1.0 } * (_show.Rain ? 0.7 : 1);
 		foreach (var side in new[] { -1, 1 })
 		{
 			for (var x = -15.4f; x < 26; x += Panel)

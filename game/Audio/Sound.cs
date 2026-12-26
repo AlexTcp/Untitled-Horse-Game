@@ -26,7 +26,7 @@ public partial class Sound : Node
 	private static readonly Dictionary<string, Way> Ways = new()
 	{
 		// Under the player's hand all the time, so kept small.
-		["click"] = new(-3), ["page"] = new(-3), ["draw"] = new(-4), ["play"] = new(-2), ["cant"] = new(-1), ["stamp"] = new(-2),
+		["click"] = new(-3), ["page"] = new(-3), ["draw"] = new(-4), ["play"] = new(-2), ["cant"] = new(-1), ["stamp"] = new(-2), ["hook"] = new(-5),
 		["coins"] = new(-2), ["spend"] = new(-2), ["nail"] = new(-2), ["bell_small"] = new(-2), ["gold"] = new(-1), ["good"] = new(-2),
 		["bad"] = new(-2),
 		// Horses in the barn and on the training track. The munching is a loop; a few bites answer a card.
