@@ -14,6 +14,11 @@ uniform vec2 paved = vec2(-60.0, 60.0);   // the paving in front of the stand ru
 uniform vec3 turf_light : source_color = vec3(0.455, 0.620, 0.290);
 uniform vec3 turf_dark : source_color = vec3(0.330, 0.500, 0.200);
 
+// What lies on the grass at this time of year: petals, daisies or leaves of two colours, and how thick (0 to 1).
+uniform vec3 litter_one : source_color = vec3(1.0);
+uniform vec3 litter_other : source_color = vec3(1.0);
+uniform float littered = 0.0;
+
 struct Place {
 	float d;              // metres out from the inside rail
 	float within;         // how far inside the edges of the nearest course, below 0 outside of all
@@ -89,6 +94,12 @@ float mown_at(vec2 p, Place place, float foot) {
 // Metres inside the paving in front of the stand, below 0 on the grass.
 float on_paving(vec2 p, Place place) {
 	return p.y > 0.0 ? min(min(place.d - outside.x - 5.0, 60.0), min(p.x - paved.x, paved.y - p.x)) : -1.0;
+}
+
+// How thick it lies here, 0 to 1, in drifts. Courses and paving are kept clear of it.
+float litter_at(vec2 p, Place place) {
+	float drifts = smoothstep(0.30, 0.72, 0.65 * noise(p * 0.09 + 31.0) + 0.35 * noise(p * 0.47 + 13.0));
+	return littered * drifts * (place.within > 0.0 ? 0.05 : 1.0) * step(on_paving(p, place), 0.0);
 }
 
 // Water that stands on soaked ground, 0 none to 1 a puddle: much of it on bare dirt, some in the hollows of the grass.

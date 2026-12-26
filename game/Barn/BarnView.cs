@@ -2,10 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using HorseGame.App;
+using HorseGame.Core;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
 using HorseGame.Lighting;
+using HorseGame.Nature;
+using HorseGame.Race.Scenery;
 using HorseGame.Ui;
 
 namespace HorseGame.Barn;
@@ -24,11 +27,10 @@ public partial class BarnView : Node3D
 
 	private readonly Dictionary<string, PackedScene> _models = [];
 	private readonly List<(int Horse, HorseFigure Figure)> _row = [];
-	private readonly RandomNumberGenerator _rng = new();
 	private List<Lodger> _lodgers = [];
 	private Camera3D _camera;
 	private Node3D _stalls;
-	private string _season = "";
+	private TimeOfYear _year;
 	private int _doors;
 	private float _at, _to, _tilt;
 
@@ -38,10 +40,10 @@ public partial class BarnView : Node3D
 	/// <summary>Everyone in your barn today.</summary>
 	public static List<Lodger> Mine => [.. Game.S.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off))];
 
-	/// <param name="season">"spring", "summer" or "fall": the light of the morning.</param>
-	public static BarnView Of(List<Lodger> lodgers, int stalls, string season)
+	/// <param name="year">The leaves on the trees, and the light of the morning.</param>
+	public static BarnView Of(List<Lodger> lodgers, int stalls, TimeOfYear year)
 	{
-		var view = new BarnView { Name = "BarnView", _season = season };
+		var view = new BarnView { Name = "BarnView", _year = year };
 		view._lodgers = lodgers;
 		view._doors = Doors(lodgers.Count, stalls);
 		return view;
@@ -186,13 +188,24 @@ public partial class BarnView : Node3D
 	private void Grounds()
 	{
 		AddGround(-120, 120, -9, 14, Color.FromHtml("#C29A70"), Color.FromHtml("#74543A"), true);
-		AddGround(-300, 300, -300, -9, Color.FromHtml("#86A75E"), Color.FromHtml("#5E7F3C"), false);
-		AddGround(-300, 300, 14, 120, Color.FromHtml("#86A75E"), Color.FromHtml("#5E7F3C"), false);
-		_rng.Seed = 4;
+		var (light, dark) = Foliage.Turf(_year);
+		AddGround(-300, 300, -300, -9, light, dark, false);
+		AddGround(-300, 300, 14, 120, light, dark, false);
+		var rng = Rng.Stream(4, "barn trees");
 		string[] trees = ["tree_a", "tree_b", "tree_c", "tree_b"];
 		for (var i = 0; i < 26; i++)
-			Place(this, trees[_rng.RandiRange(0, 3)], _rng.RandfRange(-50, 90), 0, _rng.RandfRange(-46, -18), _rng.RandfRange(0, 360), scale: _rng.RandfRange(0.85f, 1.2f));
-		Place(this, "tree_a", -11, 0, -4, 200);
+			Tree(rng, rng.Pick(trees), (float)rng.Range(-50, 90), (float)rng.Range(-46, -18), (float)rng.Range(0.85, 1.2));
+		Tree(rng, "tree_a", -11, -4, 1);
+		AddChild(Foliage.Drift(_year, 0.4f));
+	}
+
+	private void Tree(Rng rng, string kind, float x, float z, float size)
+	{
+		var tint = Foliage.Tint(rng, _year, kind);
+		var place = new Transform3D(new Basis(Vector3.Up, (float)rng.Range(0, Mathf.Tau)).Scaled(Vector3.One * size), new Vector3(x, 0, z));
+		this.Strew(Foliage.Tree(kind, _year), [place], [tint], square: 200);
+		if (Foliage.Sheds(_year, tint))
+			this.Strew(new QuadMesh { Orientation = PlaneMesh.OrientationEnum.Y, Size = new Vector2(2, 2) }, [new Transform3D(Basis.FromScale(new Vector3(6.5f * size, 1, 6.5f * size)), new Vector3(x, 0.02f, z))], [tint], Foliage.Carpet(_year), square: 200, shadow: false);
 	}
 
 	private void AddGround(float x0, float x1, float z0, float z1, Color light, Color dark, bool raked)
@@ -213,13 +226,14 @@ public partial class BarnView : Node3D
 	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
 	private void AddLight()
 	{
-		var light = _season switch
+		var light = _year switch
 		{
-			"summer" => Daylight.Morning,
-			"fall" => Daylight.Morning.Toward(Daylight.Evening, 0.42f),
+			TimeOfYear.Summer => Daylight.Morning,
+			TimeOfYear.Fall => Daylight.Morning.Toward(Daylight.Evening, 0.42f),
 			_ => Daylight.Morning.Toward(Daylight.Afternoon, 0.30f),
 		};
 		var air = light.Sky(ToSun, Color.FromHtml("#A8845A"), 3);
+		Foliage.Hills(air, _year);
 		// Dust in the air: where the sun gets in between the posts it can be seen.
 		(air.VolumetricFogEnabled, air.VolumetricFogDensity, air.VolumetricFogAlbedo, air.VolumetricFogAnisotropy, air.VolumetricFogLength, air.VolumetricFogAmbientInject) = (true, 0.014f, Color.FromHtml("#FFE8C8"), 0.45f, 26, 0.10f);
 		AddChild(new WorldEnvironment { Environment = air });

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using HorseGame.Core;
+using HorseGame.Nature;
 
 namespace HorseGame.Race.Scenery;
 
@@ -9,15 +10,16 @@ namespace HorseGame.Race.Scenery;
 public sealed class Planting
 {
 	private static readonly string[] Broad = ["tree_a", "tree_b", "tree_c"];
-	private const string Poplar = "tree_d";
+	private const string Poplar = Foliage.Poplar;
 
 	private readonly Racetrack _track;
 	private readonly Oval _oval;
 	private readonly Land _land;
 	private readonly Vector3 _toSun;
 	private readonly Rng _rng;
-	private readonly Dictionary<string, List<Transform3D>> _trees = [];
-	private readonly List<Transform3D> _shades = [];
+	private readonly Dictionary<string, (List<Transform3D> Places, List<Color> Tints)> _trees = [];
+	private readonly List<Transform3D> _shades = [], _rounds = [];
+	private readonly List<Color> _shed = [];
 	private readonly List<(Vector2 Middle, Vector2 Half)> _taken = [];
 
 	public Planting(Racetrack track, Vector3 toSun, string name)
@@ -51,17 +53,27 @@ public sealed class Planting
 	{
 		if (!Free(x, z, 2.5f * size))
 			return;
-		if (!_trees.TryGetValue(kind, out var places))
-			_trees[kind] = places = [];
+		if (!_trees.TryGetValue(kind, out var trees))
+			_trees[kind] = trees = ([], []);
+		// Its colours come from numbers of its own, so that a tree stands in the same place all year.
+		var tint = Foliage.Tint(Rng.Stream((ulong)trees.Places.Count, "leaves:" + kind), _track.Year, kind);
 		var foot = new Vector3(x, _land.Height(x, z) - 0.05f, z);
 		var scale = new Vector3(size, size * (float)_rng.Normal(1, 0.07, 0.85, 1.15), size);
-		places.Add(new Transform3D(new Basis(Vector3.Up, (float)_rng.Range(0, Math.Tau)).Scaled(scale), foot));
+		trees.Places.Add(new Transform3D(new Basis(Vector3.Up, (float)_rng.Range(0, Math.Tau)).Scaled(scale), foot));
+		trees.Tints.Add(tint);
 		// The shadow falls away from the sun, longer the lower it stands.
 		var (tall, wide) = kind == Poplar ? (16f, 2.2f) : (11f, 5f);
 		var reach = Math.Min(3f, new Vector2(_toSun.X, _toSun.Z).Length() / _toSun.Y) * tall * size;
 		var away = new Vector3(-_toSun.X, 0, -_toSun.Z).Normalized();
 		var middle = foot + away * reach * 0.55f;
 		_shades.Add(new Transform3D(new Basis(away.Cross(Vector3.Up) * -wide * size, Vector3.Up, away * (reach * 0.5f + wide * size * 0.5f)), new Vector3(middle.X, _land.Height(middle.X, middle.Z) + 0.12f, middle.Z)));
+		if (!Foliage.Sheds(_track.Year, tint))
+			return;
+		// What it has shed lies round its foot, on the slope of the ground.
+		var (across, along) = (_land.Height(x + 3, z) - _land.Height(x - 3, z), _land.Height(x, z + 3) - _land.Height(x, z - 3));
+		var round = wide * 1.35f * size;
+		_rounds.Add(new Transform3D(new Basis(new Vector3(round, across / 6 * round, 0), Vector3.Up, new Vector3(0, along / 6 * round, round)), foot + new Vector3(0, 0.13f, 0)));
+		_shed.Add(tint);
 	}
 
 	/// <summary>A few trees together, of more than one kind.</summary>
@@ -80,6 +92,8 @@ public sealed class Planting
 				Infield(5, 3, 0.6f);
 				break;
 			case Setting.Town:
+				// Cherry trees along the back road, for the spring meet.
+				Row("tree_b", _oval.Edge + Land.Lane + 6, 12.5f, 0.72f);
 				Belt(26, 3, 6, 34, 80, 0.8f);
 				Infield(7, 3, 0.75f);
 				break;
@@ -97,10 +111,11 @@ public sealed class Planting
 				break;
 		}
 		Behind();
-		foreach (var (kind, places) in _trees)
-			_track.Strew(Kit.Mesh(kind), places, square: 110);
+		foreach (var (kind, (places, tints)) in _trees)
+			_track.Strew(Foliage.Tree(kind, _track.Year), places, tints, square: 110);
 		var shade = new QuadMesh { Orientation = PlaneMesh.OrientationEnum.Y, Size = new Vector2(2, 2) };
 		_track.Strew(shade, _shades, material: new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/shade.gdshader") }, square: 200, shadow: false);
+		_track.Strew(shade, _rounds, _shed, Foliage.Carpet(_track.Year), square: 110, seen: 420, shadow: false);
 		Barns();
 		Garden();
 	}

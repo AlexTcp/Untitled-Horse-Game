@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using HorseGame.Core;
 using HorseGame.Core.Racing;
+using HorseGame.Nature;
 
 namespace HorseGame.Race.Scenery;
 
@@ -21,7 +22,8 @@ public sealed partial class Grass : Node3D
 	private Oval _oval;
 	private Vector2 _paved;
 	private float _stand;
-	private ShaderMaterial _blades;
+	private ShaderMaterial _blades, _fallen;
+	private MultiMesh _litter;
 	private readonly MultiMesh[] _beds = new MultiMesh[Thick.Length];
 	private readonly Dictionary<Vector2I, MultiMeshInstance3D> _out = [];
 	private readonly Stack<MultiMeshInstance3D> _spare = [];
@@ -49,7 +51,25 @@ public sealed partial class Grass : Node3D
 				bed.SetInstanceCustomData(k, new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next(), thin));
 			}
 		}
+		grass._fallen = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Nature/fallen.gdshader") };
+		track.Plan(grass._fallen);
+		grass._fallen.SetShaderParameter("reach", Reach);
+		grass._litter = Litter(rng);
 		return grass;
+	}
+
+	/// <summary>What lies on the blades of one bed at this time of year: single petals or leaves, each turned and tipped its own way.</summary>
+	private static MultiMesh Litter(Rng rng)
+	{
+		var piece = new QuadMesh { Size = new Vector2(0.6f, 1), Orientation = PlaneMesh.OrientationEnum.Y };
+		var litter = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = piece, InstanceCount = 300, CustomAabb = new Aabb(new Vector3(-Bed / 2, 0, -Bed / 2), new Vector3(Bed, 0.4f, Bed)) };
+		for (var i = 0; i < litter.InstanceCount; i++)
+		{
+			var at = new Vector3((float)rng.Range(-Bed / 2, Bed / 2), 0, (float)rng.Range(-Bed / 2, Bed / 2));
+			litter.SetInstanceTransform(i, new Transform3D(Basis.FromEuler(new Vector3((float)rng.Range(-0.5, 0.5), (float)rng.Range(0, Math.Tau), (float)rng.Range(-0.5, 0.5))), at));
+			litter.SetInstanceCustomData(i, new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next(), (float)rng.Next()));
+		}
+		return litter;
 	}
 
 	/// <summary>Seven blades, each a slim triangle bent at the middle. UV is the foot of the blade in the tuft, COLOR how far up it a point is, which side, and a number of its own.</summary>
@@ -128,7 +148,10 @@ public sealed partial class Grass : Node3D
 					if (!Grows(bed))
 						continue;
 					if (!_spare.TryPop(out node))
+					{
 						AddChild(node = new MultiMeshInstance3D { MaterialOverride = _blades, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+						node.AddChild(new MultiMeshInstance3D { Multimesh = _litter, MaterialOverride = _fallen, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+					}
 					// The same bed turned four ways does not repeat itself to the eye.
 					node.Transform = new Transform3D(new Basis(Vector3.Up, ((x * 3 + z * 7) & 3) * Mathf.Pi / 2), new Vector3((x + 0.5f) * Bed, 0, (z + 0.5f) * Bed));
 					node.Visible = true;

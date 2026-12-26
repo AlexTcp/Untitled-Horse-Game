@@ -16,6 +16,8 @@ uniform vec3 air : source_color = vec3(0.62, 0.74, 0.82);       // what the land
 uniform vec3 ground : source_color = vec3(0.45, 0.42, 0.28);    // what the land throws back up
 uniform int country = 3;                    // the number of its Setting: 0 shore, 1 town, 2 lake, 3 park
 uniform float rain = 0.0;                   // 1 when it falls in the distance too
+uniform vec3 woods : source_color = vec3(0.220, 0.357, 0.294);             // on the hills
+uniform vec3 woods_other : source_color = vec3(0.290, 0.416, 0.271);
 
 float billow(vec2 p) {
 	float sum = 0.0, size = 0.5;
@@ -131,7 +133,6 @@ void sky() {
 	// The land beyond the end of the world: ridges one behind the other, each bluer than the one before it, with mist at
 	// their feet. Taken round a circle, so that they meet where they began.
 	float land = country == 0 ? smoothstep(0.5, -0.1, cos(around)) : 1.0;       // out to sea there is none
-	vec3 wood = country == 1 ? vec3(0.055, 0.075, 0.085) : vec3(0.040, 0.105, 0.070);
 	float high = country == 2 ? 1.7 : country == 0 ? 0.55 : 1.0;
 	for (int i = 0; i < 3; i++) {
 		float n = float(i);
@@ -146,6 +147,9 @@ void sky() {
 			ridge = max(roof, stack);
 		}
 		float cover_ = 1.0 - smoothstep(-0.0006, 0.0006, rise - ridge * land);
+		vec3 wood = mix(woods, woods_other, smoothstep(0.35, 0.65, 0.6 * noise(circle * (15.0 + 8.0 * n) + rise * 60.0 + other + 300.0) + 0.4 * noise(circle * (150.0 + 60.0 * n) + rise * 300.0 + other)));
+		if (country == 1 && i == 2)
+			wood = vec3(0.055, 0.075, 0.085);
 		// Slopes toward the sun are lighter.
 		float slope = noise(circle * (23.0 + 9.0 * n) + rise * 40.0 + other);
 		vec3 far = mix(wood * (0.8 + 0.7 * slope) * mix(vec3(1.0), sun_glow * 1.3, facing), air, 0.80 - 0.17 * n);

@@ -2,6 +2,7 @@ using System;
 using Godot;
 using HorseGame.Core.Racing;
 using HorseGame.Lighting;
+using HorseGame.Nature;
 
 namespace HorseGame.Race.Scenery;
 
@@ -23,6 +24,7 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>The way to the sun, and the light of the hour.</summary>
 	public Vector3 ToSun { get; private set; }
 	public Daylight Light { get; private set; }
+	public TimeOfYear Year { get; private set; }
 
 	/// <summary>Where the tote board stands: in the infield, opposite the middle of the stand.</summary>
 	public Vector3 ToteAt => new(Wire - 34, 0, Oval.Radius + Oval.InnerEdge - 17);
@@ -39,12 +41,12 @@ public sealed partial class Racetrack : Node3D
 	public static Racetrack Create(RaceShow show)
 	{
 		var path = show.Recording.Path;
-		var track = new Racetrack { Name = "Track", Oval = new Oval(path, show.Courses), Wire = (float)path.Place(path.Distance, 0).X };
+		var track = new Racetrack { Name = "Track", Oval = new Oval(path, show.Courses), Year = show.Year, Wire = (float)path.Place(path.Distance, 0).X };
 		track.Land = new Land(track.Oval, track.Wire, show.Track);
 		var (x, z, _) = path.Place(0, 0);
 		if (z > 0)
 			track._gateCamera = (float)x;
-		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain, Wetness(show.Going));
+		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Year, show.Rain, Wetness(show.Going));
 		track.AddChild(track.Ground(show));
 		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);
@@ -88,7 +90,7 @@ public sealed partial class Racetrack : Node3D
 		_ => (new("c08d62"), new("795238")),
 	};
 
-	/// <summary>Tells a shader that includes courses.gdshaderinc where everything lies.</summary>
+	/// <summary>Tells a shader that includes courses.gdshaderinc where everything lies, and what the grass is like.</summary>
 	public void Plan(ShaderMaterial material)
 	{
 		material.SetShaderParameter("half_straight", Oval.Half);
@@ -105,6 +107,7 @@ public sealed partial class Racetrack : Node3D
 		var (half, middle) = Stand.Extent(this);
 		material.SetShaderParameter("outside", new Vector2(Oval.Edge, Oval.Edge + Apron));
 		material.SetShaderParameter("paved", new Vector2(middle - half - 12, Math.Max(middle + half + 12, Wire + 50)));
+		Foliage.Lawn(material, Year);
 	}
 
 	private MeshInstance3D Ground(RaceShow show)
@@ -130,8 +133,8 @@ public sealed partial class Racetrack : Node3D
 			Setting.Lake => ("6b8f4b", "8fa35e", "8a7a55", 0.25f, 0f),
 			_ => ("688d47", "8ea557", "75653f", 0.55f, 0f),
 		};
-		material.SetShaderParameter("wild", new Color(wild));
-		material.SetShaderParameter("wild_other", new Color(other));
+		material.SetShaderParameter("wild", Foliage.Country(new Color(wild), Year));
+		material.SetShaderParameter("wild_other", Foliage.Country(new Color(other), Year));
 		material.SetShaderParameter("bank", new Color(bank));
 		material.SetShaderParameter("plots", plots);
 		material.SetShaderParameter("sand", sand);

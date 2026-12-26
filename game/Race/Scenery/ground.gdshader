@@ -80,6 +80,9 @@ void fragment() {
 	country *= 0.84 + 0.12 * fine + 0.30 * tufts.a;
 	vec3 colour = mix(lawn, country, smoothstep(26.0, 62.0, d - outside.x + 16.0 * (broad - 0.5)));
 	colour = mix(colour, bank * (0.85 + 0.3 * fine), smoothstep(-0.10, -0.34, world.y + 0.12 * (fine - 0.5)));
+	// Petals or leaves on the grass. Near the camera each of them is there by itself (fallen.gdshader).
+	float fallen = 0.30 * litter_at(p, place) * smoothstep(24.0, 40.0, length(VERTEX)) * smoothstep(0.0, 0.1, world.y + 0.35);
+	colour = mix(colour, mix(litter_one, litter_other, noise(p * 1.7 + 5.0)) * (0.75 + 0.35 * fine), fallen);
 	float rough = mix(0.92, 0.66, wet);
 	vec3 bump = normalize(lie);
 	bump.xz -= ((blades.rg - 0.5) * 0.55 * close_by + (tufts.gr - 0.5) * 0.35) * 0.9;

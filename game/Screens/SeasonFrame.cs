@@ -6,6 +6,7 @@ using HorseGame.App;
 using HorseGame.Audio;
 using HorseGame.Barn;
 using HorseGame.Core.Season;
+using HorseGame.Nature;
 using HorseGame.Race;
 using HorseGame.Ui;
 
@@ -108,7 +109,7 @@ public partial class SeasonFrame : Control
 	{
 		if (_page.ShowsBarn && _barn == null)
 		{
-			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Game.Content.Meet(Game.S.Week).Id));
+			AddChild(_barn = BarnView.Of(BarnView.Mine, Game.S.Stalls, Foliage.Of(Game.Content.Meet(Game.S.Week).Id)));
 			MoveChild(_barn, 0);
 			Room();
 		}

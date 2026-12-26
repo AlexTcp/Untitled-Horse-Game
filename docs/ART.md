@@ -48,6 +48,21 @@ The ground takes part in the race. It is seen from horse height, with a low sun 
   track spray.
 - Blades of grass grow within 40 m of the camera, on turf courses, on the lawns and longer under the rails.
 
+## Seasons
+
+Every meet has a time of year (`TimeOfYear`, after the meet's id), and everything that grows takes its colours from
+`game/Nature/Foliage.cs`: one palette for spring, summer and fall.
+
+- Spring at Cinder Creek is fresh green and pink blossom, summer at Alder Point deep green, the fall at Old Meridian red,
+  gold and rust with a lower, warmer sun.
+- The trees are the same models all year. Their light and shade come from the model, their colour from
+  `leaves.gdshader`, which mixes two colours of the palette for each tree. Folds go blue in a green crown, wine in a red
+  one, mauve in a pink one.
+- What a tree sheds lies round its foot (`carpet.gdshader`), over the lawns (`litter_at` in `courses.gdshaderinc`), as
+  single petals and leaves on the blades near the camera (`fallen.gdshader`), and drifts through the air
+  (`drift.gdshader`). Courses and paving are kept clear of it.
+- The hills on the horizon carry the woods of the season.
+
 ## Rain
 
 A rainy day is a look of its own, not the dry one with streaks over it:

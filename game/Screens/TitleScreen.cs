@@ -6,6 +6,7 @@ using HorseGame.Audio;
 using HorseGame.Barn;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
+using HorseGame.Nature;
 using HorseGame.Ui;
 
 namespace HorseGame.Screens;
@@ -61,7 +62,7 @@ public partial class TitleScreen : Control
 		var lodgers = state?.MyHorses.Select(h => new Lodger(h.Id, h.Name, h.Look, h.Off)).ToList() ?? [];
 		if (lodgers.Count < 3)
 			lodgers.AddRange(Company.Skip(lodgers.Count));
-		return BarnView.Of(lodgers, lodgers.Count, state == null ? "summer" : Game.Content.Meet(Math.Max(1, state.Week)).Id).Seen(new Vector3(-3.0f, 1.72f, 2.45f), new Vector3(5.9f, -0.10f, -1.35f), 40);
+		return BarnView.Of(lodgers, lodgers.Count, state == null ? TimeOfYear.Summer : Foliage.Of(Game.Content.Meet(Math.Max(1, state.Week)).Id)).Seen(new Vector3(-3.0f, 1.72f, 2.45f), new Vector3(5.9f, -0.10f, -1.35f), 40);
 	}
 
 	private static readonly Lodger[] Company =

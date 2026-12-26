@@ -7,6 +7,7 @@ using HorseGame.Core.Bots;
 using HorseGame.Core.Content;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Nature;
 using HorseGame.Ui;
 
 namespace HorseGame.Race;
@@ -15,7 +16,7 @@ namespace HorseGame.Race;
 /// Plays a season up to one of its races and shows that race. Arguments after <c>--</c>, as name=value:
 /// <c>seed</c>, <c>race</c> (the first, second, ... race with a horse of the player's), <c>at</c> (seconds after the
 /// start), <c>camera</c> (broadcast, myhorse, overhead) and <c>pause</c>. The same field can be sent over any course with
-/// <c>track</c>, <c>surface</c>, <c>furlongs</c>, <c>going</c>, <c>sky</c>, <c>rain</c> and <c>occasion</c>.
+/// <c>track</c>, <c>surface</c>, <c>furlongs</c>, <c>going</c>, <c>sky</c>, <c>rain</c>, <c>year</c> and <c>occasion</c>.
 /// </summary>
 public partial class RaceDemo : Node
 {
@@ -33,6 +34,7 @@ public partial class RaceDemo : Node
 			Move(show, content, seed);
 		show.Sky = Enum.Parse<Sky>(Option("sky", show.Sky.ToString()), true);
 		show.Rain |= _options.ContainsKey("rain");
+		show.Year = Enum.Parse<TimeOfYear>(Option("year", show.Year.ToString()), true);
 		show.Occasion = int.Parse(Option("occasion", show.Occasion.ToString()));
 
 		_view = RaceView.Create(show);
@@ -83,6 +85,7 @@ public partial class RaceDemo : Node
 			Path = new RacePath(course, furlongs), Going = show.Going, Seed = seed, Entrants = [.. show.Result.Runners.OrderBy(r => r.Index).Select(r => r.Entrant)],
 		});
 		(show.Track, show.Courses) = (track.Name, [.. track.Courses.Select(c => c.Build())]);
+		show.Year = Foliage.Of(content.Meets.Find(m => m.Track == track.Id)?.Id);
 		show.Terms = RaceShow.TermsOf(furlongs, surface, show.Going, 60000);
 	}
 }

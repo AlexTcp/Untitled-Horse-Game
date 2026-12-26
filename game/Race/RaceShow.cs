@@ -3,6 +3,7 @@ using System.Linq;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Racing;
 using HorseGame.Core.Season;
+using HorseGame.Nature;
 
 namespace HorseGame.Race;
 
@@ -32,6 +33,9 @@ public sealed class RaceShow
 	/// <summary>It is raining now, not only wet underfoot.</summary>
 	public bool Rain;
 
+	/// <summary>Every meet has its season: blossom, deep green, or red and gold.</summary>
+	public TimeOfYear Year = TimeOfYear.Summer;
+
 	/// <summary>1 for an ordinary weekday card to 3 for Cup Day: how full the stands are and how loud.</summary>
 	public int Occasion = 1;
 
@@ -46,7 +50,7 @@ public sealed class RaceShow
 		var show = new RaceShow
 		{
 			Recording = outcome.Recording, Result = outcome.Result, Title = $"Race {race.Number}, {Conditions.Title(race)}", Terms = TermsOf(race.Furlongs, race.Surface, outcome.Going, race.Purse),
-			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race),
+			Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = outcome.Going, Sky = SkyOf(race, season.Wet), Rain = season.Wet >= 3, Occasion = SeasonEngine.Occasion(race), Year = Foliage.Of(content.Meet(season.Week).Id),
 		};
 		foreach (var entry in race.Entries.OrderBy(e => e.Post))
 		{
