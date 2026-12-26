@@ -77,6 +77,9 @@ public sealed class Legs
 		return (first + last) / 2;
 	}
 
+	/// <summary>How far in front of the middle of the horse a hoof is, halfway through its time on the ground.</summary>
+	public float Middle(ClipSet.Clip clip, int leg) => _steps[clip][leg].Middle;
+
 	/// <summary>Where a gait has a hoof at some phase, when a stride is <paramref name="share"/> of its full length.</summary>
 	public (float Forward, float High) Step(ClipSet.Clip clip, int leg, double phase, float share)
 	{

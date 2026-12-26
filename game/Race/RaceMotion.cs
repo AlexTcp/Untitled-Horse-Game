@@ -19,6 +19,10 @@ public struct Stance
 	public Moment Moment;
 }
 
+/// <summary>One step of one horse: where a hoof comes down, and when it does and leaves again.</summary>
+/// <param name="Along">The middle of the hoof, along and across the track.</param>
+public readonly record struct Footfall(int Runner, double Down, double Off, double Along, double Across, float Drift, float Speed, bool Fore);
+
 /// <summary>
 /// How the horses of a recorded race move: strides, leads, lean, necks and the work of the riders, worked out once for the
 /// whole race. Any moment can then be shown at any time, at any speed and backwards, and always looks the same.
@@ -151,6 +155,43 @@ public sealed class RaceMotion
 		};
 	}
 
+	/// <summary>In a stride on the left lead: when each hoof lands, and which it is. Legs as <see cref="HorseFigure.Footing"/> has them.</summary>
+	private static readonly (double Lands, int Leg)[] Falls = [(0, 3), (0.11, 2), (0.31, 1), (0.45, 0)];
+	private const double OnTheGround = 0.20;
+
+	/// <summary>The push out of the gate: this long after it opens, this far behind the middle of the horse.</summary>
+	private const double Push = 0.30, PushFrom = -0.9;
+
+	/// <summary>Every step one horse takes from the gate until it walks.</summary>
+	public List<Footfall> Steps(int runner)
+	{
+		var (beats, figure) = (_runners[runner].Beats, _runners[runner].Figure);
+		var steps = new List<Footfall>();
+		var gate = At(0, runner);
+		foreach (var side in new[] { -0.13, 0.13 })
+			steps.Add(new Footfall(runner, 0, Push, gate.Along + PushFrom, gate.Across + side, 0, 18, false));
+		foreach (var (lands, leg) in Falls)
+		{
+			var i = 0;
+			double When(double strides)
+			{
+				while (i < beats.Length - 2 && beats[i + 1].Strides <= strides)
+					i++;
+				var (a, b) = (beats[i].Strides, beats[i + 1].Strides);
+				return (i + (b > a ? Math.Clamp((strides - a) / (b - a), 0, 1) : 0)) * Step;
+			}
+			for (var stride = 0; stride + lands + OnTheGround < beats[^1].Strides; stride++)
+			{
+				var (down, middle, off) = (When(stride + lands), When(stride + lands + OnTheGround / 2), When(stride + lands + OnTheGround));
+				var stance = At(middle, runner);
+				// On the other lead the legs change sides.
+				var outer = leg % 2 == 1 != stance.Moment.RightLead > 0.5f;
+				steps.Add(new Footfall(runner, down, off, stance.Along + figure.Footing(leg), stance.Across + (outer ? 0.11 : -0.11), stance.Drift, stance.Speed, leg < 2));
+			}
+		}
+		return steps;
+	}
+
 	private static float Mix(float a, float b, float t) => a + (b - a) * t;
 
 	private static double Curve(double p0, double p1, double p2, double p3, double t)
@@ -180,6 +221,8 @@ public sealed class RaceMotion
 		private readonly List<bool> _leads = [];
 
 		public Beat[] Beats { get; }
+
+		public HorseFigure Figure => _figure;
 
 		public Runner(RaceRecording recording, int index, float[] aside, HorseFigure figure, Rng rng)
 		{

@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using HorseGame.Core.Racing;
+using HorseGame.Lighting;
 
 namespace HorseGame.Race.Scenery;
 
@@ -19,8 +20,9 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>World X of the wire.</summary>
 	public float Wire { get; private set; }
 
-	/// <summary>The way to the sun.</summary>
+	/// <summary>The way to the sun, and the light of the hour.</summary>
 	public Vector3 ToSun { get; private set; }
+	public Daylight Light { get; private set; }
 
 	/// <summary>Where the tote board stands: in the infield, opposite the middle of the stand.</summary>
 	public Vector3 ToteAt => new(Wire - 34, 0, Oval.Radius + Oval.InnerEdge - 17);
@@ -32,6 +34,7 @@ public sealed partial class Racetrack : Node3D
 	private Tote _tote;
 	private Crowd _crowd;
 	private Train _train;
+	private Grass _grass;
 
 	public static Racetrack Create(RaceShow show)
 	{
@@ -41,8 +44,9 @@ public sealed partial class Racetrack : Node3D
 		var (x, z, _) = path.Place(0, 0);
 		if (z > 0)
 			track._gateCamera = (float)x;
-		track.ToSun = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain);
+		(track.ToSun, track.Light) = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain);
 		track.AddChild(track.Ground(show));
+		track.AddChild(track._grass = Grass.Create(track, show.Going));
 		Rails.Build(track, track.Oval, path);
 		track.AddChild(track._gate = Gate.Create(show));
 		track.AddChild(track._tote = Tote.Create(show));
@@ -70,9 +74,23 @@ public sealed partial class Racetrack : Node3D
 		_train?.ShowAt(time);
 	}
 
-	private MeshInstance3D Ground(RaceShow show)
+	/// <summary>What is only there close to the camera.</summary>
+	public void SeenFrom(Camera3D camera, double time) => _grass.ShowAt(camera.Position, -camera.Basis.Z, time);
+
+	/// <summary>The earth of a course, sunlit and in its shade. Every track has its own: sand by the sea, cinders in the town.</summary>
+	public (Color Light, Color Dark) Soil(Surface surface) => (surface, Land.Setting) switch
 	{
-		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/ground.gdshader") };
+		(Surface.Turf, _) => (new("8a6c4a"), new("4a3724")),
+		(Surface.Synthetic, _) => (new("958a7e"), new("544d46")),
+		(_, Setting.Shore) => (new("d3b58c"), new("96785a")),
+		(_, Setting.Town) => (new("bd9a72"), new("785a40")),
+		(_, Setting.Lake) => (new("cba070"), new("83603f")),
+		_ => (new("c08d62"), new("795238")),
+	};
+
+	/// <summary>Tells a shader that includes courses.gdshaderinc where everything lies.</summary>
+	public void Plan(ShaderMaterial material)
+	{
 		material.SetShaderParameter("half_straight", Oval.Half);
 		material.SetShaderParameter("radius", Oval.Radius);
 		var bands = new Vector4[3];
@@ -84,10 +102,25 @@ public sealed partial class Racetrack : Node3D
 		material.SetShaderParameter("bands", bands);
 		material.SetShaderParameter("chute", Oval.Chute);
 		material.SetShaderParameter("chute_side", Oval.ChuteSide);
-		material.SetShaderParameter("wire", Wire);
 		var (half, middle) = Stand.Extent(this);
 		material.SetShaderParameter("outside", new Vector2(Oval.Edge, Oval.Edge + Apron));
 		material.SetShaderParameter("paved", new Vector2(middle - half - 12, Math.Max(middle + half + 12, Wire + 50)));
+	}
+
+	private MeshInstance3D Ground(RaceShow show)
+	{
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/ground.gdshader") };
+		Plan(material);
+		material.SetShaderParameter("dirt_map", GD.Load<Texture2D>("res://assets/textures/dirt.png"));
+		material.SetShaderParameter("turf_map", GD.Load<Texture2D>("res://assets/textures/turf.png"));
+		(var light, var dark) = Soil(Surface.Dirt);
+		material.SetShaderParameter("dirt_light", light);
+		material.SetShaderParameter("dirt_dark", dark);
+		(light, dark) = Soil(Surface.Synthetic);
+		material.SetShaderParameter("synthetic_light", light);
+		material.SetShaderParameter("synthetic_dark", dark);
+		material.SetShaderParameter("to_sun", ToSun);
+		material.SetShaderParameter("wire", Wire);
 		material.SetShaderParameter("wet", Wetness(show.Going));
 		var (wild, other, bank, plots, sand) = Land.Setting switch
 		{

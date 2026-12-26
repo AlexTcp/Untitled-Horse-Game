@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using HorseGame.Core.Racing;
 using HorseGame.Figures;
@@ -97,11 +98,8 @@ public sealed partial class RaceField : Node3D
 		}
 	}
 
-	/// <summary>How tall a horse is against the model.</summary>
-	public float Size(int runner) => _horses[runner].Height;
-
-	/// <summary>How quickly its legs go at this time.</summary>
-	public double StridesPerSecond(double time, int runner) => (_motion.At(time + 0.05, runner).Moment.Strides - _motion.At(time - 0.05, runner).Moment.Strides) / 0.1;
+	/// <summary>Every step one horse takes in this race.</summary>
+	public List<Footfall> Steps(int runner) => _motion.Steps(runner);
 
 	/// <summary>The place in the world where a horse stands.</summary>
 	public Vector3 Spot(in Stance stance) => Ground(stance.Along, stance.Across).Origin;

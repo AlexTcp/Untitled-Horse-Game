@@ -210,6 +210,12 @@ public partial class HorseFigure : Node3D
 		return (Place(head) * _model.RestInModel(head).AffineInverse() * _model.Front).Z * Height;
 	}
 
+	/// <summary>
+	/// How far in front of the origin a hoof stands halfway through its time on the ground, at a gallop on the left lead.
+	/// The legs: fore left, fore right, hind left, hind right.
+	/// </summary>
+	public double Footing(int leg) => Steps.Value.Middle(_model.Clips["gallop_left"], leg) * Height;
+
 	/// <summary>Works out the pose of the horse at a moment.</summary>
 	private void Take(in Moment m)
 	{

@@ -32,6 +32,22 @@ One low, warm sun does the work, and shade is deep and has a colour. `game/Light
   switch on another tone curve beside it. White paint in the sun turns warm white, a yellow saddlecloth stays yellow.
 - Distance is blue, not beige: far things fade toward the sky of the hour, and stay clear for the first few hundred metres.
 
+## Ground
+
+The ground takes part in the race. It is seen from horse height, with a low sun across it, so it has a relief of its own:
+
+- `tools/textures/ground.py` draws the pictures in `assets/textures`: harrowed dirt, mown turf, hoofprints and divots,
+  clouds of dust. Two channels hold the slope, one the height or tone, one the lightness or cover; colours come from the
+  shaders. Run it again after a change, never edit a picture by hand.
+- `Racetrack.Soil` gives every track its own earth: pale sand by the sea, grey-brown in the town, red-brown in the park.
+- `courses.gdshaderinc` is the ground plan (which course, lawn or paving lies under a place) for the shaders of the ground
+  and the grass, so the blades have the colour of the ground they stand on.
+- Every step of the race is known when it opens (`RaceMotion.Steps`). `Kickback` lays its hoofprint, its clods and its dust
+  once and the shaders show them from that moment on. A track that has been raced over stays churned until the next race.
+- Dust is lit like a body: bright toward the sun, glowing against the light. Turf throws sods and hardly any dust, a wet
+  track spray.
+- Blades of grass grow within 40 m of the camera, on turf courses, on the lawns and longer under the rails.
+
 ## Shared rules for every model
 
 - Built by a script in `tools/blender/` for **Blender 4.0** (`blender --background --factory-startup --python ...`). The

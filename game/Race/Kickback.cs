@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using HorseGame.Core.Racing;
 using HorseGame.Race.Scenery;
@@ -6,107 +8,128 @@ using HorseGame.Race.Scenery;
 namespace HorseGame.Race;
 
 /// <summary>
-/// The dirt, turf or water the hooves throw up. The strides say when each hoof last left the ground and where, so all of
-/// it is worked out anew for every picture: nothing is lost by a pause, a seek or a different speed.
+/// What the hooves do to the ground. Every step leaves its mark, throws up earth that stays where it falls, and on a dry
+/// track dust that hangs in the sun for some seconds. All steps of the race are known, so all of it is put down once; the
+/// shaders show each step from its moment on. Nothing is lost by a pause, a seek or a different speed.
 /// </summary>
 public sealed partial class Kickback : Node3D
 {
-	/// <summary>Seconds a step can be seen, and how many steps of one horse can be in the air at once.</summary>
-	private const double Life = 1.1;
-	private const int Steps = 13;
+	/// <summary>Marks and clods are kept in stretches of the course, so that whatever is out of view costs nothing.</summary>
+	private const double Stretch = 36;
 
-	/// <summary>In a stride on the left lead: when each hoof lands, and which side it is on (1 left). Hind, hind, fore, fore.</summary>
-	private static readonly (double Lands, int Side, bool Fore)[] Falls = [(0, -1, false), (0.11, 1, false), (0.31, -1, true), (0.45, 1, true)];
-	private const double OnTheGround = 0.20;
+	/// <summary>Dust is kept by when it flies: seconds to a bundle, and how long the last of it can be seen.</summary>
+	private const double Bundle = 3, Hangs = 4.6;
 
-	/// <summary>The push out of the gate: this long after it opens, this far behind the middle of the horse.</summary>
-	private const double Push = 0.30, PushFrom = -0.9;
+	/// <summary>Side of a mark on the ground, in metres. The picture of it is half a metre wide.</summary>
+	private const float Mark = 0.62f;
 
-	private RaceField _field;
-	private MultiMesh _clods, _puffs;
-	private float[] _numbers;
+	private readonly List<ShaderMaterial> _painted = [];
+	private readonly List<(double From, double To, Node3D Dust)> _dust = [];
 
-	public static Kickback Create(RaceShow show, RaceField field)
+	public static Kickback Create(RaceShow show, RaceField field, Racetrack track)
 	{
+		var kickback = new Kickback { Name = "Kickback" };
 		var (surface, wet) = (show.Recording.Path.Course.Surface, Racetrack.Wetness(show.Going));
-		var kickback = new Kickback { Name = "Kickback", _field = field };
-		var count = field.Now.Length * Steps;
-		kickback._numbers = new float[count * 16];
-		var clod = new Shapes();
-		var rng = Core.Rng.Stream(0, "clods");
-		Color Any() => new((float)rng.Next(), (float)rng.Next(), (float)rng.Next());
-		for (var i = 0; i < 9; i++)
-			clod.Ball(Vector3.Zero, new Vector3(0.030f, 0.022f, 0.036f), Any(), 5, 3);
-		var bits = Painted("clods");
-		var (light, dark) = surface switch { Surface.Turf => ("7d9a4e", "5d5a34"), Surface.Dirt => ("a07a55", "6b4c33"), _ => ("6d645a", "4c453e") };
-		if (wet > 0.6f && surface != Surface.Turf)
-			(light, dark) = ("a8a196", "4a3a2c"); // water and mud
-		bits.SetShaderParameter("light_bit", new Color(light));
-		bits.SetShaderParameter("dark_bit", new Color(dark));
-		bits.SetShaderParameter("size", surface switch { Surface.Turf => 0.7f + 0.5f * wet, Surface.Dirt => 1f, _ => 0.6f });
-		kickback._clods = kickback.Layer(clod.Build(thin: false), bits, count);
+		var turf = surface == Surface.Turf;
+		var soil = track.Soil(surface);
+		var steps = Enumerable.Range(0, field.Now.Length).SelectMany(field.Steps).ToList();
 
-		var disc = new Shapes();
-		for (var i = 0; i < 3; i++)
-			disc.Quad(Any());
-		var dust = Painted("puffs");
+		var marks = kickback.Painted("prints");
+		marks.SetShaderParameter("prints", GD.Load<Texture2D>("res://assets/textures/prints.png"));
+		marks.SetShaderParameter("on_turf", turf);
+		marks.SetShaderParameter("light", soil.Light);
+		marks.SetShaderParameter("dark", soil.Dark);
+		marks.SetShaderParameter("wet", wet);
+		marks.RenderPriority = -2;
+		var clods = kickback.Painted("clods");
+		clods.SetShaderParameter("light", soil.Light);
+		clods.SetShaderParameter("dark", soil.Dark);
+		clods.SetShaderParameter("sods", turf ? 0.55f : 0);
+		clods.SetShaderParameter("size", surface switch { Surface.Turf => 1.1f + 0.4f * wet, Surface.Dirt => 1f, _ => 0.6f });
+		clods.SetShaderParameter("wet", wet);
+		var (mark, clod) = (new PlaneMesh { Size = new Vector2(Mark, Mark) }, Clods());
+		foreach (var stretch in steps.Where(s => s.Speed > 2.2f).GroupBy(s => (int)Math.Floor(s.Along / Stretch)))
+		{
+			kickback.Lay(mark, marks, [.. stretch], field, s => s.Down, 70);
+			kickback.Lay(clod, clods, [.. stretch.Where(s => Force(s) > 0.05f)], field, s => s.Off, 46);
+		}
+
 		// Dry dirt smokes, turf hardly does, and a wet track makes spray.
 		var dry = 1 - Mathf.SmoothStep(0.1f, 0.5f, wet);
-		var spray = Mathf.SmoothStep(0.6f, 1, wet);
-		dust.SetShaderParameter("colour", new Color("c9a77f").Lerp(new Color("b9b8b2"), spray));
-		dust.SetShaderParameter("thickness", (surface switch { Surface.Dirt => 0.34f, Surface.Turf => 0.05f, _ => 0.12f }) * dry + spray * 0.30f);
-		dust.SetShaderParameter("life", (float)Life);
-		dust.SetShaderParameter("spread", 1 - 0.35f * spray);
-		kickback._puffs = kickback.Layer(disc.Build(thin: false), dust, count);
+		var spray = Mathf.SmoothStep(0.55f, 1, wet);
+		var dust = kickback.Painted("puffs");
+		dust.SetShaderParameter("puffs", GD.Load<Texture2D>("res://assets/textures/puffs.png"));
+		dust.SetShaderParameter("earth", soil.Dark.Lerp(soil.Light, 0.75f).Lerp(new Color("a9aaa4"), 0.75f * spray));
+		dust.SetShaderParameter("dust", soil.Light.Lerp(new Color("e6dac6"), 0.62f).Lerp(new Color("c3c8c8"), spray));
+		dust.SetShaderParameter("burst", (surface switch { Surface.Dirt => 1.25f, Surface.Turf => 0.35f, _ => 0.6f }) * Mathf.Max(0.5f, dry) + 0.35f * spray);
+		dust.SetShaderParameter("hanging", (surface switch { Surface.Dirt => 0.23f, Surface.Turf => 0.01f, _ => 0.06f }) * dry + 0.08f * spray);
+		dust.SetShaderParameter("to_sun", track.ToSun);
+		dust.SetShaderParameter("sun", track.Light.Sun);
+		dust.SetShaderParameter("strength", track.Light.Strength);
+		dust.SetShaderParameter("shade", track.Light.Middle.Lerp(new Color("e6dccb"), 0.5f));
+		dust.SetShaderParameter("shade_strength", track.Light.Shade * 0.85f);
+		dust.RenderPriority = 1;
+		var puff = Puffs();
+		foreach (var bundle in steps.Where(s => Force(s) > 0.05f).GroupBy(s => (int)Math.Floor(s.Off / Bundle)))
+			kickback._dust.Add((bundle.Key * Bundle, (bundle.Key + 1) * Bundle + Hangs, kickback.Lay(puff, dust, [.. bundle], field, s => s.Off, 0)));
 		return kickback;
 	}
 
-	private static ShaderMaterial Painted(string shader) => new() { Shader = GD.Load<Shader>($"res://game/Race/Scenery/{shader}.gdshader") };
+	/// <summary>How hard a hoof digs in: it takes speed. The hind feet push, the fore feet carry.</summary>
+	private static float Force(in Footfall step) => Mathf.Clamp((step.Speed - 5) / 11, 0, 1) * (step.Fore ? 0.7f : 1);
 
-	private MultiMesh Layer(Mesh mesh, Material material, int count)
+	private ShaderMaterial Painted(string shader)
 	{
-		var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = count, CustomAabb = new Aabb(new Vector3(-900, -1, -500), new Vector3(1800, 12, 1000)) };
-		AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-		return many;
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://game/Race/Scenery/{shader}.gdshader") };
+		_painted.Add(material);
+		return material;
+	}
+
+	/// <summary>One copy of a mesh for each step, its Z the way the horse ran. The shader gets when, how hard, a number of its own and whether it is a forefoot.</summary>
+	private MultiMeshInstance3D Lay(Mesh mesh, Material material, List<Footfall> steps, RaceField field, Func<Footfall, double> when, float seen)
+	{
+		if (steps.Count == 0)
+			return null;
+		var middle = field.Ground(steps[steps.Count / 2].Along, steps[steps.Count / 2].Across).Origin;
+		var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = steps.Count };
+		for (var i = 0; i < steps.Count; i++)
+		{
+			var step = steps[i];
+			var place = field.Ground(step.Along, step.Across);
+			many.SetInstanceTransform(i, new Transform3D(place.Basis * new Basis(Vector3.Up, -step.Drift), place.Origin - middle));
+			many.SetInstanceCustomData(i, new Color((float)when(step), Force(step), Mathf.PosMod((float)(step.Down * 7.31 + step.Runner * 0.377), 1), step.Fore ? 1 : 0));
+		}
+		var laid = new MultiMeshInstance3D { Multimesh = many, Position = middle, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4, VisibilityRangeEnd = seen > 0 ? seen + (float)Stretch : 0 };
+		AddChild(laid);
+		return laid;
+	}
+
+	/// <summary>A handful of earth, each piece with three random numbers for the shader.</summary>
+	private static ArrayMesh Clods()
+	{
+		var rng = Core.Rng.Stream(0, "clods");
+		var clods = new Shapes();
+		for (var i = 0; i < 13; i++)
+			clods.Ball(Vector3.Zero, new Vector3(0.034f, 0.024f, 0.040f), new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next()), 5, 3);
+		return clods.Build(thin: false);
+	}
+
+	/// <summary>One quick burst of earth and three clouds that stay, told apart by the alpha of their colour.</summary>
+	private static ArrayMesh Puffs()
+	{
+		var rng = Core.Rng.Stream(0, "puffs");
+		var puffs = new Shapes();
+		for (var i = 0; i < 4; i++)
+			puffs.Quad(new Color((float)rng.Next(), (float)rng.Next(), (float)rng.Next(), i == 0 ? 0 : 1));
+		return puffs.Build(thin: false);
 	}
 
 	public void ShowAt(double time)
 	{
-		var slot = 0;
-		for (var horse = 0; horse < _field.Now.Length; horse++)
-		{
-			var used = slot + Steps;
-			ref readonly var now = ref _field.Now[horse];
-			if (time > Push && time < Push + Life)
-				Throw(ref slot, _field.At(0, horse), PushFrom, 0, time - Push, 1.1f, horse);
-			var often = _field.StridesPerSecond(time, horse);
-			// It takes speed to dig in.
-			var force = Mathf.Clamp((now.Speed - 5) / 11, 0, 1);
-			if (often > 0.3 && force > 0)
-				for (var stride = Math.Floor(now.Moment.Strides); stride >= 0 && slot < used; stride--)
-					foreach (var (lands, side, fore) in Falls)
-					{
-						var since = now.Moment.Strides - stride - lands;
-						var age = (since - OnTheGround) / often;
-						if (age < 0 || age > Life || slot >= used)
-							continue;
-						var length = now.Moment.Length * _field.Size(horse);
-						Throw(ref slot, now, (fore ? 1.3 : 0.25) - since * length, (now.Moment.RightLead > 0.5f ? -side : side) * 0.13, age, force * (fore ? 0.7f : 1), horse + (float)(stride % 97) * 0.13f + (float)lands);
-					}
-			while (slot < used)
-				_numbers[slot++ * 16 + 12] = -1;
-		}
-		_clods.Buffer = _numbers;
-		_puffs.Buffer = _numbers;
-	}
-
-	/// <summary>Writes down one step: its place on the ground, the way the horse ran, how long ago and how hard.</summary>
-	/// <param name="forward">Metres from the middle of the horse as it is now.</param>
-	private void Throw(ref int slot, in Stance stance, double forward, double left, double age, float force, float seed)
-	{
-		var place = _field.Ground(stance.Along + forward, stance.Across - left - Math.Tan(stance.Drift) * -forward);
-		var (x, z) = (place.Basis.X, place.Basis.Z);
-		ReadOnlySpan<float> numbers = [x.X, 0, z.X, place.Origin.X, 0, 1, 0, 0, x.Z, 0, z.Z, place.Origin.Z, (float)age, force, Mathf.PosMod(seed * 0.618f, 1), 0];
-		numbers.CopyTo(_numbers.AsSpan(slot++ * 16));
+		foreach (var material in _painted)
+			material.SetShaderParameter("now", (float)time);
+		foreach (var (from, to, dust) in _dust)
+			if (dust != null)
+				dust.Visible = time > from && time < to;
 	}
 }

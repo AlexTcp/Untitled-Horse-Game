@@ -18,8 +18,8 @@ public static class Weather
 		_ => (Daylight.Afternoon, 47, 38),
 	};
 
-	/// <summary>Adds sky, sun and haze. Returns the direction toward the sun.</summary>
-	public static Vector3 Build(Node3D parent, Sky sky, Setting setting, bool rain)
+	/// <summary>Adds sky, sun and haze. Returns the way to the sun and its light.</summary>
+	public static (Vector3 ToSun, Daylight Light) Build(Node3D parent, Sky sky, Setting setting, bool rain)
 	{
 		var (light, around, up) = Of(sky);
 		// By the sea the light is always a little grey.
@@ -30,7 +30,7 @@ public static class Weather
 		parent.AddChild(light.Beam(toSun, 130));
 		if (rain)
 			parent.AddChild(Rain());
-		return toSun;
+		return (toSun, light);
 	}
 
 	/// <summary>Rain wherever the camera is: streaks whose places only the shader knows.</summary>

@@ -185,9 +185,9 @@ public partial class BarnView : Node3D
 
 	private void Grounds()
 	{
-		AddGround(-120, 120, -9, 14, Color.FromHtml("#B08A63"), Color.FromHtml("#99744F"), true);
-		AddGround(-300, 300, -300, -9, Color.FromHtml("#86A75E"), Color.FromHtml("#76964F"), false);
-		AddGround(-300, 300, 14, 120, Color.FromHtml("#86A75E"), Color.FromHtml("#76964F"), false);
+		AddGround(-120, 120, -9, 14, Color.FromHtml("#C29A70"), Color.FromHtml("#74543A"), true);
+		AddGround(-300, 300, -300, -9, Color.FromHtml("#86A75E"), Color.FromHtml("#5E7F3C"), false);
+		AddGround(-300, 300, 14, 120, Color.FromHtml("#86A75E"), Color.FromHtml("#5E7F3C"), false);
 		_rng.Seed = 4;
 		string[] trees = ["tree_a", "tree_b", "tree_c", "tree_b"];
 		for (var i = 0; i < 26; i++)
@@ -201,10 +201,16 @@ public partial class BarnView : Node3D
 		material.SetShaderParameter("light", light);
 		material.SetShaderParameter("dark", dark);
 		material.SetShaderParameter("raked", raked);
+		material.SetShaderParameter("to_sun", ToSun);
+		material.SetShaderParameter("dirt_map", GD.Load<Texture2D>("res://assets/textures/dirt.png"));
+		material.SetShaderParameter("turf_map", GD.Load<Texture2D>("res://assets/textures/turf.png"));
 		AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(x1 - x0, z1 - z0) }, MaterialOverride = material, Position = new Vector3((x0 + x1) / 2, -0.02f, (z0 + z1) / 2), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 	}
 
-	/// <summary>Six in the morning: the sun comes in low, under the eaves and onto the faces. A little different in spring, summer and fall.</summary>
+	/// <summary>The sun comes in low, under the eaves and onto the faces.</summary>
+	private static readonly Vector3 ToSun = Daylight.Toward(-33, 12);
+
+	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
 	private void AddLight()
 	{
 		var light = _season switch
@@ -213,12 +219,11 @@ public partial class BarnView : Node3D
 			"fall" => Daylight.Morning.Toward(Daylight.Evening, 0.42f),
 			_ => Daylight.Morning.Toward(Daylight.Afternoon, 0.30f),
 		};
-		var toSun = Daylight.Toward(-33, 12);
-		var air = light.Sky(toSun, Color.FromHtml("#A8845A"), 3);
+		var air = light.Sky(ToSun, Color.FromHtml("#A8845A"), 3);
 		// Dust in the air: where the sun gets in between the posts it can be seen.
 		(air.VolumetricFogEnabled, air.VolumetricFogDensity, air.VolumetricFogAlbedo, air.VolumetricFogAnisotropy, air.VolumetricFogLength, air.VolumetricFogAmbientInject) = (true, 0.014f, Color.FromHtml("#FFE8C8"), 0.45f, 26, 0.10f);
 		AddChild(new WorldEnvironment { Environment = air });
-		var sun = light.Beam(toSun, 60);
+		var sun = light.Beam(ToSun, 60);
 		sun.LightVolumetricFogEnergy = 1.6f;
 		AddChild(sun);
 	}
