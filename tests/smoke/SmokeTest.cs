@@ -191,6 +191,8 @@ public partial class SmokeTest : Node
 		// Enter a horse from the condition book, and look at everything on the way.
 		foreach (var tab in new[] { "Sales", "Standings", "Deck & Crew", "Condition Book" })
 			await Press(frame, tab);
+		foreach (var part in new[] { "Stakes calendar", "Week 2", "This week", "The field", "Your horses" })
+			await Press(frame, part);
 		var (race, runner) = (from r in s.ThisWeek from h in s.MyHorses where Game.Engine.WhyNotEnter(h, r) == null orderby Core.Season.Advice.Margin(h, r) descending select (r, h)).First();
 		frame.OpenRace(race.Id, runner.Id);
 		await Frames();
@@ -218,6 +220,9 @@ public partial class SmokeTest : Node
 		Check(Game.Engine.Outcomes.Count == 1, "The race was not run");
 		await WatchRace(frame, "Watch it again");
 		Check(Game.Engine.Outcomes.Count == 1, "Watching a race again ran it again");
+		// The index at the edge of the program: another race, and back.
+		foreach (var number in new[] { s.ThisWeek.First(r => r != race).Number, race.Number })
+			await Press(frame, number.ToString());
 		await Press(frame, "Home to the barn");
 		Check(s.Phase == Phase.Evening, "The evening did not come");
 		if (s.Offer.Count > 0)
@@ -265,7 +270,8 @@ public partial class SmokeTest : Node
 	/// <summary>Every training card is played at its place, for a horse, for two and for a barn without any. An error of the engine fails the test.</summary>
 	private async Task Mornings()
 	{
-		foreach (var name in Game.Content.Cards.Select(c => c.Id).Concat(Game.Content.Events.Select(e => "letters/" + e.Id)).Append("letters/no_runners"))
+		foreach (var name in Game.Content.Cards.Select(c => c.Id).Concat(Game.Content.Events.Select(e => "letters/" + e.Id)).Append("letters/no_runners")
+			.Concat(Game.Content.Stakes.Select(d => Prints.Race(d.Name))).Concat(Game.Content.Meets.Where(m => m.FirstWeek > 0).Select(m => "courses/" + m.Track)))
 			Check(Prints.Of(name) != null, $"{name} has no print");
 		foreach (var person in Game.Content.Trainers.Select(t => t.Trainer).Concat(Game.Content.Jockeys.Select(j => j.Name)).Concat(Game.Content.Names.People).Append("Dot").Append(Portrait.You))
 			Check(Faces.All.Contains(person) && Prints.Of("faces/" + Faces.File(person)) != null, $"{person} has no portrait");

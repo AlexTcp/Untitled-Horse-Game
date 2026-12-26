@@ -50,7 +50,9 @@ public sealed partial class PaddockView : Control
 			_tags.Own[horse.Id] = horse.Name;
 		AddChild(_orders = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
 		AddChild(_corner = new Control { MouseFilter = MouseFilterEnum.Ignore }.Cover());
-		AddChild(Sheet.Of(Program(), 20).Place(0, 0, 0, 1, 14, 14, Paper, -14));
+		var program = RaceDayPage.Tabs(Booklet.Page(Skin.Green, 2 * _race.Number), _race, _page);
+		AddChild(program.Place(0, 0, 0, 1, 0, 12, Paper - ThumbIndex.Wide, -12));
+		program.Right.AddChild(Program(program.Right.Size.X).Cover());
 		AddChild(_speech = new Speech { Paddock = _paddock });
 		Resized += Room;
 		Room();
@@ -154,65 +156,38 @@ public sealed partial class PaddockView : Control
 
 	// ---- The program ----
 
-	private Control Program()
+	private Control Program(float wide)
 	{
 		var track = Game.Content.Track(_race.Track);
 		var field = _race.Entries.OrderBy(e => e.Post).ToList();
 		var horses = field.Select(e => S.Horse(e.Horse)).ToList();
 		var pace = Form.Pace(horses);
-		var course = track.Courses.First(c => c.Surface == _race.Surface).Build();
-		var top = Lay.Row(10, Lay.Column(-2, Say.Title(track.Name, 24), Say.Data($"Saturday of week {S.Week}. {RaceDayPage.Sky} {Words.Rail(S.Rail)}.", 15, Skin.InkSoft)).Wide());
+		var stakes = _race.Type == RaceType.Stakes;
+		var ink = stakes ? Skin.Burgundy : Skin.Green;
 
-		var races = Lay.Row(5);
-		foreach (var race in RaceDayPage.Today)
-			races.AddChild(Number(race));
-		var yours = RaceDayPage.Today.SelectMany(r => r.Entries.Where(e => S.Horse(e.Horse).Stable == SeasonState.Mine).Select(e => $"{S.Horse(e.Horse).Name} in the {SeasonEngine.Ordinal(r.Number)}")).ToList();
-		races.AddChild(Say.Para(yours.Count == 0 ? "Nothing of yours runs today." : $"Yours: {Words.List(yours)}.", 15, Skin.Burgundy, Skin.Data));
-
-		var picked = Lay.Row(6, Say.Bold("Clocker's selections", 15, Skin.InkSoft));
+		var picked = Lay.Row(5, Say.Data("Clocker's selections", 15, Skin.InkSoft));
 		foreach (var entry in field.OrderByDescending(e => Form.Public(S.Horse(e.Horse), _race.Furlongs, _race.Surface) ?? 40).Take(3))
-			picked.AddChild(Cloth.Of(entry.Post, 21));
-		var name = Say.Title(Conditions.Title(_race), 27, _race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Ink);
-		Say.Fit(name, 380, 27, 19);
-		var head = Lay.Row(14, Lay.Column(1, Say.Head($"Race {_race.Number}"), name,
-			Say.Para($"{Units.DistanceName(_race.Furlongs)}, {Words.Surface(_race.Surface)} ({E.GoingFor(_race).ToString().ToLowerInvariant()}). {Words.Money(_race.Purse)}. {Words.Who(_race)}.", 16, Skin.InkSoft, Skin.Data), picked).Wide(), TrackMap.Of(course, _race.Furlongs, 164));
+			picked.AddChild(Cloth.Of(entry.Post, 20));
+		var terms = Lay.Column(2, Say.Para($"{Units.DistanceName(_race.Furlongs)}, {Words.Surface(_race.Surface)} ({E.GoingFor(_race).ToString().ToLowerInvariant()}). Purse {Words.Money(_race.Purse)}. {Words.Who(_race)}.", 16, Skin.InkSoft, Skin.Data), picked).Wide();
+		var head = Lay.Row(12, Lay.Column(4, Lay.Row(11, Initial.Of(_race.Number.ToString(), 50, ink), Lay.Column(-4, Say.Head($"{Printed.Place(_race.Number)} race"), Engraved.Of(Conditions.Title(_race), 28, ink, least: 17)).Wide().Level()), terms).Wide().Level(), CourseMap.Of(track, _race.Surface, _race.Furlongs, 196).Level());
 
 		var rows = Lay.Column(0);
 		foreach (var entry in field)
 			rows.AddChild(Runner(entry));
-		var heading = Lay.Row(8, Lay.Gap(64), Cell("HORSE", "trainer, rider, pounds", 60).Wide(), Cell("STYLE", "record", 92), Cell("LAST", "figures", 62), Lay.Gap(54));
+		if (field.Count < 8 && !stakes)
+			rows.AddChild(Printed.End());
+		var heading = Lay.Row(8, Lay.Gap(70), Cell("HORSE", "trainer, rider, pounds", 60).Wide(), Cell("STYLE", "record", 84), Cell("LAST", "figures", 62), Lay.Gap(26));
+		var body = Lay.Column(7, head, Sheet.Hair(),
+			Lay.Row(8, Say.Bold($"Early pace: {pace.Word}.", 16, Skin.Burgundy).Top(), Say.Para(pace.Text, 15, Skin.InkSoft)), RaceDayPage.PaceMap(field, horses),
+			Lay.Column(1, Lay.Pad(heading, 6, 2, 6, 0), Sheet.Hair(Skin.Green), rows));
 
 		var waiting = RaceDayPage.Today.Count(r => RaceDayPage.Mine(r) && !E.Outcomes.ContainsKey(r.Id));
 		var home = Buttons.Quiet(waiting > 0 ? "Skip the rest and go home" : "Home to the barn", () => _page.End(waiting), "stall");
 		home.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-		return Lay.Column(7, top, races, Sheet.Rule(), head, Sheet.Hair(),
-			Lay.Row(8, Say.Bold($"Early pace: {pace.Word}.", 16, Skin.Burgundy).Top(), Say.Para(pace.Text, 15, Skin.InkSoft)), RaceDayPage.PaceMap(field, horses),
-			Lay.Column(1, Lay.Pad(heading, 6, 2, 14, 0), Sheet.Hair(Skin.Green), Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall()).Tall(), home);
+		return Lay.Column(5, RaceDayPage.Head(S.Rail, stakes ? RacePrint.Wide(_race.Name, wide) : null, brief: true), Lay.Scroll(Lay.Pad(body, 0, 0, 8, 0)).Tall(), home);
 	}
 
 	private static Control Cell(string over, string under, float width) => Lay.Column(-5, Say.Cell(over, width, 13, Skin.InkSoft, bold: true), Say.Cell(under, width, 13, Skin.InkSoft));
-
-	/// <summary>One race of the day, to turn to its page.</summary>
-	private Control Number(RaceCard race)
-	{
-		var (run, open, mine) = (E.Outcomes.ContainsKey(race.Id), race == _race, RaceDayPage.Mine(race));
-		var fill = run ? Skin.PaperShade : mine ? Skin.Burgundy : Skin.Green;
-		var size = open ? 42 : 34;
-		var panel = Lay.Panel(Skin.Box(fill, 4, open ? Skin.Brass : fill.Darkened(0.25f), open ? 3 : 1), Say.Bold(race.Number.ToString(), open ? 25 : 19, run ? Skin.InkSoft : Skin.Paper, HorizontalAlignment.Center)).Sized(size, size);
-		panel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-		panel.Hint($"{Conditions.Title(race)}\n{Words.Trip(race)}, {race.Entries.Count} runners, {Words.Money(race.Purse)}{(run ? "\nHas been run" : "")}");
-		if (open)
-			return panel;
-		panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-		panel.GuiInput += input =>
-		{
-			if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-				return;
-			Audio.Sound.Play("page");
-			_page.Turn(race);
-		};
-		return panel;
-	}
 
 	private Control Runner(Entry entry)
 	{
@@ -222,14 +197,14 @@ public sealed partial class PaddockView : Control
 		var jockey = Game.Content.Jockeys[entry.Jockey];
 		var starts = horse.Career().Starts;
 		var name = Say.Cell(horse.Name, 60, 19, mine ? Skin.Burgundy : Skin.Ink, bold: true).Wide();
-		var who = Say.Cell($"{stable.Trainer}  ·  {Words.Rider(jockey)}  ·  {entry.Weight - jockey.Allowance}", 60, 15, Skin.InkSoft).Wide();
+		var who = Say.Cell($"{Printed.Short(stable.Trainer)}  ·  {Printed.Short(Words.Rider(jockey))}  ·  {entry.Weight - jockey.Allowance}", 60, 15, Skin.InkSoft).Wide();
 		var about = Lay.Column(-4, name, who).Wide();
 		var remark = mine ? "" : _race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine) ? "Your claim is in for this one." : S.Scouted.ContainsKey(horse.Id) ? $"Marked up: {Words.Likely(horse, _race)}." : "";
 		if (remark != "")
-			about.AddChild(Say.Data(remark, 15, Skin.GreenMid));
-		var row = Lay.Row(8, Cloth.Of(entry.Post, 25), Badge.Of(stable.Silks, 28), about,
-			Lay.Column(-4, Say.Cell(Words.Style(horse), 92, 16), Say.Cell(starts == 0 ? "First start" : horse.Career().ToString(), 92, 15, Skin.InkSoft)),
-			Lay.Column(-4, Say.Cell(Words.Finishes(horse, 4), 62, 16), Say.Cell(Words.LastFigures(horse), 62, 16, bold: true)), RaceDayPage.Slim(Buttons.Quiet("Form", () => _page.Frame.OpenHorse(horse.Id), hint: Words.Kind(horse))).Sized(54));
+			about.AddChild(Say.Pencil(remark, 19, Skin.GreenMid, HorizontalAlignment.Left));
+		var row = Lay.Row(8, Cloth.Of(entry.Post, 25), Badge.Of(stable.Silks, 36), about,
+			Lay.Column(-4, Say.Cell(Words.Style(horse), 84, 16), Say.Cell(starts == 0 ? "First start" : horse.Career().ToString(), 84, 15, Skin.InkSoft)),
+			Lay.Column(-4, Say.Cell(Words.Finishes(horse, 4), 62, 16), Say.Cell(Words.LastFigures(horse), 62, 16, bold: true)), RaceDayPage.Slim(Buttons.Quiet("", () => _page.Frame.OpenHorse(horse.Id), "ledger", $"{horse.Name}, {Words.Kind(horse)}: past performances")));
 		var panel = Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.6f) : new Color(Skin.PaperShade, entry.Post % 2 == 0 ? 0.40f : 0.05f), 3), Lay.Pad(row, 6, 1, 6, 2));
 		// Whoever the finger is on is the one over there.
 		panel.MouseEntered += () => _tags.Point(horse.Id, horse.Name);
@@ -282,9 +257,9 @@ public sealed partial class PaddockView : Control
 			var at = over - GlobalPosition;
 			var size = large ? 19 : 16;
 			var wide = Skin.DataBold.GetStringSize(name, fontSize: size).X + 16;
-			if (at.X < Paper - 30 || at.X > Size.X + 30)
+			if (at.X < Paper - 26 || at.X > Size.X + 30)
 				return;
-			var box = new Rect2(Mathf.Clamp(at.X - wide / 2, Paper + 4, Size.X - wide - 4), at.Y - size - 16, wide, size + 6);
+			var box = new Rect2(Mathf.Clamp(at.X - wide / 2, Paper + 8, Size.X - wide - 4), at.Y - size - 16, wide, size + 6);
 			DrawColoredPolygon([new Vector2(at.X - 5, box.End.Y - 1), new Vector2(at.X + 5, box.End.Y - 1), new Vector2(at.X, box.End.Y + 7)], color);
 			DrawStyleBox(Skin.Box(color, 3, large ? Skin.BrassLight : null, 1), box);
 			DrawString(Skin.DataBold, box.Position + new Vector2(8, size), name, HorizontalAlignment.Left, -1, size, Skin.Paper);

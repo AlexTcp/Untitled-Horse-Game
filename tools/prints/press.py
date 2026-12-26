@@ -16,12 +16,17 @@ from scipy import ndimage as nd
 PAPER = np.array([0xF3, 0xE9, 0xD2]) / 255
 INK = np.array([0x2A, 0x22, 0x1E]) / 255
 GREY = np.array([.30, .59, .11])
-CARD, LETTER = (172, 112), (620, 232)          # what they fill in the game, in units of the interface
+CARD, LETTER, RACE, COURSE = (172, 112), (620, 232), (812, 232), (440, 232)          # what they fill in the game, in units of the interface
 
 # How the figures sit in a print: air above, beside and below them in parts of their height and width, and the least part of
 # the plate's height that is shown. The corners above belong to the tabs of the card.
 USUAL, WIDE = (.17, .06, .06, .40), (.06, .04, .05, .50)
-NIGHT = {"early_start": .5, "film_study": .4, "letters/bad_night": 1, "letters/no_runners": .8}
+NIGHT = {"early_start": .5, "film_study": .4, "letters/bad_night": 1, "letters/no_runners": .8, "races/harvest_moon_stakes": .35, "races/little_dipper_stakes": .35}
+# What only a printer can put into a sky: where it stands in the picture, from 0 to 1, and how large it is in units.
+MOON = {"races/harvest_moon_stakes": (.42, .25, 46)}
+STARS = {"races/little_dipper_stakes": [(.115, .30, 1), (.150, .215, .6), (.187, .165, .6), (.232, .175, .65), (.262, .285, .7), (.312, .245, .95), (.294, .115, .85)]}
+# The colours of a late sky, at its top and at its foot.
+DUSK = {"races/harvest_moon_stakes": ((.56, .52, .72), (.98, .84, .78)), "races/little_dipper_stakes": ((.23, .29, .52), (.80, .70, .86))}
 FRAMES = {"letters/bad_night": (.44, .30, .04, .60), "long_gallop": (.45, .10, .30, .22), "watch_works": (.10, .04, .02, .55), "ask_the_question": (.34, .06, .04, .40)}
 
 
@@ -99,22 +104,32 @@ def thin(strength, threshold):
     return flat & (strength > threshold)
 
 
-def without_crumbs(edge, least):
-    """Leaves out short bits of line."""
+def without_crumbs(edge, least, across=0):
+    """Leaves out short bits of line, and whatever is no larger than `across` in either direction."""
     label, n = nd.label(edge, np.ones((3, 3)))
     if n == 0:
         return edge
     size = np.bincount(label.ravel())
     size[0] = 0
+    if across:
+        for i, (rows, cols) in enumerate(nd.find_objects(label)):
+            if max(rows.stop - rows.start, cols.stop - cols.start) <= across:
+                size[i + 1] = 0
     return size[label] >= least
 
 
 def press(folder, name, shape, wide):
     rng = np.random.default_rng(zlib.crc32(name.encode()))
     c, n, d, m = load(folder, name, "c"), load(folder, name, "n") * 2 - 1, away(load(folder, name, "d")), away(load(folder, name, "m"))
-    figures = ((m < 900) & (np.abs(m - d) < .02 * d + .05)).astype(np.float32)
+    # A course from high above is far away and no figure is in it: it is drawn as if it lay on a table.
+    course = name.startswith("courses/")
+    figures = ((m < 900) & (np.abs(m - d) < .02 * d + .05) & (not course)).astype(np.float32)
+    if course:
+        d = d / 40
     aspect = shape[0] / shape[1]
-    box, size = frame(figures, aspect, *FRAMES.get(name, WIDE if name.startswith("letters/") else USUAL)), (wide, int(round(wide / aspect)))
+    # Pictures of races were composed when they were taken.
+    whole = course or name.startswith("races/")
+    box, size = (0, 0, figures.shape[1], figures.shape[0]) if whole else frame(figures, aspect, *FRAMES.get(name, WIDE if name.startswith("letters/") else USUAL)), (wide, int(round(wide / aspect)))
     c, n, near = np.clip(take(c, box, size), 0, 1), take(n, box, size), take(1 / d, box, size, False)
     fig = take(figures, box, size, False) > .5
     h, w = fig.shape
@@ -125,6 +140,11 @@ def press(folder, name, shape, wide):
     clods = fig & (sizes[label] < (3.2 * unit) ** 2)
     fig &= ~clods
     metres = 1 / np.maximum(near, 1e-3)
+    sky = nd.gaussian_filter((metres > 700).astype(np.float32), .25 * unit)
+    if name in DUSK:
+        # The day goes from the top of the sky down.
+        down, (top_, foot) = np.linspace(0, 1, h)[:, None, None], np.array(DUSK[name])
+        c = c * (1 - sky[..., None] * (1 - (top_ * (1 - down) + foot * down) ** (1.25 - down)))
     far = np.clip(np.log(np.maximum(metres, 1)) / np.log(260), 0, 1)
     away_ = np.clip((metres - 12) / 30, 0, 1)
 
@@ -148,7 +168,7 @@ def press(folder, name, shape, wide):
     wobble = noise(rng, (h, w), 9 * unit)
     inner = without_crumbs(thin(smooth, .50) & fig, 5 * unit) | without_crumbs(thin(tint, .16 / unit) & fig, 6 * unit) | ((step > .05) & fig)
     near_clods = nd.binary_dilation(clods, iterations=3)
-    behind = without_crumbs(((step > .10) & (near > 1 / 260)) & ~fig & ~near_clods, 7 * unit)
+    behind = without_crumbs(((step > .10) & (near > 1 / 260)) & ~fig & ~near_clods, (3 if course else 7) * unit, 0 if course else 6 * unit * whole)
     boards = without_crumbs((thin(smooth, .34) | thin(tint, .20 / unit)) & (near > 1 / 24) & ~fig, 9 * unit)
     ink = np.maximum(stroke(outline, 1.0 * unit, wobble), .80 * stroke(inner, .52 * unit, wobble))
     # Eyes, brows, buttons: small and darker than what is round them.
@@ -167,7 +187,7 @@ def press(folder, name, shape, wide):
     steps = 5
     held = (np.floor(tone * steps) + nd.gaussian_filter((tone * steps % 1 > .5).astype(np.float32), .3 * unit)) / steps + .5 / steps
     dabs *= np.clip(1 + .55 * (held / np.maximum(tone, .02) - 1), .7, 1.35)[..., None]
-    k = np.where(fig, .92, .64 - .16 * far + .38 * night)
+    k = np.where(fig, .92, .46 if course else .64 - .16 * far + .38 * night)
     k = nd.gaussian_filter(k, .12 * unit) * (1 + .10 * noise(rng, (h, w), 16 * unit) + .06 * noise(rng, (h, w), 1.1 * unit))
     wash = np.clip(dabs, .01, 1) ** k[..., None]
     # Colour gathers at the edge of a wash.
@@ -190,7 +210,7 @@ def press(folder, name, shape, wide):
     cover = np.clip(np.maximum(ink, hatch) * (.94 + .10 * noise(rng, (h, w), .8 * unit)), 0, 1)[..., None]
     out = out * (1 - cover) + INK * cover
     # Steam is left out of the washes: paper white, darker round it, with a few thin lines for its curls.
-    shine = np.clip(take(load(folder, name, "s"), box, size), 0, 1)
+    shine = np.clip(take(load(folder, name, "s"), box, size), 0, 1) * (not course)
     steam = shine.max(-1)
     if np.percentile(steam, 99.7) > .05:
         # What shines at night has a colour of its own, and no curls.
@@ -205,12 +225,57 @@ def press(folder, name, shape, wide):
         curls = without_crumbs((np.floor(ripple) != np.floor(np.roll(ripple, 1, 0))) & (soft > .22) & (soft < .92), 8 * unit)
         curl = .34 * (night < .9) * stroke(curls, .42 * unit, wobble)[..., None]
         out = out * (1 - curl) + INK * curl
+    if name in MOON or name in STARS:
+        out = heaven(out, name, sky, unit, rng)
     # The colour stops a little short of the edge of the plate, never in a straight line.
     edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(np.float32)
     ragged = edge - unit * (1.5 + 1.1 * noise(rng, (h, w), 11 * unit) + .5 * noise(rng, (h, w), 2.3 * unit))
     alpha = np.clip(ragged / (.55 * unit) + .5, 0, 1)
+    if course:
+        # A map has no frame: the washes thin out into the page, first the broad ones, then what is drawn.
+        reach = (np.abs(xx / w - .5) / .5) ** 3.6 + (np.abs(yy / h - .5) / .5) ** 3 + .10 * noise(rng, (h, w), 13 * unit) + .035 * noise(rng, (h, w), 3 * unit)
+        alpha *= np.clip((1.02 - reach) / .20, 0, 1) ** (1 - .55 * cover[..., 0])
     out = out * (1 - .12 * np.clip(1 - np.abs(ragged / unit - .7) / .8, 0, 1) * alpha)[..., None]
     return Image.fromarray((np.dstack([np.clip(out, 0, 1), alpha]) * 255 + .5).astype(np.uint8), "RGBA")
+
+
+def heaven(out, name, sky, unit, rng):
+    """A moon or stars, behind whatever stands before the sky."""
+    h, w = sky.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    if name in MOON:
+        x, y, r = MOON[name][0] * w, MOON[name][1] * h, MOON[name][2] * unit
+        away = np.hypot(xx - x, yy - y)
+        glow = np.exp(-np.maximum(away - r, 0) / (.50 * r))[..., None] * sky[..., None]
+        out = out * (1 - .62 * glow) + PAPER * np.array([1.03, .99, .84]) * .62 * glow
+        disc = (np.clip(r - away + .5, 0, 1) * sky)[..., None]
+        seas = sum(np.exp(-((xx - x - a * r) ** 2 + (yy - y - b * r) ** 2) / (2 * (s * r) ** 2)) for a, b, s in ((-.34, -.42, .15), (-.52, -.12, .10), (.10, -.52, .11), (.36, -.34, .13), (.52, -.02, .10), (-.16, -.08, .09), (.18, .12, .15), (-.38, .30, .12), (.02, .50, .09)))
+        seas = np.clip((seas + .16 * noise(rng, (h, w), .16 * r) - .46) * 5, 0, 1)
+        lines = np.clip(np.abs(((xx * .8 + yy * .6) / (1.5 * unit)) % 1 - .5) * 4 - 1, 0, 1)
+        face = PAPER * np.array([1.05, 1.00, .80]) * (1 - .09 * seas - .17 * seas * lines)[..., None]
+        out = out * (1 - disc) + np.clip(face, 0, 1) * disc
+        ring = np.clip(1 - np.abs(away - r) / (.30 * unit), 0, 1) * sky * .7
+        out = out * (1 - ring[..., None]) + INK * ring[..., None]
+    shine = np.zeros((h, w), np.float32)
+    def star(x, y, much):
+        away = np.hypot(xx - x, yy - y)
+        rays = np.exp(-np.abs(xx - x) / (.36 * unit)) * np.exp(-np.abs(yy - y) / (3.6 * unit * much)) + np.exp(-np.abs(yy - y) / (.36 * unit)) * np.exp(-np.abs(xx - x) / (3.6 * unit * much))
+        return np.clip(np.clip(1.5 * unit * much - away + .5, 0, 1) + .75 * rays * (much > .5), 0, 1)
+    for x, y, much in STARS.get(name, []):
+        shine = np.maximum(shine, star(x * w, y * h, much))
+    if name in STARS:
+        # A thin line from star to star, not quite touching them: the handle first, then round the bowl.
+        spots = [np.array([x * w, y * h]) for x, y, _ in STARS[name]]
+        for a, b in [*zip(spots, spots[1:]), (spots[-1], spots[3])]:
+            along = (b - a) / np.linalg.norm(b - a)
+            on = (xx - a[0]) * along[0] + (yy - a[1]) * along[1]
+            off = np.abs((xx - a[0]) * along[1] - (yy - a[1]) * along[0])
+            shine = np.maximum(shine, .55 * np.clip(.30 * unit - off + .5, 0, 1) * (on > 4 * unit) * (on < np.linalg.norm(b - a) - 4 * unit))
+        for _ in range(46):
+            x, y = rng.random() * w, rng.random() ** 1.6 * h * .55
+            shine = np.maximum(shine, .75 * star(x, y, .16 + .18 * rng.random()))
+    shine = (shine * sky)[..., None]
+    return out * (1 - shine) + np.array([1, .985, .90]) * shine
 
 
 def pigment(c, fig):
@@ -223,7 +288,9 @@ def pigment(c, fig):
 
 
 def make(folder, name, out):
-    print_ = press(folder, name, LETTER, 1860).resize((1240, 464), Image.LANCZOS) if name.startswith("letters/") else press(folder, name, CARD, 1100).resize((512, 332), Image.LANCZOS)
+    kind = os.path.dirname(name)
+    shape, wide, size = {"letters": (LETTER, 1860, (1240, 464)), "races": (RACE, 2436, (1624, 464)), "courses": (COURSE, 2200, (880, 464))}.get(kind, (CARD, 1100, (512, 332)))
+    print_ = press(folder, name, shape, wide).resize(size, Image.LANCZOS)
     print_.save(f"{out}/{name}.webp", quality=88, method=6)
     return name
 
@@ -232,8 +299,10 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("plates"); a.add_argument("names", nargs="*"); a.add_argument("--out", default="assets/prints")
     o = a.parse_args()
-    names = o.names or sorted([f[:-6] for f in os.listdir(o.plates) if f.endswith("_c.png")] + ["letters/" + f[:-6] for f in os.listdir(f"{o.plates}/letters") if f.endswith("_c.png")])
-    os.makedirs(f"{o.out}/letters", exist_ok=True)
+    folders = [""] + [d + "/" for d in ("letters", "races", "courses") if os.path.isdir(f"{o.plates}/{d}")]
+    names = o.names or sorted(d + f[:-6] for d in folders for f in os.listdir(f"{o.plates}/{d}") if f.endswith("_c.png"))
+    for name in names:
+        os.makedirs(os.path.dirname(f"{o.out}/{name}"), exist_ok=True)
     with ProcessPoolExecutor(5) as presses:
         for done in presses.map(make, [o.plates] * len(names), names, [o.out] * len(names)):
             print(done, end=" ", flush=True)

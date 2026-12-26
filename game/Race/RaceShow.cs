@@ -117,6 +117,14 @@ public sealed class RaceShow
 		return new RaceShow { _path = new RacePath(courses.Find(c => c.Surface == Surface.Dirt), furlongs), Track = track.Name, Courses = courses, Going = Going.Fast, Sky = Sky.Dawn, Occasion = 0, Year = year, Hour = 6.4f };
 	}
 
+	/// <summary>The track on a fine day before the first race, for a view of all of it.</summary>
+	public static RaceShow Empty(TrackDef track, TimeOfYear year)
+	{
+		var dirt = track.Courses.First(c => c.Surface == Surface.Dirt);
+		var path = dirt.Distances.Select(d => new RacePath(dirt.Build(), d)).First(p => p.Chute > 60 && p.Place(0, 0).Z < 0);
+		return new RaceShow { _path = path, Track = track.Name, Courses = [.. track.Courses.Select(c => c.Build())], Going = Going.Fast, Sky = Sky.Morning, Year = year, Hour = 11 };
+	}
+
 	/// <summary>The track on the day of a race that was run some time ago, for a picture. Nobody runs.</summary>
 	public static RaceShow Before(SeasonState season, GameContent content, RaceLine line)
 	{

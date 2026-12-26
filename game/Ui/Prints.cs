@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace HorseGame.Ui;
 
 /// <summary>
-/// The coloured prints on the training cards and letters. Each is made from a scene of the game itself: the print room
-/// (`demo=Prints`) poses it and `tools/prints/press.py` prints it.
+/// The coloured prints of training cards, letters, stakes races and tracks. Each is made from a scene of the game itself: the
+/// print room (`demo=Prints`) poses it and `tools/prints/press.py` prints it.
 /// </summary>
 public static class Prints
 {
@@ -23,6 +24,9 @@ public static class Prints
 			print = GD.Load<Texture2D>(path);
 		return _kept[name] = print;
 	}
+
+	/// <summary>What the picture of a stakes race is called: "races/wrens_nest_stakes".</summary>
+	public static string Race(string name) => "races/" + string.Concat(name.ToLowerInvariant().Where(c => char.IsLetter(c) || c == ' ')).Replace(' ', '_');
 
 	/// <summary>The wide print at the head of a letter. It takes what room there is and gives way at its sky and ground.</summary>
 	public static Control Letter(string id, float least = 150) => new TextureRect

@@ -50,6 +50,9 @@ public static class Skin
 	public static readonly Font BodyMedium = GD.Load<FontFile>("res://assets/fonts/Barlow-Medium.ttf");
 	public static readonly Font BodyItalic = GD.Load<FontFile>("res://assets/fonts/Barlow-Italic.ttf");
 
+	/// <summary>What the trainer has written into the program.</summary>
+	public static readonly Font Hand = Weight(GD.Load<FontFile>("res://assets/fonts/Caveat.ttf"), 700);
+
 	/// <summary>Saddlecloth colours by number: cloth, then the number on it.</summary>
 	private static readonly (Color Cloth, Color Number)[] Cloths =
 	[

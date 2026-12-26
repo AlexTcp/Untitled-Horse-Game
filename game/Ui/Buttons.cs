@@ -29,14 +29,14 @@ public static class Buttons
 	/// <summary>
 	/// A row of choices of which one is taken. Options are (text, tooltip); <paramref name="picked"/> is told the index.
 	/// </summary>
-	public static HBoxContainer Choices((string Text, string Hint)[] options, int chosen, Action<int> picked, int gap = 4)
+	public static HBoxContainer Choices((string Text, string Hint)[] options, int chosen, Action<int> picked, int gap = 4, string kind = Theming.Choice)
 	{
 		var group = new ButtonGroup();
 		var row = Lay.Row(gap);
 		for (var i = 0; i < options.Length; i++)
 		{
 			var index = i;
-			var button = Make(options[i].Text, null, Theming.Choice, hint: options[i].Hint);
+			var button = Make(options[i].Text, null, kind, hint: options[i].Hint);
 			button.ToggleMode = true;
 			button.ButtonGroup = group;
 			button.ButtonPressed = i == chosen;

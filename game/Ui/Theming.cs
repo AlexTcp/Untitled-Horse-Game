@@ -6,7 +6,7 @@ namespace HorseGame.Ui;
 public static class Theming
 {
 	// Kinds of button, as theme type variations.
-	public const string Primary = "PrimaryButton", Dark = "DarkButton", Quiet = "QuietButton", Tab = "TabButton", Choice = "ChoiceButton";
+	public const string Primary = "PrimaryButton", Dark = "DarkButton", Quiet = "QuietButton", Tab = "TabButton", Choice = "ChoiceButton", Section = "SectionButton";
 
 	public static Theme Make()
 	{
@@ -18,6 +18,16 @@ public static class Theming
 		Variation(theme, Quiet, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), Skin.Burgundy, new Color(Skin.Brass, 0.18f), new Color(0, 0, 0, 0), padX: 8, padY: 4);
 		Variation(theme, Tab, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), Skin.PaperShade, new Color(1, 1, 1, 0.08f), new Color(0, 0, 0, 0), size: 19, padX: 18, padY: 8);
 		Variation(theme, Choice, Skin.PaperShade.Lerp(Skin.Paper, 0.5f), Skin.PaperEdge, Skin.Ink, Skin.BrassLight.Lerp(Skin.Paper, 0.4f), Skin.Brass, size: 16, padX: 10, padY: 4);
+		// The sections of a printed page: words over a line, the open one underlined.
+		Variation(theme, Section, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), Skin.InkSoft, new Color(Skin.Brass, 0.14f), new Color(0, 0, 0, 0), size: 18, padX: 12, padY: 5);
+		foreach (var state in new[] { "pressed", "hover_pressed" })
+		{
+			var under = Skin.Box(new Color(0, 0, 0, 0), 0, Skin.Burgundy);
+			(under.BorderWidthLeft, under.BorderWidthTop, under.BorderWidthRight, under.BorderWidthBottom) = (0, 0, 0, 4);
+			Margins(under, 12, 5);
+			theme.SetStylebox(state, Section, under);
+			theme.SetColor($"font_{state}_color", Section, Skin.Burgundy);
+		}
 		// A pressed tab is a paper tab; a pressed choice is filled in.
 		foreach (var state in new[] { "pressed", "hover_pressed" })
 		{

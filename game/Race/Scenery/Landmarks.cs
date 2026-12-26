@@ -157,11 +157,7 @@ public static class Landmarks
 		// Small sails out on the water.
 		for (var i = 0; i < 7; i++)
 		{
-			var boat = new Shapes()
-				.Face(Cream, new Vector3(0.1f, 1.2f, 0), new Vector3(0.1f, 8.2f, 0), new Vector3(3.2f, 1.2f, 0)).Face(Cream, new Vector3(0.1f, 1.2f, 0), new Vector3(3.2f, 1.2f, 0), new Vector3(0.1f, 8.2f, 0))
-				.Face(Cream, new Vector3(-0.1f, 1.2f, 0), new Vector3(-2.2f, 1.2f, 0), new Vector3(-0.1f, 6.8f, 0)).Face(Cream, new Vector3(-0.1f, 1.2f, 0), new Vector3(-0.1f, 6.8f, 0), new Vector3(-2.2f, 1.2f, 0))
-				.Beam(new Vector3(0, 0.4f, 0), new Vector3(0, 8.4f, 0), 0.1f, new Color("7a5233")).Ball(new Vector3(0.2f, 0.45f, 0), new Vector3(3, 0.7f, 0.8f), new[] { new Color("6e1f2b"), new Color("24375a"), Cream }[i % 3], 10, 3, -1, 0.1f)
-				.Stand(new Vector3((float)rng.Range(-330, 330), Land.WaterLevel, back - (float)rng.Range(110, 330)));
+			var boat = Boat(i).Stand(new Vector3((float)rng.Range(-330, 330), Land.WaterLevel, back - (float)rng.Range(110, 330)));
 			boat.RotationDegrees = new Vector3(0, (float)rng.Range(-35, 35), (float)rng.Range(-9, -4));
 			track.AddChild(boat);
 		}
@@ -176,6 +172,12 @@ public static class Landmarks
 				house.Beam(new Vector3(12 + side, -2, 4 - z * 6.5f), new Vector3(12 + side, 1.4f, 4 - z * 6.5f), 0.25f, new Color("6b573f"));
 		track.AddChild(house.Stand(new Vector3(track.Oval.Half * 0.55f, 0, back - 24)));
 	}
+
+	/// <summary>A small sailing boat on its water line, bow to +X.</summary>
+	internal static Shapes Boat(int kind) => new Shapes()
+		.Face(Cream, new Vector3(0.1f, 1.2f, 0), new Vector3(0.1f, 8.2f, 0), new Vector3(3.2f, 1.2f, 0)).Face(Cream, new Vector3(0.1f, 1.2f, 0), new Vector3(3.2f, 1.2f, 0), new Vector3(0.1f, 8.2f, 0))
+		.Face(Cream, new Vector3(-0.1f, 1.2f, 0), new Vector3(-2.2f, 1.2f, 0), new Vector3(-0.1f, 6.8f, 0)).Face(Cream, new Vector3(-0.1f, 1.2f, 0), new Vector3(-0.1f, 6.8f, 0), new Vector3(-2.2f, 1.2f, 0))
+		.Beam(new Vector3(0, 0.4f, 0), new Vector3(0, 8.4f, 0), 0.1f, new Color("7a5233")).Ball(new Vector3(0.2f, 0.45f, 0), new Vector3(3, 0.7f, 0.8f), new[] { new Color("6e1f2b"), new Color("24375a"), Cream }[kind % 3], 10, 3, -1, 0.1f);
 
 	// ---- Saltmarsh Park ----
 

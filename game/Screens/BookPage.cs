@@ -13,7 +13,7 @@ namespace HorseGame.Screens;
 
 using Figures = HorseGame.Core.Season.Figures;
 
-/// <summary>The condition book: every race written so far on the left page, one of them in full on the right.</summary>
+/// <summary>The condition book, a printed booklet: every race written so far on the left page, one of them in full on the right. What is written in pencil is yours.</summary>
 public partial class BookPage : Page
 {
 	// What the book lies open at, kept while other pages are looked at.
@@ -21,8 +21,11 @@ public partial class BookPage : Page
 	private static int _list;
 	private static bool _field;
 
-	private Control _left, _right;
-	private float _scrolled;
+	private Booklet _book;
+
+	/// <summary>How far down the two pages have been moved, and the race the right one is about.</summary>
+	private float _scrolled, _read;
+	private int _reading;
 
 	private static SeasonEngine E => Game.Engine;
 	private static SeasonState S => Game.S;
@@ -40,8 +43,7 @@ public partial class BookPage : Page
 
 	public override void _Ready()
 	{
-		AddChild((_left = new Control { MouseFilter = MouseFilterEnum.Ignore }).Place(0, 0, 0.44f, 1, 14, 14, -6, -14));
-		AddChild((_right = new Control { MouseFilter = MouseFilterEnum.Ignore }).Place(0.44f, 0, 1, 1, 6, 14, -14, -14));
+		AddChild(_book = Booklet.Open(Skin.Burgundy, 2 * S.Week).OnTheDesk());
 	}
 
 	public override void Refresh()
@@ -72,9 +74,9 @@ public partial class BookPage : Page
 
 	private void List()
 	{
-		if (_left.FindChild("Rows", true, false) is ScrollContainer before)
+		if (_book.Left.FindChild("Rows", true, false) is ScrollContainer before)
 			_scrolled = before.ScrollVertical;
-		_left.Clear();
+		_book.Left.Clear();
 		var meet = Game.Content.Meet(S.Week);
 		var weeks = new List<(string, string)> { ("This week", "Entries are open") };
 		for (var w = 1; w <= BookWriter.Ahead && S.Week + w <= SeasonState.LastWeek; w++)
@@ -90,57 +92,61 @@ public partial class BookPage : Page
 			if (i < stakes)
 				_race = Suggested()?.Id ?? _race;
 			Refresh();
-		});
+		}, 6, Theming.Section);
+		chooser.Alignment = BoxContainer.AlignmentMode.Center;
 
 		// Whose eyes it is read with.
-		var mine = S.MyHorses.ToList();
-		var eyes = Lay.Flow(4);
-		eyes.AddChild(Eye("All horses", 0));
-		foreach (var horse in mine)
-			eyes.AddChild(Eye(horse.Name, horse.Id));
+		var eyes = Lay.Flow(4, Eye("All horses", null));
+		eyes.Alignment = FlowContainer.AlignmentMode.Center;
+		foreach (var horse in S.MyHorses)
+			eyes.AddChild(Eye(horse.Name, horse));
 
-		var rows = Lay.Column(4);
+		var rows = Lay.Column(2);
 		if (_list == stakes)
-			foreach (var def in Game.Content.Stakes.Where(d => d.Week >= S.Week).OrderBy(d => d.Week))
-				rows.AddChild(StakesRow(def));
+			foreach (var held in Game.Content.Stakes.Where(d => d.Week >= S.Week).OrderBy(d => d.Week).GroupBy(d => Game.Content.Meet(d.Week)))
+			{
+				rows.AddChild(Lay.Pad(Between.Of($"{Game.Content.Track(held.Key.Track).Name}, {held.Key.Name}", Skin.TitleItalic, 18, Skin.Green), 0, rows.GetChildCount() > 0 ? 10 : 2, 0, 2));
+				foreach (var def in held)
+					rows.AddChild(StakesRow(def));
+			}
 		else
 			foreach (var race in Races())
 				rows.AddChild(Row(race));
+		// The printer closes a page that is not full with an ornament.
+		if (rows.GetChildCount() is < 8 or > 12)
+			rows.AddChild(Printed.End());
 		var scroll = Lay.Scroll(Lay.Pad(rows, 0, 0, 8, 0)).Tall();
 		scroll.Name = "Rows";
-		var column = Lay.Column(8,
-			Lay.Row(10, Say.Title("Condition Book", 28), Lay.Push(), Say.Data($"{Game.Content.Track(meet.Track).Name}, {meet.Name}", 17, Skin.InkSoft)),
-			Sheet.Rule(), chooser, eyes, Sheet.Hair(), scroll);
-		_left.AddChild(Sheet.Of(column, 20).Cover());
-		Callable.From(() => scroll.ScrollVertical = (int)_scrolled).CallDeferred();
+		_book.Left.AddChild(Lay.Column(6, Printed.Masthead("Condition Book", $"{Game.Content.Track(meet.Track).Name}, {meet.Name}, week {S.Week} of {SeasonState.LastWeek}", _book.Low),
+			Lay.Column(0, chooser, Sheet.Hair(new Color(Skin.InkSoft, 0.55f))), eyes, scroll).Cover());
+		Back(scroll, _scrolled);
 	}
 
-	private Control Eye(string name, int id)
+	/// <summary>Moves a page to where it was before it was printed again.</summary>
+	private async void Back(ScrollContainer scroll, float to)
 	{
-		var button = Buttons.Make(name, () =>
+		Callable.From(() => scroll.ScrollVertical = (int)to).CallDeferred();
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		if (IsInstanceValid(scroll))
+			scroll.ScrollVertical = (int)to;
+	}
+
+	private Control Eye(string name, Horse horse)
+	{
+		var id = horse?.Id ?? 0;
+		return Pick.Row(horse == null ? Say.Data(name, 16).Level() : Lay.Row(6, HorsePicture.Of(horse, 30, 27).Level(), Say.Data(name, 16)), _horse == id, () =>
 		{
 			_horse = _horse == id ? 0 : id;
 			if (_horse != 0 && _list < 3)
 				_race = Suggested()?.Id ?? _race;
 			Refresh();
-		}, Theming.Choice, hint: id == 0 ? "Show every race" : $"Show how the races suit {name}");
-		button.ToggleMode = true;
-		button.ButtonPressed = _horse == id;
-		button.AddThemeFontSizeOverride("font_size", 15);
-		return button;
+		}, slim: true).Hint(id == 0 ? "Show every race" : $"Show how the races suit {name}");
 	}
 
 	private Control Row(RaceCard race)
 	{
-		var chosen = race.Id == _race;
-		var number = Lay.Panel(Skin.Box(race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Green, 3, null, 0, 0), Say.Bold(race.Number.ToString(), 19, Skin.Paper, HorizontalAlignment.Center)).Sized(30, 30).Snug();
-		var title = Say.Bold(Conditions.Title(race), 18, race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Ink);
-		title.ClipText = true;
-		var terms = Say.Data($"{Words.Trip(race)}  ·  {Words.Who(race)}  ·  {Words.Money(race.Purse)}", 16, Skin.InkSoft);
-		terms.ClipText = true;
-		var text = Lay.Column(-3, title, terms).Wide();
-		var marks = Lay.Column(0);
-		marks.Alignment = BoxContainer.AlignmentMode.Center;
+		var stakes = race.Type == RaceType.Stakes;
+		var marks = Lay.Row(12);
 		var entered = race.Entries.Where(e => S.Horse(e.Horse).Stable == SeasonState.Mine).Select(e => S.Horse(e.Horse).Name).ToList();
 		if (entered.Count > 0)
 			marks.AddChild(Mark($"In: {string.Join(", ", entered)}", Skin.Burgundy));
@@ -156,73 +162,88 @@ public partial class BookPage : Page
 			if (able > 0)
 				marks.AddChild(Mark($"{able} with a chance", Skin.GreenMid));
 		}
-		return Pick.Row(Lay.Row(10, number, text, marks), chosen, () =>
+		var text = Lay.Column(-4, Leader.Line(Conditions.Title(race), Words.Money(race.Purse), Skin.Title, 19, stakes ? Skin.Burgundy : Skin.Ink, stakes ? Skin.Burgundy : Skin.Ink, 19), Terms($"{Words.Trip(race)}, {Words.Who(race)}", marks)).Wide();
+		return Pick.Row(Lay.Row(11, Initial.Of(race.Number.ToString(), 40, stakes ? Skin.Burgundy : Skin.Green), text), race.Id == _race, () =>
 		{
 			_race = race.Id;
 			_field = false;
 			Refresh();
-		});
+		}, printed: true);
 	}
 
-	private static Label Mark(string text, Color color) => Say.Bold(text, 16, color, HorizontalAlignment.Right);
+	/// <summary>The second line of an entry, with what is written beside it.</summary>
+	private static Control Terms(string text, Control marks)
+	{
+		// As high with something in pencil as without.
+		return Lay.Row(8, Say.Cell(text, 60, 16, Skin.InkSoft).Wide(), marks).Sized(0, 26);
+	}
+
+	private static Label Mark(string text, Color color)
+	{
+		var mark = Say.Pencil(text, 21, color);
+		mark.ClipText = false;
+		return mark;
+	}
 
 	private Control StakesRow(StakesDef def)
 	{
 		var race = S.Book.Find(r => r.Name == def.Name && r.Week == def.Week);
-		var grade = Say.Bold(def.Cup ? "CUP" : def.Grade > 0 ? $"G{def.Grade}" : "Stk", 17, def.Cup || def.Grade == 1 ? Skin.Burgundy : def.Grade > 0 ? Skin.Brass.Darkened(0.15f) : Skin.InkSoft, HorizontalAlignment.Center).Sized(36);
 		var surface = new RaceCard { Ages = def.Ages, Fillies = def.Fillies, Surface = def.Surface, Furlongs = def.Furlongs };
-		var text = Lay.Column(-3, Say.Bold(def.Name, 18), Say.Data($"{Words.Trip(surface)}  ·  {Words.Who(surface)}  ·  {Words.Money(def.Purse)}{(def.Berth != "" ? $"  ·  earns a place in the {def.Berth}" : "")}", 16, Skin.InkSoft)).Wide();
-		var week = Lay.Column(-3, Say.Bold(def.Week == S.Week ? "This week" : $"Week {def.Week}", 16, Skin.InkSoft, HorizontalAlignment.Right));
-		week.Alignment = BoxContainer.AlignmentMode.Center;
+		var marks = Lay.Row(8);
 		if (S.Horse(_horse) is { } horse)
 		{
 			// How it would suit the horse, as far as anyone can say so long before.
 			var card = new RaceCard { Week = def.Week, Type = RaceType.Stakes, Grade = def.Grade, Cup = def.Cup, Ages = def.Ages, Fillies = def.Fillies, Surface = def.Surface, Furlongs = def.Furlongs };
 			var able = Conditions.AgeFits(horse.Age, def.Ages) && (!def.Fillies || horse.Sex == Sex.Female);
 			var fit = Advice.FitFor(horse, card);
-			week.AddChild(Mark(able ? Advice.Word(fit) : "Not eligible", able ? Words.FitColor(fit) : new Color(Skin.InkSoft, 0.7f)));
+			marks.AddChild(Mark(able ? Advice.Word(fit) : "Not eligible", able ? Words.FitColor(fit) : new Color(Skin.InkSoft, 0.7f)));
 		}
-		return Pick.Row(Lay.Row(10, grade, text, week), race != null && race.Id == _race, race == null ? null : () =>
+		else if (def.Week == S.Week)
+			marks.AddChild(Mark("This week", Skin.Burgundy));
+		var ink = def.Cup || def.Grade == 1 ? Skin.Burgundy : Skin.Ink;
+		var text = Lay.Column(-4, Leader.Line(def.Name + (def.Grade > 0 ? $" (G{def.Grade})" : ""), Words.Money(def.Purse), Skin.Title, 18, ink, ink, 18),
+			Terms($"Week {def.Week}, {Words.Trip(surface)}, {Words.Who(surface)}{(def.Berth != "" ? $". Earns a place in the {def.Berth}" : "")}", marks)).Wide();
+		return Pick.Row(Lay.Row(11, RacePrint.Small(def.Name, 136), text), race != null && race.Id == _race, race == null ? null : () =>
 		{
 			_race = race.Id;
 			Refresh();
-		});
+		}, printed: true);
 	}
 
 	// ---- Right page ----
 
 	private void RacePage()
 	{
-		_right.Clear();
+		if (_book.Right.FindChild("Race", true, false) is ScrollContainer before)
+			_read = before.ScrollVertical;
+		_book.Right.Clear();
 		if (S.Race(_race) is not { } race)
 		{
-			_right.AddChild(Sheet.Of(Say.Quote("Nothing is written yet.", 20), 26).Cover());
+			_book.Right.AddChild(Lay.Middle(Say.Quote("Nothing is written yet.", 20).Sized(300)).Cover());
 			return;
 		}
-		var head = Lay.Column(0, Lay.Row(8, Say.Head(race.Week == S.Week ? $"Race {race.Number}, Saturday" : $"Race {race.Number}, week {race.Week}"), Lay.Push(), Say.Data(race.ByRequest ? "Written at your request" : race.Berth != "" ? $"Winner goes to the {race.Berth}" : "", 16, Skin.Brass.Darkened(0.2f))),
-			Say.Title(Conditions.Title(race), 30, race.Type == RaceType.Stakes ? Skin.Burgundy : Skin.Ink));
-		var course = Game.Content.Track(race.Track).Courses.First(c => c.Surface == race.Surface).Build();
-		var facts = Lay.Grid(2, 14, 1);
-		void Fact(string what, string text)
-		{
-			facts.AddChild(Say.Data(what, 16, Skin.InkSoft));
-			facts.AddChild(Say.Bold(text, 17).Wide());
-		}
-		Fact("Distance", $"{Units.DistanceName(race.Furlongs)}, {Words.Surface(race.Surface)}, {(race.Sprint ? "one turn" : "two turns")}");
-		Fact("Purse", $"{Words.Money(race.Purse)}. The winner gets {Words.Money((int)(race.Purse * 0.6))}, second {Words.Money((int)(race.Purse * 0.2))}");
+		if (_reading != race.Id)
+			(_reading, _read) = (race.Id, 0);
+		var (stakes, open) = (race.Type == RaceType.Stakes, race.Week == S.Week);
+		var note = race.ByRequest ? "Written at your request" : race.Berth != "" ? $"The winner goes to the {race.Berth}" : "";
+		var ink = stakes ? Skin.Burgundy : Skin.Green;
+		var head = Lay.Row(13, Initial.Of(race.Number.ToString(), _book.Low ? 50 : 60, ink), Lay.Column(-3,
+			Lay.Row(8, Say.Head($"{Printed.Place(race.Number)} race, {(open ? "Saturday" : $"week {race.Week}")}"), Lay.Push(), Skin.Text(note, Skin.TitleItalic, 16, Skin.InkSoft)), Engraved.Of(Conditions.Title(race), 34, ink, least: 21)).Wide().Level());
+
+		var facts = Lay.Column(0, Leader.Of("Distance", $"{Units.DistanceName(race.Furlongs)}, {Words.Surface(race.Surface)}, {(race.Sprint ? "one turn" : "two turns")}"), Leader.Of("Purse", Words.Money(race.Purse)),
+			Leader.Of("To the winner, to the second", $"{Words.Money((int)(race.Purse * 0.6))}, {Words.Money((int)(race.Purse * 0.2))}"));
 		if (race.Fee > 0)
-			Fact("Entry fee", $"{Words.Money(race.Fee)}{(race.Cup ? $", or {Words.Money(SeasonEngine.CupFee(race))} without a place" : "")}");
+			facts.AddChild(Leader.Of("Entry fee", $"{Words.Money(race.Fee)}{(race.Cup ? $", or {Words.Money(SeasonEngine.CupFee(race))} without a place" : "")}"));
 		if (race.Tag > 0)
-			Fact("Claiming price", $"{Words.Money(race.Tag)}{(race.ForSale ? ", every runner" : ", for those entered for it")}");
-		Fact("Usually won with", $"a figure of about {Figures.ClassPar(race):0}");
-		if (race.Week == S.Week)
-			Fact("Field so far", Words.Count(race.Entries.Count, "runner"));
+			facts.AddChild(Leader.Of("Claiming price", $"{Words.Money(race.Tag)}{(race.ForSale ? ", every runner" : ", for those entered for it")}"));
+		facts.AddChild(Leader.Of("Usually won with", $"a figure of about {Figures.ClassPar(race):0}"));
+		if (open)
+			facts.AddChild(Leader.Of("Field so far", Words.Count(race.Entries.Count, "runner")));
+		var wide = _book.Right.Size.X;
+		var terms = Lay.Row(18, Lay.Column(5, Say.Para(Conditions.Plain(race), 17, Skin.Ink, Skin.TitleItalic), facts).Wide().Level(), CourseMap.Of(Game.Content.Track(race.Track), race.Surface, race.Furlongs, Mathf.Clamp(wide * 0.44f, 220, 330)).Level());
 
 		var field = race.Entries.Select(e => S.Horse(e.Horse)).ToList();
-		var top = Lay.Row(18, TrackMap.Of(course, race.Furlongs, 230).Top(), Lay.Column(6, facts, Say.Quote(Conditions.Plain(race), 16)).Wide());
-
-		var open = race.Week == S.Week;
-		var body = Lay.Column(8);
+		var body = Lay.Column(7);
 		if (_field && open)
 			Field(body, race, field);
 		else
@@ -235,12 +256,16 @@ public partial class BookPage : Page
 			foreach (var reason in barred.GroupBy(h => Conditions.Bar(h, race, Conditions.NeedsTag(h, race))))
 				body.AddChild(Lay.Row(8, Icons.Icon("lock", 16, Skin.InkSoft).Top(), Lay.Column(-2, Say.Data(string.Join(", ", reason.Select(h => h.Name)), 17), Say.Para($"{reason.Key}.", 16, Skin.InkSoft)).Wide()));
 		}
-		var tabs = open ? Buttons.Choices([("Your horses", ""), ($"The field ({race.Entries.Count})", "Who else is in, and what they have done")], _field ? 1 : 0, i =>
+		var tabs = Buttons.Choices(open ? [("Your horses", ""), ($"The field ({race.Entries.Count})", "Who else is in, and what they have done")] : [("Your horses", "")], _field && open ? 1 : 0, i =>
 		{
 			_field = i == 1;
 			RacePage();
-		}) : Lay.Row(0, Say.Head("Your horses"));
-		_right.AddChild(Sheet.Of(Lay.Column(8, head, Sheet.Rule(), top, tabs, Sheet.Hair(), Lay.Scroll(Lay.Pad(body, 0, 0, 8, 0)).Tall()), 22).Cover());
+		}, 6, Theming.Section);
+		// The page is longer than the paper: the name of the race stays, the rest moves.
+		var scroll = Lay.Scroll(Lay.Pad(Lay.Column(8, stakes ? RacePrint.Wide(race.Name, wide - 8) : null, terms, Lay.Column(0, tabs, Sheet.Hair(new Color(Skin.InkSoft, 0.55f))), body), 0, 0, 8, 0)).Tall();
+		scroll.Name = "Race";
+		_book.Right.AddChild(Lay.Column(8, head, Sheet.Rule(ink), scroll).Cover());
+		Back(scroll, _read);
 	}
 
 	/// <summary>One of your horses and this race: does it fit, and what the crew would say about it.</summary>
@@ -249,13 +274,14 @@ public partial class BookPage : Page
 		Outlook? day = race.Week == S.Week ? E.Look(horse, racing: true) : null;
 		var fit = Advice.FitFor(horse, race, day);
 		var entry = race.Entries.Find(e => e.Horse == horse.Id);
-		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Data(Words.Kind(horse), 16, Skin.InkSoft), Lay.Push(), Say.Bold(Advice.Word(fit), 18, Words.FitColor(fit)));
+		var name = Lay.Row(10, Say.Bold(horse.Name, 20), Say.Cell(Words.Kind(horse), 40, 16, Skin.InkSoft).Wide());
 		var (low, high) = Advice.Likely(horse, race.Furlongs, race.Surface, day);
 		var text = Lay.Column(1, name, Say.Para($"Most likely runs a figure of {low:0} to {high:0}. {string.Join(" ", Advice.Remarks(horse, race, day, Game.Content))}", 16)).Wide();
 		if (Conditions.NeedsTag(horse, race) || race.ForSale)
 			text.AddChild(Say.Para($"For sale here at {Words.Money(race.Tag)}. A buyer would pay {Words.Money(E.SalePrice(horse))}.", 16, Cheap(horse, race) ? Skin.Burgundy : Skin.InkSoft));
-		var action = Lay.Column(4);
-		action.Alignment = BoxContainer.AlignmentMode.Center;
+		var word = Say.Pencil(Advice.Word(fit), 23, Words.FitColor(fit), HorizontalAlignment.Center);
+		word.ClipText = false;
+		var action = Lay.Column(2, word);
 		if (race.Week == S.Week && entry == null)
 		{
 			var other = S.EnteredIn(horse.Id);
@@ -272,7 +298,7 @@ public partial class BookPage : Page
 			column.AddChild(Sheet.Hair());
 			column.AddChild(new OrdersView { Frame = Frame, Horse = horse, Race = race });
 		}
-		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, 0.45f), 5, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.6f), 1, 10), column);
+		return Lay.Panel(Skin.Box(entry != null ? Skin.BrassLight.Lerp(Skin.Paper, 0.72f) : new Color(Skin.PaperShade, 0.28f), 4, entry != null ? Skin.Brass : new Color(Skin.PaperEdge, 0.5f), 1, 9), column);
 	}
 
 	/// <summary>Whether the tag of a race is well below what the horse could be sold for.</summary>
@@ -305,28 +331,26 @@ public partial class BookPage : Page
 	{
 		var horse = S.Horse(entry.Horse);
 		var stable = S.Stables[horse.Stable];
-		var text = Lay.Column(-2, Say.Bold(horse.Name, 18, horse.Stable == SeasonState.Mine ? Skin.Burgundy : Skin.Ink), Say.Data($"{Words.Kind(horse)}, {stable.Trainer}", 15, Skin.InkSoft)).Wide();
-		var form = Lay.Column(-2, Say.Data(Words.Style(horse), 16), Say.Data($"Figures {Words.LastFigures(horse)}", 16, Skin.InkSoft)).Sized(150);
-		var record = Lay.Column(-2, Say.Data(horse.Career().Starts == 0 ? "First start" : horse.Career().ToString(), 16), Say.Data($"Last {Words.Finishes(horse, 4)}", 16, Skin.InkSoft)).Sized(104);
-		var row = Lay.Row(10, Badge.Of(stable.Silks, 36), text, form, record);
-		var buttons = Lay.Column(2);
-		buttons.Alignment = BoxContainer.AlignmentMode.Center;
+		var mine = horse.Stable == SeasonState.Mine;
+		var career = horse.Career().Starts == 0 ? "First start" : $"{horse.Career()}, last {Words.Finishes(horse, 4)}";
+		var text = Lay.Column(-3, Lay.Row(9, Say.Bold(horse.Name, 19, mine ? Skin.Burgundy : Skin.Ink), Say.Cell(Words.Kind(horse), 40, 16, Skin.InkSoft).Wide(), Say.Data(Words.Style(horse), 16)),
+			Lay.Row(9, Say.Cell(stable.Trainer, 40, 16, Skin.InkSoft).Wide(), Say.Data(career, 16, Skin.InkSoft), Say.Bold(Words.LastFigures(horse), 16))).Wide();
 		if (S.Scouted.ContainsKey(horse.Id))
-			text.AddChild(Say.Data($"Marked up: training {Condition.Word(horse).ToLowerInvariant()}, {Words.Likely(horse, race)}", 15, Skin.GreenMid));
+			text.AddChild(Say.Pencil($"Training {Condition.Word(horse).ToLowerInvariant()}, {Words.Likely(horse, race)}", 20, Skin.GreenMid, HorizontalAlignment.Left));
+		var buttons = Lay.Flow(4);
 		if (race.Claims.Exists(c => c.Horse == horse.Id && c.Stable == SeasonState.Mine))
 			buttons.AddChild(Buttons.Make("Take the claim back", () =>
 			{
 				E.WithdrawClaim(race.Id);
 				Frame.Do(null, "page");
 			}, icon: "cross"));
-		else if (horse.Stable != SeasonState.Mine && (race.ForSale || entry.ForTag))
+		else if (!mine && (race.ForSale || entry.ForTag))
 			buttons.AddChild(Buttons.Make($"Claim, {Words.Money(E.ClaimPrice(race))}", () => Claim(race, horse), icon: "coin", hint: "The horse is yours after the race, whatever it does. Its old stable keeps the purse.").Unless(E.WhyNotClaim(horse, race)));
-		if (E.Perk("claimLook") > 0 && !S.ClaimLookUsed && horse.Stable != SeasonState.Mine && (race.ForSale || entry.ForTag))
+		if (E.Perk("claimLook") > 0 && !S.ClaimLookUsed && !mine && (race.ForSale || entry.ForTag))
 			buttons.AddChild(Buttons.Make("Look it over", () => Frame.Do(E.LookOver(horse.Id), "page"), icon: "eye", hint: "Once a week, for nothing."));
-		var page = Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id), "ledger", "Its past performances");
-		row.AddChild(buttons);
-		row.AddChild(page);
-		return Lay.Panel(Skin.Box(new Color(Skin.PaperShade, 0.35f), 4, new Color(Skin.PaperEdge, 0.5f), 1, 7), row);
+		if (buttons.GetChildCount() > 0)
+			text.AddChild(Lay.Pad(buttons, 0, 6, 0, 2));
+		return Lay.Panel(Skin.Box(mine ? Skin.BrassLight.Lerp(Skin.Paper, 0.62f) : new Color(Skin.PaperShade, 0.28f), 4, new Color(mine ? Skin.Brass : Skin.PaperEdge, 0.5f), 1, 7), Lay.Row(11, Badge.Of(stable.Silks, 44), text, Buttons.Quiet("Form", () => Frame.OpenHorse(horse.Id), "ledger", "Its past performances")));
 	}
 
 	private void Claim(RaceCard race, Horse horse) =>

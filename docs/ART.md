@@ -180,7 +180,7 @@ Only told* switches it off.
 
 ## The prints
 
-Every training card and every letter carries a hand-coloured print: ink lines, washes, hatching that follows the form, cream paper with a ragged edge.
+Every training card, every letter and every stakes race carries a hand-coloured print: ink lines, washes, hatching that follows the form, cream paper with a ragged edge.
 None is drawn from a picture of somebody else. They are printed from the game's own scenes, in two steps:
 
 1. `demo=Prints to=C:/dir [only=swim,letters/]` (`game/Dev/PrintRoom.cs`) poses each scene at its best moment (`Scene.Still`) and saves five plates:
@@ -197,8 +197,28 @@ None is drawn from a picture of somebody else. They are printed from the game's 
 - A card is 178 by 270 units, its print 172 by 112 at the top, with two tabs over the corners: cost at the left, family at the right. The name has one
   line, what a refined card is called comes below it in italics. When the words need more room the print gives way at its sky.
 - A letter's print is 620 by 232, and gives way when there are cards to choose from.
+- A stakes race has a wide print, 812 by 232 (`game/Dev/RacePlace.cs`, `only=races/`). A bot plays seasons until each of them has been run, and the
+  picture is a moment of that race: `Shots` says on which part of the course, from where, in what light, and what a painter would add (crocuses, gas
+  lamps, herons). Of all moments there the one is taken in which most horses are seen whole and apart. What belongs to the landscape goes through
+  `Behind` or loses the figures' layer, else it is drawn with their strong line. Judge the compositions with `proofs=1` first.
+- The three tracks from above are prints too (`game/Dev/CoursePlace.cs`, `only=courses/`), redrawn as a map: trees, stand and sails larger than they are,
+  no mist. `CourseView` is the camera of the picture and of the line `CourseMap` draws on it, so the two always agree.
+- The printer's ornaments (vines behind a number, head and tail pieces) come from `tools/prints/ornaments.py`, in black, and are inked by the page.
 - `demo=Cards percent=64 [refined=1] [showing=120]` hangs up all cards and logs the ones with the least room. Whoever adds a card or a letter adds its
   print; the smoke test looks for every one of them.
+
+## The booklet
+
+The condition book and the program are one printed booklet (`game/Ui/Booklet.cs`): two facing pages in a cloth cover, held by staples, shaded toward the
+fold, with page numbers. Burgundy cloth for the condition book, green for the program. In the paddock it is folded over and shows one page.
+
+- What is printed is ink: engraved headings (`Engraved`, once on a page and for its title only), a race's number on a block of vines (`Initial`), dots that
+  lead from a word to its figure (`Leader`), a few words in the middle of a line (`Between`). Green for ordinary races, burgundy for stakes.
+- What is written in pencil (`Say.Pencil`, the font Caveat) is yours: which of your horses is in, what the crew thinks of the chance, what you marked up.
+  Nothing else is ever set in it.
+- The races of a Saturday are tabs at the edge (`Booklet.Tab`): burgundy when one of yours runs, green when not, paper when the race has been run.
+- A wide print never takes its height from its width while it is laid out: with a scroll bar beside it that goes on for ever and crashes the game.
+- At the largest interface size a page is only about 560 units wide. Rows need a part that may be cut off (`Say.Cell(...).Wide()`).
 
 ## Portraits
 

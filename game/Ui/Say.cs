@@ -58,6 +58,9 @@ public static class Say
 		return label;
 	}
 
+	/// <summary>A note written into the margin with a pencil.</summary>
+	public static Label Pencil(string text, int size = 21, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Right) => Skin.Text(text, Skin.Hand, size, color ?? Skin.Navy, align);
+
 	/// <summary>Something somebody said.</summary>
 	public static Label Quote(string text, int size = 17, Color? color = null) => Para(text, size, color ?? Skin.InkSoft, Skin.BodyItalic);
 }

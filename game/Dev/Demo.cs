@@ -62,7 +62,7 @@ public static class Demo
 		if (page == "Morning")
 			return MorningDemo.Of(args.GetValueOrDefault("card", "steady_gallop"), double.Parse(args.GetValueOrDefault("at", "1.6"), System.Globalization.CultureInfo.InvariantCulture));
 		if (page == "Prints")
-			return PrintRoom.Of(args.GetValueOrDefault("to", "user://prints"), args.GetValueOrDefault("only", ""));
+			return PrintRoom.Of(args.GetValueOrDefault("to", "user://prints"), args.GetValueOrDefault("only", ""), args.ContainsKey("proofs"));
 		if (page == "Cards")
 			return CardWall.Of(Number("percent", 64) / 100f, args.ContainsKey("refined"), Number("showing", 0), Number("from", 0));
 		if (page == "Gallery")
