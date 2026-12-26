@@ -123,7 +123,8 @@ def press(folder, name, shape, wide):
     c, n, d, m = load(folder, name, "c"), load(folder, name, "n") * 2 - 1, away(load(folder, name, "d")), away(load(folder, name, "m"))
     # A course from high above is far away and no figure is in it: it is drawn as if it lay on a table.
     course = name.startswith("courses/")
-    figures = ((m < 900) & (np.abs(m - d) < .02 * d + .05) & (not course)).astype(np.float32)
+    # A figure is only one where nothing stands before it: a horse in its stall ends at the half-door, also from far away.
+    figures = ((m < 900) & (np.abs(m - d) < .004 * d + .03) & (not course)).astype(np.float32)
     if course:
         d = d / 40
     aspect = shape[0] / shape[1]
