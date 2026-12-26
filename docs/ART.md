@@ -68,6 +68,22 @@ it readable and close:
 - A camera close by is held by hand: it sways a little (`Held`), not when "calm motion" is on.
 - Rails: inside the wide cover that leads a fallen rider over the posts, outside a plain pipe to lean on.
 
+## Cup Day
+
+Three grades of day (`RaceShow.Occasion`): 1 an ordinary race, 2 a stakes race, 3 the Cup.
+
+- **A stakes race** has its cup on a draped dais just past the wire, in the free part of the picture when the winner gets
+  there, with an official on either side. `Figures/Trophy.cs` turns every cup from an outline; form and metal follow from the
+  name of the race. The great one is gold and has a lid with a horse on it.
+- **The Cup** also fills the infield (`Scenery/CupDay.cs`): grass banks 4.2 m high with the crowd on them, tents on top, banners in
+  the colours of all runners' stables, and the name of the race in burgundy letters with a cream edge. From the camera at the
+  wire the post stands between the last two words when the winner gets there.
+- **The parade** (`Race/Parade.cs`) comes before the gate: the runners walk past the stand by their numbers behind an
+  outrider, 1.45 s for each, seen from the inside of the track with the people out of focus behind them. A card gives silks,
+  number, name, rider and stable. A click goes on to the gate.
+- **Paper** in the winner's colours, brass, cream and burgundy is shot up along both rails just ahead of the winner as it
+  runs on. Every piece flies by a formula of the time since its shot (`confetti.gdshader`), so a pause, a seek and the slow motion work.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:

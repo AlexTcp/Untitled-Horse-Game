@@ -27,6 +27,7 @@ public partial class RaceHud : Control
 	private Button _pause, _camera;
 	private readonly List<(double Speed, Button Button)> _speeds = [];
 	private Control _running, _working, _title, _controls, _again, _result;
+	private ParadeCard _parade;
 	private List<Line> _lines;
 	private double _idle, _time;
 	private float _awake = 1;
@@ -60,6 +61,8 @@ public partial class RaceHud : Control
 
 		hud._working.AddChild(hud._controls = hud.Controls());
 		hud.AddChild(hud._again = OnceMore());
+		if (field.Parade != null)
+			hud._running.AddChild(hud._parade = ParadeCard.Create(show, field.Parade).Cover());
 		return hud;
 	}
 
@@ -75,7 +78,7 @@ public partial class RaceHud : Control
 	}
 
 	/// <summary>A corner of the picture in shade, so that light letters stand out against a bright sky.</summary>
-	private static TextureRect Shade(int right, float wide, float high)
+	public static TextureRect Shade(int right, float wide, float high)
 	{
 		var fade = new Gradient { Offsets = [0, 0.45f, 1], Colors = [new Color(Skin.GreenDeep, 0.70f), new Color(Skin.GreenDeep, 0.36f), new Color(Skin.GreenDeep, 0)] };
 		var texture = new GradientTexture2D { Gradient = fade, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(right, 0), FillTo = new Vector2(right, 1), Width = 128, Height = 64 };
@@ -135,6 +138,7 @@ public partial class RaceHud : Control
 	{
 		_time = time;
 		_working.Modulate = new Color(Colors.White, (float)Mathf.SmoothStep(-Director.ToTheGate, -Director.ToTheGate + 0.6, time));
+		_parade?.ShowAt(time);
 		_strip.Update(delta, jump);
 		_map.Update(now);
 		_clock.Update(time, _order.Leader);

@@ -279,6 +279,7 @@ recognisable in its stall, on its page and in the race.
 
 **The race.** Stylized 3D with real thoroughbred proportions and a four-beat gallop timed to ground speed so feet do not
 slide. Silks per stable, saddlecloths in standard colours with numbers, gate, rails, striped poles, a tote board and a grandstand.
+On the day of the season's great Cup the runners first walk past the stand one by one (a click goes on to the gate).
 A director cuts between cameras close to the horses and wide ones that show who is where, with pause, 1x/2x/4x and replay. A running order strip and a track map show
 who is where. A race is saved the moment it has been run, before it is shown, so it cannot be run again with other orders.
 

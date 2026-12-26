@@ -22,6 +22,9 @@ public sealed partial class RaceField : Node3D
 	private float[] _worn;
 	private float _wet;
 
+	/// <summary>How they walk past the stand before the great race. Null on other days.</summary>
+	public Parade Parade { get; private set; }
+
 	/// <summary>Where every horse is now, in post order.</summary>
 	public Stance[] Now { get; private set; }
 
@@ -42,6 +45,8 @@ public sealed partial class RaceField : Node3D
 			field.AddChild(horse);
 		}
 		field._motion = new RaceMotion(show, field._horses);
+		if (show.Occasion >= 3)
+			field.Parade = new Parade(show, field._horses);
 		var wetness = Racetrack.Wetness(show.Going);
 		field._wet = show.Rain ? 0.9f : 0.35f * wetness;
 		if (wetness > 0.4f)
@@ -93,7 +98,7 @@ public sealed partial class RaceField : Node3D
 	{
 		for (var i = 0; i < _horses.Length; i++)
 		{
-			var stance = Now[i] = _motion.At(time, i);
+			var stance = Now[i] = Parade?.On(time) == true ? Parade.At(time, i) : _motion.At(time, i);
 			_horses[i].Transform = Place(stance);
 			_horses[i].Show(stance.Moment);
 			_horses[i].Blow(stance.Speed / 17, (float)time + i * 3.1f);

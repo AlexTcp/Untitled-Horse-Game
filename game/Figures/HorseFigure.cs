@@ -37,6 +37,9 @@ public struct Moment
 
 	/// <summary>The rider: 1 driving for the wire, 1 standing in the irons to pull up.</summary>
 	public float Drive, Ease;
+
+	/// <summary>1 when the rider sits down in the saddle, as on the way to the gate.</summary>
+	public float Sit;
 }
 
 /// <summary>One horse with optional tack and rider. Origin on the ground under the middle of the barrel, facing +Z.</summary>
@@ -233,7 +236,7 @@ public partial class HorseFigure : Node3D
 		_riderPose.Mix(rides["ride"], m.Strides);
 		_riderPose.Mix(rides["drive"], m.Strides, m.Drive);
 		_riderPose.Mix(rides["easy"], m.Strides, m.Ease);
-		_riderPose.Mix(rides["sit"], m.Idle, 1 - Mathf.SmoothStep(0, 0.5f, (float)m.Jump));
+		_riderPose.Mix(rides["sit"], m.Idle, Mathf.Max(m.Sit, 1 - Mathf.SmoothStep(0, 0.5f, (float)m.Jump)));
 		SeatRider();
 	}
 

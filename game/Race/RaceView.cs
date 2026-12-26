@@ -16,7 +16,7 @@ namespace HorseGame.Race;
 public partial class RaceView : Control
 {
 	/// <summary>Seconds before the start at which the picture begins: first the stand, then the field in the gate.</summary>
-	private const double Opening = Director.ToTheGate + 3.4;
+	private double Opening => Director.ToTheGate + 3.4 + (_field?.Parade?.Length ?? 0);
 
 	/// <summary>Seconds after the winner until the result comes up.</summary>
 	private const double UntilOfficial = 7.5;
@@ -37,7 +37,7 @@ public partial class RaceView : Control
 	public float CrowdLevel { get; private set; }
 
 	/// <summary>Seconds since the gate opened, below 0 before. The race clock starts a little later.</summary>
-	public double Time { get; private set; } = -Opening;
+	public double Time { get; private set; }
 
 	private double _speed = 1;
 	private bool _paused;
@@ -138,7 +138,7 @@ public partial class RaceView : Control
 		AddChild(_wipe = Wipe.Create());
 		// In slow motion the stand is a little out of focus, and the horses stand out from it.
 		_lens = new CameraAttributesPractical { DofBlurFarEnabled = true, DofBlurFarTransition = 26, DofBlurAmount = 0.045f };
-		Seek(Time);
+		Seek(-Opening);
 	}
 
 	/// <summary>When the finish is shown again: once the winner is past, but before a photo goes up.</summary>
@@ -199,11 +199,11 @@ public partial class RaceView : Control
 		Render(0, true);
 	}
 
-	/// <summary>Back to the race, where it was left.</summary>
+	/// <summary>On to the gate, or back to the race where it was left.</summary>
 	private void GoOn()
 	{
 		if (!_wipe.Busy)
-			_wipe.Run(() => Seek(Time));
+			_wipe.Run(() => Seek(Math.Max(Time, -Director.ToTheGate)));
 	}
 
 	/// <summary>The last strides of a close finish go by at a third of the pace.</summary>
@@ -213,7 +213,7 @@ public partial class RaceView : Control
 	public void Seek(double time)
 	{
 		(Time, _again) = (Math.Max(-Opening, time), -1);
-		if (time < AgainAt || time >= Official)
+		if (time < -Director.ToTheGate || time >= Official)
 			_wipe.Stop();
 		_hud.ShowAgain(false);
 		Render(0, true);
@@ -234,7 +234,7 @@ public partial class RaceView : Control
 		var view = _again >= 0 ? _director.Again(now) : _director.Look(now, _choice);
 		_camera.Fov = view.Fov;
 		_camera.LookAtFromPosition(view.Eye, view.Target);
-		_camera.Attributes = _again >= 0 ? _lens : null;
+		_camera.Attributes = _again >= 0 || Parading ? _lens : null;
 		_lens.DofBlurFarDistance = view.Eye.DistanceTo(view.Target) + 9;
 		// The result covers the right of the screen: the horses move over to the middle of the rest.
 		var aside = 0.3f * (float)Mathf.SmoothStep(Official - 1.5, Official + 0.5, Time);
@@ -275,10 +275,13 @@ public partial class RaceView : Control
 
 	public void Leave() => Done?.Invoke();
 
-	/// <summary>A click anywhere ends the slow motion. Nothing else can be clicked while it runs.</summary>
+	/// <summary>The runners are walking past the stand, or are about to.</summary>
+	private bool Parading => _field.Parade != null && Time < -Director.ToTheGate;
+
+	/// <summary>A click anywhere ends the parade or the slow motion. Nothing else can be clicked while they run.</summary>
 	public override void _Input(InputEvent input)
 	{
-		if (_again < 0 || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+		if (_again < 0 && !Parading || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
 			return;
 		GoOn();
 		GetViewport().SetInputAsHandled();
@@ -288,7 +291,7 @@ public partial class RaceView : Control
 	{
 		if (input is not InputEventKey { Pressed: true, Echo: false } key)
 			return;
-		if (_again >= 0 && key.Keycode is Key.Space or Key.Enter or Key.Escape)
+		if ((_again >= 0 || Parading) && key.Keycode is Key.Space or Key.Enter or Key.Escape)
 		{
 			GoOn();
 			GetViewport().SetInputAsHandled();

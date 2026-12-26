@@ -179,6 +179,14 @@ public sealed partial class Life : Node3D
 			one.AddChild(camera);
 		}
 		_escort = new Escort(this);
+		if (_show.Occasion < 2)
+			return;
+		// Somebody in a dark suit on either side of the cup, where the post does not hide them. They clap for the winner.
+		foreach (var side in new[] { -3.3, 1.8 })
+		{
+			var (at, offset) = (_path.Distance + CupDay.CupAt + side, _rng.Range(0, 4));
+			Put(Job.Official, Spot(at, CupDay.CupOff + 0.25, side < 0 ? -62 : -100), (p, time) => p.Show("stand", time + offset, "clap", time + offset, Ease(_wire + 0.3, _wire + 1.0, time) * (1 - Ease(_wire + 7, _wire + 8, time))));
+		}
 	}
 
 	private static MeshInstance3D Camera(bool large)
@@ -294,6 +302,13 @@ public sealed partial class Life : Node3D
 
 		public void ShowAt(double time)
 		{
+			if (_life._field.Parade is { } parade && parade.On(time))
+			{
+				var first = parade.At(time, -1);
+				(_pony.Transform, var moment) = (_life.Spot(first.Along, first.Across, 180), first.Moment);
+				_pony.Show(moment);
+				return;
+			}
 			var exact = Math.Clamp((time - _from) / Step, 0, _beats.Count - 1.001);
 			var (a, b, t) = (_beats[(int)exact], _beats[(int)exact + 1], exact - (int)exact);
 			double Mix(double one, double two) => one + (two - one) * t;

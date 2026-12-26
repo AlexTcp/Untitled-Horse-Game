@@ -8,7 +8,7 @@ namespace HorseGame.Race.Scenery;
 /// <param name="rain">Most of those on the lawn have an umbrella up.</param>
 public sealed class Crowd(bool rain)
 {
-	private readonly (List<Transform3D> Places, List<Color> Numbers) _seated = ([], []), _standing = ([], []), _balloons = ([], []);
+	private readonly (List<Transform3D> Places, List<Color> Numbers) _seated = ([], []), _standing = ([], []), _far = ([], []), _balloons = ([], []);
 	private readonly Rng _rng = Rng.Stream(0, "crowd");
 	private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/crowd.gdshader") };
 	private readonly ShaderMaterial _cloth = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/umbrella.gdshader") };
@@ -16,9 +16,10 @@ public sealed class Crowd(bool rain)
 
 	/// <summary>Somebody with the feet here, looking this way.</summary>
 	/// <param name="standing">On their feet from the start, on the lawn.</param>
-	public void Add(Vector3 feet, float facing, bool standing)
+	/// <param name="far">Never close to a camera: the plain figure will do.</param>
+	public void Add(Vector3 feet, float facing, bool standing, bool far = false)
 	{
-		var (places, numbers) = standing ? _standing : _seated;
+		var (places, numbers) = far ? _far : standing ? _standing : _seated;
 		var turn = new Basis(Vector3.Up, facing + (float)_rng.Normal(0, 0.22, -0.6, 0.6));
 		places.Add(new Transform3D(turn.Scaled(Vector3.One * (float)_rng.Normal(1, 0.05, 0.86, 1.12)), feet));
 		// Some are up early, some only when it gets close.
@@ -41,6 +42,7 @@ public sealed class Crowd(bool rain)
 	public void Build(Node3D parent)
 	{
 		parent.Strew(Person(false), _seated.Places, _seated.Numbers, _material, square: 40, shadow: false, layers: 1 | RaceField.Layer);
+		parent.Strew(Person(false), _far.Places, _far.Numbers, _material, square: 40, shadow: false, layers: 1 | RaceField.Layer);
 		parent.Strew(Person(true), _standing.Places, _standing.Numbers, _material, square: 30, layers: 1 | RaceField.Layer);
 		parent.Strew(Balloon(), _balloons.Places, _balloons.Numbers, _rubber, square: 60, layers: 1 | RaceField.Layer);
 		if (!rain)

@@ -46,6 +46,7 @@ public sealed partial class Racetrack : Node3D
 	private Tote _tote;
 	private Crowd _crowd;
 	private Train _train;
+	private CupDay _day;
 	private Grass _grass;
 
 	public static Racetrack Create(RaceShow show)
@@ -65,6 +66,8 @@ public sealed partial class Racetrack : Node3D
 		track._tote.Position = track.ToteAt;
 		track._crowd = new Crowd(show.Rain);
 		Stand.Build(track, show, track._crowd);
+		if (show.Occasion >= 2)
+			track.AddChild(track._day = CupDay.Create(track, show, track._crowd));
 		track._crowd.Build(track);
 		var planting = new Planting(track, track.ToSun, show.Track);
 		track._train = Landmarks.Build(track, planting);
@@ -84,6 +87,7 @@ public sealed partial class Racetrack : Node3D
 		_tote.ShowAt(time, order);
 		_crowd.ShowAt(time, mood);
 		_train?.ShowAt(time);
+		_day?.ShowAt(time);
 		var hour = _hour + (float)time / 3600;
 		foreach (var hand in Clock.Minutes)
 			hand.Rotation = new Vector3(0, 0, -hour * Mathf.Tau);

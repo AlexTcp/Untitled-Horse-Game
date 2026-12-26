@@ -66,7 +66,8 @@ public sealed class Director
 
 	public View Look(double time, CameraChoice choice) => choice switch
 	{
-		_ when time < -ToTheGate => Opening(time),
+		_ when _field.Parade?.On(time) == true => Passing(time),
+		_ when time < -ToTheGate => Opening(time + (_field.Parade?.Length ?? 0)),
 		CameraChoice.MyHorse => MyHorse(time),
 		CameraChoice.Overhead => Overhead(time),
 		_ => ShotAt(time).Look(time),
@@ -302,6 +303,13 @@ public sealed class Director
 		return new View(Spot(half * 0.80f - 13 * on, 2.6f + 2.0f * on, 31 + 2 * on), Spot(half * 0.16f - 10 * on, 7.2f + half * 0.030f, 0), 50 + 8 * whole);
 	}
 
+	/// <summary>The parade, one horse after the other, from the inside of the track with the people behind them.</summary>
+	private View Passing(double time)
+	{
+		var s = _field.Parade.Focus(time);
+		return Held(new View(Place(s - 3.6, Parade.Across - 5.9, 1.45), Place(s + 0.25, Parade.Across, 1.52), 41), time);
+	}
+
 	/// <summary>On the track before the gate, a little outside: all of it, and then closer to the heads behind the doors.</summary>
 	private View Gate(double time)
 	{
@@ -415,7 +423,7 @@ public sealed class Director
 		var eye = Place(_path.Distance + 0.6, Math.Min(_width - 0.6, At(_widest, When(_path.Distance)) + 6.4), 2.0);
 		// Let them run into the picture, hold the wire while they come to it, then follow.
 		var past = At(_leader, time) - _path.Distance;
-		var s = _path.Distance - 1.2 + Math.Clamp(past, -26, 0) * 0.62 + Math.Max(0, past) * 0.86;
+		var s = _path.Distance - 0.3 + Math.Clamp(past, -26, 0) * 0.62 + Math.Max(0, past) * 0.86;
 		var target = Place(s, At(_out, time) * 0.6 + 1.6, 1.8);
 		// The lens opens as they come, so that they are always about as large.
 		var far = eye.DistanceTo(target);
