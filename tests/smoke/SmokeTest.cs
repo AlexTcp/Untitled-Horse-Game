@@ -13,6 +13,7 @@ using HorseGame.Figures;
 using HorseGame.Mornings;
 using HorseGame.Nature;
 using HorseGame.Race;
+using HorseGame.Road;
 using HorseGame.Sales;
 using HorseGame.Screens;
 using HorseGame.Ui;
@@ -403,12 +404,35 @@ public partial class SmokeTest : Node
 			engine.SkipCard();
 	}
 
+	/// <summary>Takes on whoever can be paid, from the papers on the map between two meets, looks at the whole way, and loads the vans.</summary>
+	private async Task Road(SeasonFrame frame)
+	{
+		frame.Open("Between Meets");
+		await Frames();
+		var map = frame.FindChildren("RoadMap", "", true, false).OfType<RoadMap>().Single(m => !m.IsQueuedForDeletion());
+		foreach (var seconds in new[] { 0.5f, 4, 7.5f, 10.4f })
+		{
+			map.ShowTrip(seconds);
+			await Frames(1);
+		}
+		var (crew, cards) = (Game.S.Staff.Count, Game.Engine.Deck.Count());
+		while (ButtonsOf(frame).LastOrDefault(b => b.Text == "Hire") is { Disabled: false })
+			await Press(frame, "Hire");
+		Check(Game.S.Staff.Count > crew && Game.Engine.Deck.Count() - cards == Game.S.Staff.Count - crew, "Nobody was hired");
+		await Press(frame, "Refine a card");
+		await Press(frame, "Close");
+		var week = Game.S.Week;
+		await Press(frame, "Load the vans");
+		await Until(() => Game.S.Phase == Phase.Planning ? frame : null, "The next meet");
+		Check(Game.S.Week == week + 1 && frame.TabNames.Contains("Barn"), "The vans did not arrive at the next track");
+	}
+
 	/// <summary>A bot plays on while every page of every phase is drawn, from the first morning to the yearbook.</summary>
 	private async Task WholeSeason()
 	{
 		var bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == "careful"), 11);
 		int steps = 0, letters = 0;
-		var gone = false;
+		bool gone = false, driven = false;
 		while (Game.S.Phase != Phase.Over && steps++ < 400)
 		{
 			var frame = new SeasonFrame();
@@ -427,6 +451,12 @@ public partial class SmokeTest : Node
 				await LetGo(frame);
 				gone = true;
 			}
+			// Once by hand; the other time the bot hires people and works on the deck.
+			if (!driven && Game.S.Phase == Phase.Break && Game.S.Week >= SeasonEngine.Breaks[^1] && Game.S.MyHorses.Count() <= Game.S.Stalls)
+			{
+				await Road(frame);
+				driven = true;
+			}
 			foreach (var horse in Game.S.MyHorses.Take(2))
 				frame.OpenHorse(horse.Id);
 			await Frames(1);
@@ -436,6 +466,7 @@ public partial class SmokeTest : Node
 		Check(Game.S.Phase == Phase.Over, "The season never ended");
 		Check(letters > 0, "Not one letter came in a whole season");
 		Check(gone, "There was never a crew to let anybody go from");
+		Check(driven, "The vans were never loaded by hand");
 		GD.Print($"  season: {Game.S.Ending} in week {Game.S.Week}, {Game.S.Me.Wins} wins, {steps} steps");
 		var end = new EndScreen();
 		AddChild(end);

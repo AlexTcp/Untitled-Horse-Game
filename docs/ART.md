@@ -313,6 +313,25 @@ a horse, a leaf and a cup. Photos have a white edge and are held by four paper c
 - `demo=Horse seed=5 week=9` shows an own horse, `lot=1` one of the sale, `focus=40` a rival, `scouted=1` one a clocker has watched, `demo=Gallery shot=Cut` the engraved heads,
   `demo=Press week=1 again=1` photos from the charts beside the real ones.
 
+## The road between meets
+
+Between two meets the country lies there as a painted map with everything standing on it (`Road/RoadMap.cs`), and the letter, the diary and the people who ask for work lie on
+the map. When the vans are loaded the papers go away and we drive along to the next track; the next season comes with the vans.
+
+- **What is where** stands in `data/country.json`: tracks, roads, rivers, hills, towns and names, in metres on a table of 48 by 27. A new place goes in there, and nowhere else.
+- **The painting** is made from it by `python tools/prints/country_map.py` (numpy and scipy): the lines of the pen in one picture (`ink.webp`), the washes of the three seasons in three others, so
+  that the same lines stand over every season. It also writes the lie of the land (`lie.webp`, which must stay lossless and without mipmaps) and the list of trees, houses and
+  beasts (`assets/models/country.json`). Ink and washes are imported like the prints. `--look sheet.png` makes a small proof first. No letter is ever covered by a tree.
+- **What stands on it** are simple models from code (`Miniatures.cs`): walls in one colour, roofs in another, no shine. They become a drawing because `pen.gdshader` goes round
+  everything solid with a line of ink. Whatever should have no line (smoke, dust, petals) needs a see-through material.
+- **The season** is a line that runs along the road (`front` in `country.gdshaderinc`). Behind it washes and leaves have changed; where it passes, blossom or leaves fly up.
+- The light comes from the front left, like the shading of the painted hills. No lookup table here: painted colours stay as they were painted.
+- The barn's vans are painted like its stable doors, three horses to a van, with their coats in the windows; the pick-up brings the hay and the goat. The red pencil line is the
+  way so far, the dots are the way ahead.
+- The trip takes ten and a half seconds. A click, Escape or "Go on" ends it, with calm motion the camera stays where it is, and without training scenes there is none.
+- `demo=Between_Meets seed=5 week=8 phase=Break` shows the first break, `seed=9 week=16 barn=claiming plan=claiming phase=Break` the second, `stalls=5` one with too many horses, `nobody=1` one
+  where nobody asks for work; `scenes/dev/road.tscn` the map alone.
+
 ## Portraits of the people
 
 Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn

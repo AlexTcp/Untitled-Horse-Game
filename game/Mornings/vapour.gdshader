@@ -9,6 +9,7 @@ uniform sampler2D depth : hint_depth_texture, filter_nearest;
 uniform vec3 to_sun = vec3(0.6, 0.5, 0.6);
 uniform vec3 shade : source_color = vec3(0.80, 0.83, 0.90);
 uniform vec3 lit : source_color = vec3(1.0, 0.90, 0.78);
+uniform float soft = 0.25; // metres before whatever it drifts against
 
 varying vec4 own;
 
@@ -28,7 +29,7 @@ void fragment() {
 	float body = smoothstep(1.0, 0.15, length(p) + 0.75 * (cloud - 0.35));
 	// It does not cut into what it drifts against.
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth, SCREEN_UV).r, 1.0);
-	float room = clamp((VERTEX.z - behind.z / behind.w) / 0.25, 0.0, 1.0);
+	float room = clamp((VERTEX.z - behind.z / behind.w) / soft, 0.0, 1.0);
 	float toward = max(dot(normalize(VERTEX), normalize((VIEW_MATRIX * vec4(to_sun, 0.0)).xyz)), 0.0);
 	ALBEDO = mix(shade, lit, clamp(0.45 + 0.35 * p.y * 0.5 + 0.9 * toward, 0.0, 1.0)) * (1.25 + 0.9 * toward * toward);
 	ALPHA = body * own.z * room;

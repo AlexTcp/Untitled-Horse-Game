@@ -57,7 +57,7 @@ public partial class SeasonFrame : Control
 	private Yard _barn;
 	private readonly Stage _stage = new();
 	private RaceScreen _race;
-	private bool _visited;
+	private bool _visited, _alone;
 
 	public override void _Ready()
 	{
@@ -160,6 +160,15 @@ public partial class SeasonFrame : Control
 		if (_barn != null)
 			(_barn.Visible, _barn.ProcessMode) = (!away, away ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit);
 		GetViewport().Disable3D = away;
+	}
+
+	/// <summary>The page wants the whole screen for a while: the board along the top and the foreman step back.</summary>
+	public void Alone(bool alone)
+	{
+		(_alone, _advice.Visible) = (alone, !alone);
+		_bar.MouseFilter = alone ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+		_bar.ProcessMode = alone ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+		CreateTween().TweenProperty(_bar, "position:y", alone ? -_bar.Size.Y : 0, 0.45f).SetTrans(Tween.TransitionType.Cubic).SetEase(alone ? Tween.EaseType.In : Tween.EaseType.Out);
 	}
 
 	/// <summary>Goes and stands with a horse.</summary>
@@ -310,7 +319,7 @@ public partial class SeasonFrame : Control
 
 	public override void _UnhandledKeyInput(InputEvent input)
 	{
-		if (input is not InputEventKey { Pressed: true, Echo: false } key || Covered)
+		if (input is not InputEventKey { Pressed: true, Echo: false } key || Covered || _alone)
 			return;
 		if (key.Keycode == Key.Escape)
 			Put(MenuSheet.Open(this));

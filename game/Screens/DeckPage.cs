@@ -74,8 +74,8 @@ public partial class DeckPage : Page
 		{
 			var spot = _room.Board.Piles[i].Card;
 			var over = new Control { Position = spot.Position - GlobalPosition, Size = spot.Size, MouseFilter = MouseFilterEnum.Pass };
-			over.MouseEntered += () => Enlarge(pile.Card, spot, size);
-			over.MouseExited += () => Enlarge(null, spot, size);
+			over.MouseEntered += () => LargeCard.Show(_large, pile.Card, spot);
+			over.MouseExited += () => _large.Clear();
 			_over.AddChild(over);
 		}
 		var wide = size.X / TackRoom.Places - 14;
@@ -107,26 +107,6 @@ public partial class DeckPage : Page
 
 	private void LetGo(StaffMember member, string role) =>
 		Frame.Put(Ask.Open($"Let {member.Name} go?", $"The barn loses its {role.ToLowerInvariant()}, and the card that came along.", "Let them go", () => Frame.Do(Game.Engine.LetGo(member.Def), "page")));
-
-	/// <summary>Shows a card so large that everything on it can be read, over the one on the wall, and under it what the work is.</summary>
-	private void Enlarge(Card card, Rect2 spot, Vector2 size)
-	{
-		_large.Clear();
-		if (card == null)
-			return;
-		var view = CardView.Of(card, 1.35f);
-		var face = CardView.Face * 1.35f;
-		view.MouseFilter = MouseFilterEnum.Ignore;
-		var about = Game.Content.Card(card.Def).About;
-		var under = Skin.BodyItalic.GetMultilineStringSize(about, HorizontalAlignment.Left, face.X - 22, 17).Y + 18;
-		var at = spot.GetCenter() - face / 2;
-		at = new Vector2(Mathf.Clamp(at.X, 12, size.X - face.X - 12), Mathf.Clamp(at.Y, 70, size.Y - face.Y - under - 18)) - GlobalPosition;
-		(view.Position, view.Size) = (at, face);
-		_large.AddChild(view);
-		var note = Lay.Panel(Skin.Box(Skin.Paper, 3, null, 0, 9, 9), Say.Quote(about));
-		(note.Position, note.Size, note.MouseFilter) = (at + new Vector2(0, face.Y + 6), new Vector2(face.X, under), MouseFilterEnum.Ignore);
-		_large.AddChild(note);
-	}
 
 	/// <summary>Cards by family, equal ones in one pile with a count. With <paramref name="pick"/> they can be chosen.</summary>
 	public static Control Grid(IEnumerable<Card> cards, Action<Card> pick, Func<Card, string> barred = null)

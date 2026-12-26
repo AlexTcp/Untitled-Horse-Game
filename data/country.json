@@ -1,0 +1,58 @@
+// The country the season goes through, as it lies on the map between two meets. Places are metres on the table: x to the right,
+// z toward whoever looks, 0 in the middle, and a third number is the height. tools/prints/country.py paints the map from this,
+// game/Road builds what stands on it and drives the vans along the roads. Every name on the map stands here, too.
+{
+  "size": [48, 27],
+  // Where a track lies, how far its home stretch is turned (in degrees), and where the ribbon with its name is.
+  "tracks": [
+    { "id": "saltmarsh", "at": [-18.6, 6.1], "turn": 6, "long": 2.7, "wide": 1.15, "sign": [-20.3, 10.05], "under": "the winter meet" },
+    { "id": "cinder", "at": [-10.4, 0.9], "turn": -4, "long": 2.7, "wide": 1.10, "sign": [-10.1, 3.10], "under": "the spring meet" },
+    { "id": "alder", "at": [1.6, -3.7], "turn": 5, "long": 2.9, "wide": 1.25, "sign": [2.65, -1.28], "under": "the summer meet" },
+    { "id": "meridian", "at": [13.6, 1.0], "turn": -5, "long": 3.2, "wide": 1.40, "sign": [14.1, 3.55], "under": "the fall meet" }
+  ],
+  // From one meet to the next: every place the road goes through.
+  "roads": [
+    { "from": "saltmarsh", "to": "cinder", "by": [[-18.4, 7.35, 0], [-17.0, 7.1, 0], [-16.0, 6.0, 0.03], [-15.5, 4.7, 0.05], [-14.4, 3.7, 0.03], [-13.0, 3.1, 0.02], [-11.6, 2.4, 0], [-10.3, 2.15, 0]] },
+    { "from": "cinder", "to": "alder", "by": [[-10.3, 2.15, 0], [-8.7, 2.25, 0], [-7.5, 3.1, 0.04], [-6.2, 3.75, 0.05], [-4.9, 3.3, 0.05], [-4.3, 2.0, 0.04], [-3.3, 0.95, 0.05], [-1.9, 0.75, 0.06], [-0.8, 0.0, 0.05], [-0.3, -1.2, 0.02], [0.5, -2.0, 0], [1.7, -2.25, 0]] },
+    { "from": "alder", "to": "meridian", "by": [[1.7, -2.25, 0], [3.2, -2.35, 0], [4.5, -3.2, 0.04], [5.8, -3.1, 0.10], [6.6, -1.9, 0.22], [7.6, -1.1, 0.30], [8.8, -1.5, 0.22], [9.9, -1.2, 0.08], [10.4, 0.0, 0.03], [10.7, 1.5, 0], [11.7, 2.5, 0], [13.4, 2.65, 0]] }
+  ],
+  // Other roads, which nobody takes: to Larkmoor across the state line, and lanes between the villages.
+  "lanes": [
+    [[-6.2, 3.75], [-5.4, 5.4], [-3.4, 6.6], [-0.8, 6.9], [2.0, 6.2], [4.6, 6.8], [7.4, 6.2], [9.8, 5.0], [11.7, 2.5]],
+    [[-0.8, 6.9], [-0.2, 9.2], [1.6, 11.0], [2.2, 13.6]],
+    [[4.6, 6.8], [4.4, 4.2], [3.4, 1.8], [2.6, -0.2], [1.7, -2.25]],
+    [[13.4, 2.65], [15.6, 2.4], [17.6, 1.2], [19.4, -0.9], [21.2, -2.6], [24.2, -3.4]],
+    [[-10.3, 2.15], [-9.4, 4.4], [-9.0, 6.6], [-7.6, 8.6], [-3.4, 6.6]],
+    [[-13.0, 3.1], [-14.6, 1.2], [-17.6, -0.4], [-20.4, -2.2], [-24.2, -2.4]],
+    [[9.8, 5.0], [11.6, 7.6], [11.2, 10.4], [12.0, 13.6]]
+  ],
+  "sea": [[-24.5, 8.7], [-22.6, 8.4], [-20.6, 8.6], [-18.6, 8.45], [-17.0, 8.9], [-15.9, 9.9], [-15.2, 10.6], [-14.4, 9.9], [-12.8, 9.9], [-11.6, 10.4], [-10.6, 11.2], [-9.0, 11.7], [-7.2, 12.3], [-5.0, 12.7], [-3.4, 14.2], [-24.5, 14.2]],
+  "lake": [[-2.0, -8.3], [-0.6, -9.7], [1.8, -10.2], [4.6, -10.1], [7.0, -9.4], [8.6, -8.0], [8.0, -6.6], [6.0, -5.9], [3.9, -6.2], [2.0, -5.9], [0.2, -6.3], [-1.4, -6.9]],
+  // Rivers from the spring to the mouth, with their width at both ends.
+  "rivers": [
+    { "wide": [0.05, 0.13], "by": [[-7.2, -11.2], [-7.9, -9.0], [-9.2, -7.0], [-9.0, -5.0], [-9.9, -3.3], [-12.0, -1.6], [-13.0, 0.4], [-13.9, 2.2], [-13.5, 4.6], [-12.2, 6.6], [-12.3, 8.6], [-11.5, 10.8]] },
+    { "wide": [0.09, 0.15], "by": [[-1.6, -7.4], [-3.4, -6.2], [-4.4, -4.2], [-3.9, -2.2], [-2.9, -0.4], [-2.5, 1.1], [-1.5, 2.7], [-2.2, 4.6], [-3.9, 5.6], [-5.8, 7.6], [-5.6, 10.0], [-6.6, 12.8]] },
+    { "wide": [0.05, 0.16], "by": [[12.4, -11.6], [11.4, -9.2], [10.6, -6.6], [10.9, -4.2], [9.6, -2.8], [8.2, -2.6], [7.2, -0.6], [7.9, 1.6], [8.4, 3.6], [10.4, 4.4], [13.4, 4.7], [16.6, 5.6], [20.0, 5.4], [24.6, 6.4]] }
+  ],
+  // The railway: over the viaduct at Cinder Creek and into the hill.
+  "railway": [[-24.5, -5.0], [-20.0, -3.9], [-16.4, -2.5], [-13.6, -1.75], [-10.4, -1.65], [-7.6, -2.0], [-5.6, -3.2], [-4.9, -5.0]],
+  "viaduct": [2.7, 5.1],
+  // Ridges and single hills: from, to, how high and how broad.
+  "hills": [
+    { "from": [-22.5, -8.2], "to": [-15.0, -10.2], "high": 1.75, "broad": 2.4 }, { "from": [-13.6, -9.8], "to": [-9.6, -11.8], "high": 1.45, "broad": 2.0 }, { "from": [-5.2, -5.9], "to": [-5.6, -9.4], "high": 1.10, "broad": 1.5 },
+    { "from": [-2.0, -12.6], "to": [9.0, -12.8], "high": 1.45, "broad": 1.9 }, { "from": [13.8, -9.8], "to": [22.0, -8.2], "high": 1.85, "broad": 2.5 }, { "from": [16.6, -5.4], "to": [19.4, -4.6], "high": 0.70, "broad": 1.5 },
+    { "from": [6.9, -1.2], "to": [6.2, 1.4], "high": 0.36, "broad": 1.2 }, { "from": [-0.4, 3.6], "to": [1.6, 4.2], "high": 0.34, "broad": 1.2 }, { "from": [-6.6, 0.2], "to": [-6.0, -1.0], "high": 0.34, "broad": 1.1 }, { "from": [5.6, 9.6], "to": [8.4, 10.6], "high": 0.50, "broad": 1.7 },
+    { "from": [-18.6, 2.4], "to": [-17.4, 1.6], "high": 0.36, "broad": 1.4 }
+  ],
+  // What is written over the country: the name, its middle, the size of its letters, how it is turned and how far it is arched.
+  "names": [["Sorrel Water", [3.5, -8.35], 0.52, 0, 0.16], ["The Salt Sound", [-13.6, 12.3], 0.62, 0, 0.12], ["The Shoulders", [-17.4, -7.05], 0.42, -8, 0.1], ["Haymaker Hills", [17.8, -6.55], 0.42, 6, 0.1], ["to Larkmoor", [22.0, -4.05], 0.34, -8, 0]],
+  // Villages and towns: where, how far they reach and how many houses. "kind" is what stands in the middle.
+  "towns": [
+    { "at": [-10.0, -0.75], "reach": 2.5, "houses": 30, "kind": "mills" }, { "at": [-6.3, 4.45], "reach": 0.95, "houses": 11, "kind": "church", "name": "Hopyard", "sign": [-6.3, 5.55] }, { "at": [13.7, -0.95], "reach": 3.0, "houses": 46, "kind": "city" }, { "at": [2.0, -5.3], "reach": 1.9, "houses": 10, "kind": "resort" },
+    { "at": [-16.6, 7.9], "reach": 1.0, "houses": 9, "kind": "harbour", "name": "Gull's Rest", "sign": [-15.15, 8.35] }, { "at": [5.9, -4.0], "reach": 0.8, "houses": 7, "kind": "", "name": "Bellwether", "sign": [6.2, -4.95] }, { "at": [2.4, 6.7], "reach": 0.9, "houses": 9, "kind": "church", "name": "Tansy Green", "sign": [2.5, 7.75] }, { "at": [-18.6, -1.2], "reach": 0.8, "houses": 7, "kind": "church", "name": "Upper Fold", "sign": [-18.6, -2.05] },
+    { "at": [-8.4, 7.4], "reach": 0.7, "houses": 6, "kind": "", "name": "Candle Fen", "sign": [-8.5, 8.25] }, { "at": [11.4, 8.6], "reach": 0.8, "houses": 7, "kind": "church", "name": "Larch End", "sign": [11.5, 9.55] }, { "at": [19.2, 1.4], "reach": 0.7, "houses": 6, "kind": "", "name": "Ninepin", "sign": [19.4, 2.2] }
+  ],
+  // Woods: where, half their length and width, and how they lie, in degrees.
+  "woods": [[-3.4, 3.0, 0.9, 0.5, 20], [0.9, 0.9, 1.1, 0.7, -30], [-1.9, -2.6, 0.9, 1.3, 10], [-6.9, -6.4, 1.4, 1.6, 0], [4.8, -1.4, 0.9, 0.6, 30], [6.6, 3.6, 1.2, 0.8, -15], [9.2, -4.9, 0.8, 1.4, 20], [-15.9, -1.0, 1.3, 0.9, 25], [-8.2, 5.4, 0.6, 0.9, 0], [3.0, 9.4, 1.6, 0.9, 10],
+    [15.2, 8.4, 1.5, 0.8, 5], [17.4, -2.6, 1.3, 0.7, -20], [-20.8, 3.2, 1.2, 0.8, 20], [-1.6, 9.6, 0.8, 1.2, 15], [12.6, -5.8, 1.3, 1.0, 0], [8.8, 8.9, 1.0, 0.7, 0], [-12.0, 5.2, 0.5, 0.8, 10], [4.0, 3.2, 0.5, 0.7, 0]]
+}

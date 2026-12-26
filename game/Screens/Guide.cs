@@ -45,7 +45,7 @@ public static class Guide
 		new("take", "Evening", new Rect2(0, 1, 40, -210), "You may take one new idea home each week we have had a runner. Take what suits the barn. A small deck comes round quicker, so nothing is also an answer.", When: () => S.Offer.Count > 0),
 		new("tired", "Barn", ByStall, "Racing takes it out of a horse. Give the runners an easy week or a Care card before you ask again. When you see freshness under the mark, that is when things go wrong.", When: () => S.Week >= 2 && S.MyHorses.Any(h => h.Freshness < 62)),
 		new("goal", "Barn", TopRight, "One more thing. The Standings page tells you what we are playing for. After week eight we move to the next track, and they give out stalls by standing. Below {least} points there are none for us, and that would be the end of it. One win is enough. So let us win something.", When: () => S.Week >= 2),
-		new("away", "Between Meets", new Rect2(0, 1, 52, -270), "No racing for a few days. Sort out the deck, see who is looking for work, and mind the number of stalls over there.", When: () => S.Phase == Phase.Break),
+		new("away", "Between Meets", new Rect2(0, 0, 470, 22), "No racing for a few days. Sort out the deck, see who is looking for work, and mind the number of stalls over there.", When: () => S.Phase == Phase.Break),
 	];
 
 	/// <summary>The note this page should show now, laid over it, or nothing.</summary>

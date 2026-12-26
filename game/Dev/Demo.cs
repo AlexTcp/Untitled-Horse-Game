@@ -65,6 +65,11 @@ public static class Demo
 		}
 		if (args.TryGetValue("letter", out var letter))
 			Game.S.Event.Def = letter;
+		// Between two meets: fewer stalls than horses, and nobody who asks for work.
+		if (Number("stalls", 0) is > 0 and var stalls)
+			Game.S.Stalls = stalls;
+		if (args.ContainsKey("nobody"))
+			Game.S.Applicants.Clear();
 		if (Game.S.Phase == Phase.Over)
 			return new EndScreen();
 		if (page == "Morning")
