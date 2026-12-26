@@ -2,8 +2,8 @@
 import numpy as np
 from cached import cached
 
-MESHES = ['Saddle', 'Cloth', 'Bridle', 'Reins', 'Girth', 'Blinkers']
-MATERIALS = ['Leather', 'Steel', 'Cloth', 'Girth', 'Blinkers']
+MESHES = ['Saddle', 'Cloth', 'Bridle', 'Reins', 'Girth', 'Blinkers', 'Stock', 'Blanket']
+MATERIALS = ['Leather', 'Steel', 'Cloth', 'Girth', 'Blinkers', 'Saddle', 'Iron', 'Stock', 'Blanket']
 
 
 def tack(say=print):
@@ -18,7 +18,7 @@ def tack(say=print):
                     o=np.concatenate([np.full(len(p.f), MESHES.index(p.mesh)) for p in parts]), po=np.concatenate([np.full(len(p.v), MESHES.index(p.mesh)) for p in parts]),
                     m=np.concatenate([np.full(len(p.f), MATERIALS.index(p.material)) for p in parts]))
     return cached('tack', ['sdf.py', 'remesh.py', 'casting.py', 'horse_shape.py', 'horse_coat.py', 'horse_mesh.py', 'horse_rig.py', 'horse_gaits.py', 'jockey_shape.py', 'jockey_mesh.py',
-                           'reins.py', 'tack_mesh.py'], make, say)
+                           'reins.py', 'tack_mesh.py', 'tack_stock.py', 'person_shape.py', 'person_rig.py'], make, say)
 
 
 def only(d, o):

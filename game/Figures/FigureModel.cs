@@ -13,13 +13,23 @@ using Skin = Godot.Skin;
 /// </summary>
 public sealed class FigureModel
 {
-	public ClipSet Clips { get; }
+	public ClipSet Clips => _source.Clips;
 
+	/// <summary>What the file of a model holds. The points have to be fetched back from the graphics card, which is slow: once for each file is enough.</summary>
+	private sealed class Source
+	{
+		public string[] Bones;
+		public int[] Parents;
+		public Transform3D[] Rests;
+		public Skin Skin;
+		public ClipSet Clips;
+		public readonly List<(string Piece, Godot.Collections.Array Surface)> Surfaces = [];
+	}
+
+	private static readonly Dictionary<string, Source> Sources = [];
+
+	private readonly Source _source;
 	private readonly Mesh _mesh;
-	private readonly Skin _skin;
-	private readonly string[] _bones;
-	private readonly int[] _parents;
-	private readonly Transform3D[] _rests;
 
 	/// <summary>The point of the model that is furthest forward: the nose of a horse.</summary>
 	public Vector3 Front { get; }
@@ -28,67 +38,84 @@ public sealed class FigureModel
 	/// <param name="pieces">Material names in the order of the numbers the shader knows them by. Pieces not named are left out.</param>
 	public FigureModel(string path, params string[] pieces)
 	{
+		if (!Sources.TryGetValue(path, out _source))
+			Sources[path] = _source = Read(path);
+		var joined = new JoinedMesh();
+		foreach (var (name, surface) in _source.Surfaces)
+			if (Array.IndexOf(pieces, name) is >= 0 and var piece)
+				joined.Add(surface, piece);
+		_mesh = joined.Build();
+		Front = joined.Front;
+	}
+
+	private static Source Read(string path)
+	{
 		var scene = GD.Load<PackedScene>(path).Instantiate();
 		var skeleton = Find<Skeleton3D>(scene);
 		var count = skeleton.GetBoneCount();
-		(_bones, _parents, _rests) = (new string[count], new int[count], new Transform3D[count]);
+		var source = new Source { Bones = new string[count], Parents = new int[count], Rests = new Transform3D[count] };
 		for (var i = 0; i < count; i++)
-			(_bones[i], _parents[i], _rests[i]) = (skeleton.GetBoneName(i), skeleton.GetBoneParent(i), skeleton.GetBoneRest(i));
+			(source.Bones[i], source.Parents[i], source.Rests[i]) = (skeleton.GetBoneName(i), skeleton.GetBoneParent(i), skeleton.GetBoneRest(i));
 		if (Find<AnimationPlayer>(scene) is { } player)
-			Clips = new ClipSet(skeleton, player);
-		var joined = new JoinedMesh();
+			source.Clips = new ClipSet(skeleton, player);
 		foreach (var node in skeleton.GetChildren())
 		{
 			if (node is not MeshInstance3D { Mesh: ArrayMesh mesh } instance)
 				continue;
-			_skin ??= Bound(instance.Skin);
+			source.Skin ??= Bound(instance.Skin, source.Bones);
 			for (var i = 0; i < mesh.GetSurfaceCount(); i++)
-				if (Array.IndexOf(pieces, mesh.SurfaceGetMaterial(i).ResourceName) is >= 0 and var piece)
-					joined.Add(mesh.SurfaceGetArrays(i), piece);
+				source.Surfaces.Add((mesh.SurfaceGetMaterial(i).ResourceName, mesh.SurfaceGetArrays(i)));
 		}
-		_mesh = joined.Build();
-		Front = joined.Front;
 		scene.Free();
+		return source;
 	}
 
 	/// <summary>
 	/// The skin with its bones by number. The importer gives a bone another name when a mesh is called the same, but the
 	/// tack has the bones of the horse in the same order.
 	/// </summary>
-	private Skin Bound(Skin skin)
+	private static Skin Bound(Skin skin, string[] bones)
 	{
 		var bound = new Skin();
 		bound.SetBindCount(skin.GetBindCount());
 		for (var i = 0; i < skin.GetBindCount(); i++)
 		{
 			var name = skin.GetBindName(i).ToString();
-			bound.SetBindBone(i, name == "" ? skin.GetBindBone(i) : Bone(name));
+			bound.SetBindBone(i, name == "" ? skin.GetBindBone(i) : Array.IndexOf(bones, name));
 			bound.SetBindPose(i, skin.GetBindPose(i));
 		}
 		return bound;
 	}
 
-	public int Bone(string name) => Array.IndexOf(_bones, name);
+	public int Bone(string name) => Array.IndexOf(_source.Bones, name);
 
-	public int Parent(int bone) => _parents[bone];
+	public int Parent(int bone) => _source.Parents[bone];
 
 	/// <summary>Where a bone sits on its parent at rest.</summary>
-	public Transform3D Rest(int bone) => _rests[bone];
+	public Transform3D Rest(int bone) => _source.Rests[bone];
 
 	/// <summary>Where a bone is on the resting model.</summary>
-	public Transform3D RestInModel(int bone) => _parents[bone] < 0 ? _rests[bone] : RestInModel(_parents[bone]) * _rests[bone];
+	public Transform3D RestInModel(int bone) => _source.Parents[bone] < 0 ? _source.Rests[bone] : RestInModel(_source.Parents[bone]) * _source.Rests[bone];
+
+	/// <summary>Where a bone is in a pose.</summary>
+	public Transform3D Place(Pose pose, int bone)
+	{
+		var turn = pose.Turns[bone];
+		var own = new Transform3D(new Basis(new Quaternion(turn.X, turn.Y, turn.Z, turn.W)), pose.Moves[bone]);
+		return _source.Parents[bone] < 0 ? own : Place(pose, _source.Parents[bone]) * own;
+	}
 
 	/// <summary>A skeleton of its own for one figure, wearing the mesh.</summary>
 	public Skeleton3D Make(Material material)
 	{
 		var skeleton = new Skeleton3D();
-		for (var i = 0; i < _bones.Length; i++)
-			skeleton.AddBone(_bones[i]);
-		for (var i = 0; i < _bones.Length; i++)
+		for (var i = 0; i < _source.Bones.Length; i++)
+			skeleton.AddBone(_source.Bones[i]);
+		for (var i = 0; i < _source.Bones.Length; i++)
 		{
-			skeleton.SetBoneParent(i, _parents[i]);
-			skeleton.SetBoneRest(i, _rests[i]);
-			skeleton.SetBonePose(i, _rests[i]);
+			skeleton.SetBoneParent(i, _source.Parents[i]);
+			skeleton.SetBoneRest(i, _source.Rests[i]);
+			skeleton.SetBonePose(i, _source.Rests[i]);
 		}
 		Dress(skeleton, material);
 		return skeleton;
@@ -97,7 +124,7 @@ public sealed class FigureModel
 	/// <summary>Hangs the mesh on a skeleton that has the same bones, as the tack goes on the horse.</summary>
 	public MeshInstance3D Dress(Skeleton3D skeleton, Material material)
 	{
-		var body = new MeshInstance3D { Mesh = _mesh, Skin = _skin, MaterialOverride = material };
+		var body = new MeshInstance3D { Mesh = _mesh, Skin = _source.Skin, MaterialOverride = material };
 		skeleton.AddChild(body);
 		body.Skeleton = "..";
 		return body;

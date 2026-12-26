@@ -39,6 +39,9 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>What the clock says when the gate opens, in hours.</summary>
 	private float _hour;
 
+	/// <summary>Whoever works in the gate comes and goes with it.</summary>
+	internal Node3D StartingGate => _gate;
+
 	private Gate _gate;
 	private Tote _tote;
 	private Crowd _crowd;

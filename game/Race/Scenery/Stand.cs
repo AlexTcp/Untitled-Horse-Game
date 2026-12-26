@@ -172,6 +172,10 @@ public static class Stand
 				if (rng.Chance(full * near * Mathf.Pow(0.62f, row)) && track.FreeOfCameras(x))
 					crowd.Add(new Vector3(x + (float)rng.Range(-0.2, 0.2), 0, rail + 0.75f + row * 0.72f + (float)rng.Range(0, 0.3)), Mathf.Pi, true);
 			}
+		// Children at the rail before everybody else, and some up on a shoulder.
+		for (var x = from; x < to; x += 0.9f)
+			if (rng.Chance(full * (show.Rain ? 0.05 : 0.24)) && track.FreeOfCameras(x))
+				crowd.AddChild(rng.Chance(0.78) ? new Vector3(x, 0, rail + 0.36f) : new Vector3(x, 0.98f, rail + 0.82f), Mathf.Pi);
 		for (var group = 0; group < 26 * full * (to - from) / 100; group++)
 		{
 			var middle = new Vector3((float)rng.Range(from, to), 0, (float)rng.Range(rail + 5.5, track.StandFront - 2));

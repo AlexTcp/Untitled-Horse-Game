@@ -120,6 +120,14 @@ public static class Kit
 		return piece;
 	}
 
+	/// <summary>A figure in the picture: lit like the horses, and left out from so many metres on.</summary>
+	public static Node3D InSight(this Node3D figure, float seen)
+	{
+		foreach (var mesh in figure.Lit().FindChildren("*", "MeshInstance3D", true, false))
+			((MeshInstance3D)mesh).VisibilityRangeEnd = seen;
+		return figure;
+	}
+
 	/// <summary>Gives every surface of one material a colour of its own on this piece only.</summary>
 	public static void Paint(this Node node, string material, Color color)
 	{

@@ -8,10 +8,11 @@ namespace HorseGame.Race.Scenery;
 /// <param name="rain">Most of those on the lawn have an umbrella up.</param>
 public sealed class Crowd(bool rain)
 {
-	private readonly (List<Transform3D> Places, List<Color> Numbers) _seated = ([], []), _standing = ([], []);
+	private readonly (List<Transform3D> Places, List<Color> Numbers) _seated = ([], []), _standing = ([], []), _balloons = ([], []);
 	private readonly Rng _rng = Rng.Stream(0, "crowd");
 	private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/crowd.gdshader") };
 	private readonly ShaderMaterial _cloth = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/umbrella.gdshader") };
+	private readonly ShaderMaterial _rubber = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/balloon.gdshader") };
 
 	/// <summary>Somebody with the feet here, looking this way.</summary>
 	/// <param name="standing">On their feet from the start, on the lawn.</param>
@@ -24,10 +25,24 @@ public sealed class Crowd(bool rain)
 		numbers.Add(new Color((float)_rng.Next(), standing ? 1 : 0, (float)_rng.Range(0.22, 0.82), standing && rain && _rng.Chance(0.72) ? 1 : 0));
 	}
 
+	/// <summary>A child on the grass, or on somebody's shoulders. Some have a balloon.</summary>
+	public void AddChild(Vector3 feet, float facing)
+	{
+		var size = (float)_rng.Range(0.58, 0.72);
+		_standing.Places.Add(new Transform3D(new Basis(Vector3.Up, facing + (float)_rng.Range(-0.3, 0.3)).Scaled(Vector3.One * size), feet));
+		// The 2 tells the shader that this one is small.
+		_standing.Numbers.Add(new Color((float)_rng.Next(), 2, (float)_rng.Range(0.10, 0.45), 0));
+		if (rain || !_rng.Chance(0.6))
+			return;
+		_balloons.Places.Add(new Transform3D(Basis.FromScale(Vector3.One * (float)_rng.Range(0.9, 1.15)), feet + new Vector3((float)_rng.Range(-0.2, 0.2), size * 0.95f, 0)));
+		_balloons.Numbers.Add(new Color((float)_rng.Next(), (float)_rng.Next(), 0, 0));
+	}
+
 	public void Build(Node3D parent)
 	{
 		parent.Strew(Person(false), _seated.Places, _seated.Numbers, _material, square: 40, shadow: false, layers: 1 | RaceField.Layer);
 		parent.Strew(Person(true), _standing.Places, _standing.Numbers, _material, square: 30, layers: 1 | RaceField.Layer);
+		parent.Strew(Balloon(), _balloons.Places, _balloons.Numbers, _rubber, square: 60, layers: 1 | RaceField.Layer);
 		if (!rain)
 			return;
 		var (places, numbers) = (new List<Transform3D>(), new List<Color>());
@@ -46,7 +61,13 @@ public sealed class Crowd(bool rain)
 		_material.SetShaderParameter("clock", (float)time + 20);
 		_material.SetShaderParameter("mood", mood);
 		_cloth.SetShaderParameter("clock", (float)time + 20);
+		_rubber.SetShaderParameter("clock", (float)time + 20);
 	}
+
+	/// <summary>A balloon on its string. COLOR.r is 1 on the balloon.</summary>
+	private static ArrayMesh Balloon() => new Shapes()
+		.Drum(Vector3.Zero, new Vector3(0, 1.05f, 0), 0.004f, 0.004f, Colors.Black, 3)
+		.Loft(new Color(1, 0, 0), 12, new Vector3(0, 1.05f, 0), (0, 0.012f, 0.012f), (0.05f, 0.055f, 0.055f), (0.14f, 0.128f, 0.128f), (0.25f, 0.158f, 0.158f), (0.35f, 0.128f, 0.128f), (0.41f, 0.065f, 0.065f), (0.425f, 0.002f, 0.002f)).Build();
 
 	/// <summary>An open umbrella of eight panels where a raised right hand holds it. COLOR.r counts the panels, .g is 1 on the cloth.</summary>
 	private static ArrayMesh Umbrella()

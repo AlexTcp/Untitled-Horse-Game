@@ -92,6 +92,22 @@ public sealed class Land
 		};
 	}
 
+	/// <summary>About the middle of the water in the infield that lies before the stand.</summary>
+	public Vector3 PondAt
+	{
+		get
+		{
+			var z = _oval.Radius + _oval.InnerEdge;
+			if (Setting != Setting.Town)
+				return new Vector3(_wire + (Setting switch { Setting.Park => -128, Setting.Lake => -122, _ => -62 }), 0, z + (Setting switch { Setting.Park => -58, Setting.Lake => -56, _ => -84 }));
+			var x = _wire - 96;
+			return new Vector3(x, 0, z - 56 + 12 * Mathf.Sin(x / 41) + 5 * Mathf.Sin(x / 17));
+		}
+	}
+
+	/// <summary>How far from the bank a place on the water of the infield is, in metres.</summary>
+	public float Swims(float x, float z) => Pond(x, z) - 1.5f;
+
 	public bool Dry(float x, float z) => Height(x, z) > WaterLevel + 0.35f;
 
 	/// <summary>The whole ground as one mesh. Its lines lie close together only where the banks of the pond are.</summary>

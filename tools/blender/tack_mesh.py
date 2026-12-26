@@ -303,7 +303,7 @@ def saddle(b, below):
     fall = smooth(1 - ss / .150)
     lift = .0150 + (ridge - .0150) * fall + .0105 * smooth((ss - .19) / .13)               # the flap's lower end lies over the girth's buckles
     top = b.off(ff + .14, ss, lift)
-    one = slab('Saddle', 'Leather', top, top)[0]
+    one = slab('Saddle', 'Saddle', top, top)[0]
     one.w = lies(one.v)
     extra = rise(one, below, .0025).reshape(lift.shape)
     for _ in range(4):                           # no bumps: what lies beside a raised place comes up with it
@@ -312,7 +312,7 @@ def saddle(b, below):
     lift = lift + extra
     deep, thin = np.minimum(lift - .004, .0088), smooth((ss - .10) / .08)                     # the seat's panels reach down to the cloth, the flap is leather only
     top, low = b.off(ff + .14, ss, lift), b.off(ff + .14, ss, np.maximum(deep, deep * (1 - thin) + (lift - .013) * thin))
-    out = slab('Saddle', 'Leather', top, low)
+    out = slab('Saddle', 'Saddle', top, low)
     for p in out:
         p.w = lies(p.v)
 
@@ -332,17 +332,20 @@ def iron():
     """A racing iron: a light hoop about the foot, with a flat tread."""
     path = [(-.050, 0), (0, -.0015), (.050, 0), (.0565, .010), (.0545, .040), (.044, .074), (.022, .100), (0, .108), (-.022, .100), (-.044, .074), (-.0545, .040), (-.0565, .010)]
     p = R.SEAT + TREAD + np.array([(x, 0, z) for x, z in path])
-    mid = R.SEAT + TREAD + np.array([0, 0, .045])
-    wide = np.array([.0135] * 3 + [.010] + [.0055] * 7 + [.010])
+    return [hoop('Saddle', 'Iron', p, R.SEAT + TREAD + np.array([0, 0, .045]), P(1, 0), np.array([.0135] * 3 + [.010] + [.0055] * 7 + [.010]), .0035)]
+
+
+def hoop(mesh, material, p, mid, along, wide, thick):
+    """A closed band through the points `p` around `mid`: half `wide` to either side along `along`, `thick` out and in."""
     out = unit_rows(p - mid)
-    rows = [p + out * .0035 + P(1, 0) * wide[:, None], p + out * .0035 - P(1, 0) * wide[:, None], p - out * .0035 - P(1, 0) * wide[:, None], p - out * .0035 + P(1, 0) * wide[:, None]]
+    rows = [p + out * thick + along * wide[:, None], p + out * thick - along * wide[:, None], p - out * thick - along * wide[:, None], p - out * thick + along * wide[:, None]]
     v, f = sheet(np.array(rows + rows[:1]), closed=True)
-    v, f = v[:48], f % 48
+    v, f = v[:4 * len(p)], f % (4 * len(p))
     c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     ring = np.repeat(p[None], 4, 0).reshape(-1, 3)
     if (c * (v[f].mean(1) - ring[f].mean(1))).sum() < 0:
         f = f[:, ::-1]
-    return [Part('Saddle', 'Steel', v, f, smooth_normals(v, f), None, rigid(v, 'Saddle'))]
+    return Part(mesh, material, v, f, smooth_normals(v, f), None, rigid(v, 'Saddle'))
 
 
 def band(line, across, face, wide, thick):
@@ -371,7 +374,7 @@ def leather(b, flap):
     w = lies(line)
     on = smooth((line[:, 2] - top[2]) / (a[-1][2] - top[2]))[:, None]
     w = R.four(w * on + rigid(line, 'Saddle') * (1 - on))
-    return [Part('Saddle', 'Leather', v, f, smooth_normals(v, f), None, np.tile(w, (4, 1)))]
+    return [Part('Saddle', 'Saddle', v, f, smooth_normals(v, f), None, np.tile(w, (4, 1)))]
 
 
 # ---- bridle, reins, blinkers -----------------------------------------------------------------------------------------------------
@@ -610,6 +613,7 @@ def welded(parts):
 
 
 def tack(say=print):
+    import tack_stock
     clay = S.horse()
     head = Clay()
     S.neck(head)
@@ -618,7 +622,7 @@ def tack(say=print):
     towel = cloth(b)
     out = saddle(b, towel[0]) + towel + girth(b) + bridle(head)
     lines, long = rein(clay)
-    out += lines + welded(hood(head))
+    out += lines + welded(hood(head)) + tack_stock.stock(b)
     total = {}
     for p in out:
         total[p.mesh] = total.get(p.mesh, 0) + len(p.f)

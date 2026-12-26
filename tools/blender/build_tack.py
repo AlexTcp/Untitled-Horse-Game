@@ -19,7 +19,8 @@ import rigging                      # noqa: E402
 import tack_data                    # noqa: E402
 
 OUT = os.path.join(HERE, '..', '..', 'assets', 'models', 'tack.glb')
-COLOURS = {'Leather': ((.105, .033, .014), .45), 'Steel': ((.55, .56, .58), .3), 'Cloth': ((.86, .84, .78), .8), 'Girth': ((.72, .69, .62), .8), 'Blinkers': ((.012, .045, .024), .7)}
+COLOURS = {'Leather': ((.105, .033, .014), .45), 'Steel': ((.55, .56, .58), .3), 'Cloth': ((.86, .84, .78), .8), 'Girth': ((.72, .69, .62), .8), 'Blinkers': ((.012, .045, .024), .7),
+           'Saddle': ((.105, .033, .014), .45), 'Iron': ((.55, .56, .58), .3), 'Stock': ((.22, .09, .04), .4), 'Blanket': ((.45, .08, .10), .95)}
 
 
 def main():

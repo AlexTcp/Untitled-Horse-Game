@@ -48,7 +48,8 @@ public partial class HorseFigure : Node3D
 
 	private static readonly Lazy<FigureModel> Horses = new(() => new FigureModel("res://assets/models/horse.glb", "Coat", "Hair", "Hoof", "Eye"));
 	private static readonly Lazy<FigureModel> Riders = new(() => new FigureModel("res://assets/models/jockey.glb", "Silk", "Cap", "Breeches", "Boot", "Skin", "Goggle", "Glove"));
-	private static readonly Lazy<FigureModel> Racing = new(() => new FigureModel(TackModel, "Leather", "Steel", "Cloth", "Girth"));
+	private static readonly Lazy<FigureModel> Racing = new(() => new FigureModel(TackModel, "Leather", "Steel", "Cloth", "Girth", "", "Saddle", "Iron"));
+	private static readonly Lazy<FigureModel> Working = new(() => new FigureModel(TackModel, "Leather", "Steel", "", "Girth", "", "", "", "Stock", "Blanket"));
 	private static readonly Lazy<FigureModel> Hoods = new(() => new FigureModel(TackModel, "", "", "", "", "Blinkers"));
 	private static readonly (string Clip, double Stride)[] Gaits = [("gallop_left", GallopStride), ("gallop_right", GallopStride), ("canter", CanterStride), ("walk", WalkStride)];
 	private static readonly Lazy<Legs> Steps = new(() => new Legs(Horses.Value, Gaits));
@@ -58,6 +59,7 @@ public partial class HorseFigure : Node3D
 
 	private FigureModel _model;
 	private Skeleton3D _horse, _rider;
+	private Person _hand;
 	private ShaderMaterial _coat, _tack, _silks;
 	private MeshInstance3D _hood;
 	private Pose _pose, _last, _riderPose;
@@ -103,6 +105,22 @@ public partial class HorseFigure : Node3D
 		_tack.SetShaderParameter("number_colour", figure);
 		_tack.SetShaderParameter("number", number);
 		_hood.Visible = blinkers;
+	}
+
+	/// <summary>A deep saddle over a blanket and a bridle, for a pony that works at the track.</summary>
+	public void Saddle(Color blanket, Color border)
+	{
+		_tack = new ShaderMaterial { Shader = TackShader };
+		_tack.SetShaderParameter("cloth", blanket);
+		_tack.SetShaderParameter("number_colour", border);
+		Working.Value.Dress(_horse, _tack);
+	}
+
+	/// <summary>Puts somebody else than a jockey into the saddle.</summary>
+	public void Carry(Person hand)
+	{
+		AddChild(_hand = hand);
+		ShowIdle();
 	}
 
 	/// <summary>Adds the jockey.</summary>
@@ -178,6 +196,7 @@ public partial class HorseFigure : Node3D
 		if (_fade > 0)
 			_pose.Mix(_last, (float)(_fade / _fadeLength));
 		_pose.Write(_horse);
+		SeatHand();
 		if (_rider == null)
 			return;
 		_riderPose.Mix(Riders.Value.Clips[_gait switch { Gait.Gallop => "ride", Gait.Canter => "easy", _ => "sit" }], _clock * rate);
@@ -192,6 +211,7 @@ public partial class HorseFigure : Node3D
 		if (m.Length > 0)
 			SetFeet(m);
 		_pose.Write(_horse);
+		SeatHand();
 		if (_rider == null)
 			return;
 		var rides = Riders.Value.Clips;
@@ -277,6 +297,15 @@ public partial class HorseFigure : Node3D
 		}
 	}
 
+	private void SeatHand()
+	{
+		if (_hand == null)
+			return;
+		// They keep their own size on a small horse.
+		var seat = Place(_saddle);
+		_hand.Transform = new Transform3D(seat.Basis, _horse.Scale * seat.Origin);
+	}
+
 	private void SeatRider()
 	{
 		_rider.Transform = Place(_saddle);
@@ -284,10 +313,5 @@ public partial class HorseFigure : Node3D
 	}
 
 	/// <summary>Where a bone is in the pose shown now, before the horse's own size.</summary>
-	private Transform3D Place(int bone)
-	{
-		var turn = _pose.Turns[bone];
-		var own = new Transform3D(new Basis(new Quaternion(turn.X, turn.Y, turn.Z, turn.W)), _pose.Moves[bone]);
-		return _model.Parent(bone) < 0 ? own : Place(_model.Parent(bone)) * own;
-	}
+	private Transform3D Place(int bone) => _model.Place(_pose, bone);
 }

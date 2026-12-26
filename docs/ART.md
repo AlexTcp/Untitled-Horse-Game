@@ -173,6 +173,26 @@ Clips: `ride-loop` (1.0 s, same phase as the gallop: racing crouch, seat off the
 taking the bounce, hands following the horse's head), `drive-loop` (1.0 s: lower, arms pushing with each stride), `sit-loop` (4 s, upright in
 the gate), `easy-loop` (1.0 s, standing in the irons after the wire).
 
+## People: `assets/models/man.glb`, `woman.glb`
+
+Everybody on foot, and whoever sits on a pony, is one of two figures with all garments on it. `Person`
+(`game/Figures/Person.cs`) wears some of them; `person.gdshader` paints face, cloth, buttons and seams from the resting
+place of each point. All of them are invented.
+
+- Garments, in the order the shader counts them: skin, short hair, bob, bun, shirt, trousers, skirt, calves, shoes, hands,
+  vest, jacket, tie, flat cap, cap, felt hat, sun hat, helmet. `Outfit` says who wears what and in which colours.
+- `Cast.For(job, rng)` dresses somebody for their work: outrider, gate crew, starter, groom, photographer, trainer, owner,
+  official. The same stream gives the same person.
+- They are modelled with the arms held out by 40 degrees, so that sleeves come free of the body. The clips let them down.
+- Clips, all looping: `stand`, `hips`, `folded`, `walk`, `lead`, `hold`, `clap`, `cheer`, `photo`, `talk`, `point`,
+  `brush`, `lean` (on a rail), `mount` (the origin on the seat), `sit` (on a bench). `walk` and `lead` cover 1.30 m/s.
+- Built by `tools/blender/build_people.py` from `person_shape.py` (form), `person_mesh.py` (garments), `person_rig.py`
+  (skeleton, weights, movements). `person_data.py` works out the meshes without Blender.
+
+`Life` (`game/Race/Scenery/Life.cs`) puts them round the track: starter and crew at the gate, outriders on ponies,
+photographers on the wire, grooms along the backstretch, and geese on the water that go up as the field passes. Children
+with balloons are part of the crowd.
+
 ## Tack: `assets/models/tack.glb`
 
 Skinned to the same bone names as the horse. Meshes: `Saddle`, `Cloth` (saddlecloth; `UV0` 0 to 1 on each side, the
