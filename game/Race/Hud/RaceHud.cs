@@ -26,7 +26,7 @@ public partial class RaceHud : Control
 	private Label _call;
 	private Button _pause, _camera;
 	private readonly List<(double Speed, Button Button)> _speeds = [];
-	private Control _running, _working, _title, _controls, _result;
+	private Control _running, _working, _title, _controls, _again, _result;
 	private List<Line> _lines;
 	private double _idle, _time;
 	private float _awake = 1;
@@ -59,7 +59,19 @@ public partial class RaceHud : Control
 		hud._running.AddChild(hud._call);
 
 		hud._working.AddChild(hud._controls = hud.Controls());
+		hud.AddChild(hud._again = OnceMore());
 		return hud;
+	}
+
+	/// <summary>What stands over the finish when it is shown again: two dark bars, as in a film, and what this is.</summary>
+	private static Control OnceMore()
+	{
+		var over = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false }.Cover();
+		over.AddChild(new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore }.Place(0, 0, 1, 0, 0, 0, 0, 50));
+		over.AddChild(new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore }.Place(0, 1, 1, 1, 0, -50, 0, 0));
+		over.AddChild(Skin.Text("The finish, once more", Skin.TitleItalic, 27, Skin.Paper).Place(0, 0, 0, 0, 30, 4, 0, 46));
+		over.AddChild(Skin.Text("Click to go on", Skin.Data, 19, Skin.BrassLight, HorizontalAlignment.Right).Place(1, 1, 1, 1, -330, -46, -30, -4));
+		return over;
 	}
 
 	/// <summary>A corner of the picture in shade, so that light letters stand out against a bright sky.</summary>
@@ -131,6 +143,13 @@ public partial class RaceHud : Control
 		if (line != null && _call.Text != line.Text)
 			_call.Text = line.Text;
 		_call.Modulate = new Color(Colors.White, line == null ? 0 : (float)(Mathf.SmoothStep(line.At, line.At + 0.2, time) * (1 - Mathf.SmoothStep(line.Until - 0.35, line.Until, time))));
+	}
+
+	/// <summary>The finish is being shown again: nothing but that is on the screen.</summary>
+	public void ShowAgain(bool shown)
+	{
+		_again.Visible = shown;
+		_labels.Visible = _running.Visible = !shown && !ResultShown;
 	}
 
 	public bool ResultShown => _result != null;

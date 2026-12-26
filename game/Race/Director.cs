@@ -422,6 +422,19 @@ public sealed class Director
 		return Held(new View(eye, target, Math.Min(46, Mathf.RadToDeg(2 * Mathf.Atan((3.0f + 0.05f * far) / far)))), time);
 	}
 
+	/// <summary>
+	/// The finish once more, for slow motion: over the inside rail just past the wire. They come at it with the whole stand
+	/// behind them and go by close enough to touch.
+	/// </summary>
+	public View Again(double time)
+	{
+		var lead = At(_leader, time) - _path.Distance;
+		var eye = Place(_path.Distance + 8.6, -0.75, 1.62);
+		var target = Place(_path.Distance + Math.Min(lead - 1.6, 5), At(_out, time) + 0.8, 1.75);
+		var far = eye.DistanceTo(target);
+		return new View(eye, target, Math.Min(47, Mathf.RadToDeg(2 * Mathf.Atan((2.3f + 0.050f * far) / far))));
+	}
+
 	/// <summary>Behind the player's horse and a little outside. While others run there it rises, to look over them.</summary>
 	private View MyHorse(double time)
 	{

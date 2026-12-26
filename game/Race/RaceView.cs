@@ -21,6 +21,9 @@ public partial class RaceView : Control
 	/// <summary>Seconds after the winner until the result comes up.</summary>
 	private const double UntilOfficial = 7.5;
 
+	/// <summary>The strides that are shown a second time, slowly and from the other side: seconds from the wire.</summary>
+	private const double AgainFrom = -1.30, AgainUntil = 0.46;
+
 	/// <summary>The player has seen enough.</summary>
 	public event Action Done;
 
@@ -52,6 +55,11 @@ public partial class RaceView : Control
 	private RaceOrder _order;
 	private Mood _mood;
 	private Photo _photo;
+	private Wipe _wipe;
+	private CameraAttributesPractical _lens;
+
+	/// <summary>The moment of the race that is being shown once more, below 0 when none is.</summary>
+	private double _again = -1;
 	private readonly List<(double At, string Name)> _cues = [];
 	private double _wire;
 
@@ -127,8 +135,14 @@ public partial class RaceView : Control
 			_posing = 3;
 		}
 		_hud.ShowControls();
+		AddChild(_wipe = Wipe.Create());
+		// In slow motion the stand is a little out of focus, and the horses stand out from it.
+		_lens = new CameraAttributesPractical { DofBlurFarEnabled = true, DofBlurFarTransition = 26, DofBlurAmount = 0.045f };
 		Seek(Time);
 	}
+
+	/// <summary>When the finish is shown again: once the winner is past, but before a photo goes up.</summary>
+	private double AgainAt => _wire + (Photo.Taken(_show) ? Photo.Up - 0.4 : 2.4);
 
 	/// <summary>When the result is official. A photo has to be looked at first.</summary>
 	private double Official => _wire + (Photo.Taken(_show) ? UntilOfficial + 2 : UntilOfficial);
@@ -154,12 +168,42 @@ public partial class RaceView : Control
 		}
 		if (_paused)
 			return;
+		_wipe.Step(delta);
+		if (_again >= 0)
+		{
+			// Slower and slower toward the wire.
+			var before_ = _again;
+			_again += delta * Math.Min(_speed, 2) * Mathf.Lerp(0.62, 0.27, Mathf.SmoothStep(_wire - 1.2, _wire - 0.35, _again));
+			if (before_ < _wire && _wire <= _again)
+				Cue?.Invoke("photo");
+			if (_again >= _wire + AgainUntil)
+				GoOn();
+			Render(delta, false);
+			return;
+		}
 		var before = Time;
 		Time += delta * _speed * Pace(Time);
 		foreach (var (at, name) in _cues)
 			if (before < at && at <= Time)
 				Cue?.Invoke(name);
+		if (before < AgainAt && AgainAt <= Time && _speed < 4 && !_wipe.Busy)
+			_wipe.Run(() => Again(AgainFrom));
 		Render(delta, false);
+	}
+
+	/// <summary>Shows the finish again, from so many seconds after the wire (below 0: before it).</summary>
+	public void Again(double from)
+	{
+		_again = _wire + from;
+		_hud.ShowAgain(true);
+		Render(0, true);
+	}
+
+	/// <summary>Back to the race, where it was left.</summary>
+	private void GoOn()
+	{
+		if (!_wipe.Busy)
+			_wipe.Run(() => Seek(Time));
 	}
 
 	/// <summary>The last strides of a close finish go by at a third of the pace.</summary>
@@ -168,34 +212,41 @@ public partial class RaceView : Control
 	/// <summary>Shows the race at any moment. No cues sound on the way.</summary>
 	public void Seek(double time)
 	{
-		Time = Math.Max(-Opening, time);
+		(Time, _again) = (Math.Max(-Opening, time), -1);
+		if (time < AgainAt || time >= Official)
+			_wipe.Stop();
+		_hud.ShowAgain(false);
 		Render(0, true);
 	}
 
 	private void Render(double delta, bool jump)
 	{
+		// The moment on the screen: a little of the race is shown a second time.
+		var now = _again >= 0 ? _again : Time;
 		if (_posing == 0)
 		{
-			_field.ShowAt(Time);
-			_kickback.ShowAt(Time);
+			_field.ShowAt(now);
+			_kickback.ShowAt(now);
 		}
-		_order.Update(Time);
-		var mood = _mood.At(Time);
-		_track.ShowAt(Time, _order, mood);
-		var view = _director.Look(Time, _choice);
+		_order.Update(now);
+		var mood = _mood.At(now);
+		_track.ShowAt(now, _order, mood);
+		var view = _again >= 0 ? _director.Again(now) : _director.Look(now, _choice);
 		_camera.Fov = view.Fov;
 		_camera.LookAtFromPosition(view.Eye, view.Target);
+		_camera.Attributes = _again >= 0 ? _lens : null;
+		_lens.DofBlurFarDistance = view.Eye.DistanceTo(view.Target) + 9;
 		// The result covers the right of the screen: the horses move over to the middle of the rest.
 		var aside = 0.3f * (float)Mathf.SmoothStep(Official - 1.5, Official + 0.5, Time);
 		_camera.RotateObjectLocal(Vector3.Down, Mathf.Atan(aside * Mathf.Tan(Mathf.DegToRad(view.Fov) / 2) * Size.X / Size.Y));
-		_track.SeenFrom(_camera, Time);
-		_life.ShowAt(Time, view.Eye);
+		_track.SeenFrom(_camera, now);
+		_life.ShowAt(now, view.Eye);
 		_fill.Basis = _camera.Basis * new Basis(Vector3.Right, -0.35f);
 		_fill.LightEnergy = Mathf.Lerp(_show.Rain ? 0.65f : 0.40f, 0.08f, Mathf.Clamp(_camera.Basis.Z.Dot(_track.ToSun) * 1.6f, 0, 1));
-		_hud.Update(Time, _field.Now, delta, jump);
-		_hud.ShowResult(Time >= Official);
-		_photo?.ShowAt(Time < Official ? Time - _wire : -1);
-		(_hooves, CrowdLevel) = (Hooves(view.Eye), mood * (0.55f + 0.15f * _show.Occasion));
+		_hud.Update(now, _field.Now, delta, jump);
+		_hud.ShowResult(_again < 0 && Time >= Official);
+		_photo?.ShowAt(_again < 0 && Time < Official ? Time - _wire : -1);
+		(_hooves, CrowdLevel) = (_again >= 0 ? 0 : Hooves(view.Eye), mood * (0.55f + 0.15f * _show.Occasion) * (_again >= 0 ? 0.6f : 1));
 	}
 
 	/// <summary>How loud the hooves are at the camera: every horse adds to it by its speed, and less with distance.</summary>
@@ -224,10 +275,25 @@ public partial class RaceView : Control
 
 	public void Leave() => Done?.Invoke();
 
+	/// <summary>A click anywhere ends the slow motion. Nothing else can be clicked while it runs.</summary>
+	public override void _Input(InputEvent input)
+	{
+		if (_again < 0 || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+			return;
+		GoOn();
+		GetViewport().SetInputAsHandled();
+	}
+
 	public override void _UnhandledKeyInput(InputEvent input)
 	{
 		if (input is not InputEventKey { Pressed: true, Echo: false } key)
 			return;
+		if (_again >= 0 && key.Keycode is Key.Space or Key.Enter or Key.Escape)
+		{
+			GoOn();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		switch (key.Keycode)
 		{
 			case Key.Space: TogglePause(); break;

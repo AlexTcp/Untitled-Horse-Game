@@ -60,6 +60,9 @@ it readable and close:
   seen from over the inside rail, they come up past the grooms who lean on the rail of the backstretch, they swing into the
   stretch, and they go through the wire at eye level.
 - Horses run from left to right. Only head-on and from behind may the camera cross the track.
+- After the wire the last 1.8 seconds run once more at about a third of the pace (`Again`): over the inside rail, the stand
+  behind them and a little out of focus. This is the one shot in which they run from right to left, so a band of green
+  (`Wipe`) covers the change, and dark bars say that it is not live. A click ends it; at four times the speed it is left out.
 - Nobody and nothing stands between the camera and the horses by accident: in the stretch the camera rides on the track,
   in front of the people at the rail.
 - A camera close by is held by hand: it sways a little (`Held`), not when "calm motion" is on.
