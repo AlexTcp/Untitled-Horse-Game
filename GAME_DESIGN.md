@@ -279,7 +279,7 @@ recognisable in its stall, on its page and in the race.
 
 **The race.** Stylized 3D with real thoroughbred proportions and a four-beat gallop timed to ground speed so feet do not
 slide. Silks per stable, saddlecloths in standard colours with numbers, gate, rails, striped poles, a tote board and a grandstand.
-A television-style director cuts between cameras, with pause, 1x/2x/4x and replay. A running order strip and a track map show
+A director cuts between cameras close to the horses and wide ones that show who is where, with pause, 1x/2x/4x and replay. A running order strip and a track map show
 who is where. A race is saved the moment it has been run, before it is shown, so it cannot be run again with other orders.
 
 **Sound.** Hoofbeats that follow the field, the gate, a crowd that rises in the stretch, morning birds in the barn. All of

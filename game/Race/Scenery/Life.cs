@@ -191,6 +191,9 @@ public sealed partial class Life : Node3D
 
 	// ---- The backstretch ----
 
+	/// <summary>A place behind two people at the rail of the backstretch from which a camera sees the horses go by. None where the race is run further in.</summary>
+	public Vector3? Between { get; private set; }
+
 	private void Backstretch()
 	{
 		// They come out of the barns when a race is on, and lean on the outer rail where the horses go by.
@@ -203,13 +206,16 @@ public sealed partial class Life : Node3D
 			x += i % 3 == 2 ? (float)_rng.Range(11, 19) : (float)_rng.Range(0.95, 1.35);
 			var leaning = watching[i] == "lean";
 			// On the far side the outside of the oval is -Z.
-			var at = new Vector3(x, 0, -oval.Radius - edge - (leaning ? 0.47f : (float)_rng.Range(0.8, 1.3)));
+			var at = new Vector3(x, 0, -oval.Radius - edge - (leaning ? 0.40f : (float)_rng.Range(0.8, 1.3)));
 			if (oval.InChute(at, 1))
 				continue;
 			var (clip, offset, passes) = (watching[i], _rng.Range(0, 4), WhenAt(at));
 			var turn = (float)_rng.Range(-0.16, 0.16);
 			// As the field comes up, most of them come alive.
 			var excited = _rng.Chance(0.5) ? "clap" : "point";
+			// Two who stand together at the rail, with room to look between them.
+			if (i == 4 && edge == oval.Width)
+				Between = at + new Vector3(-0.70f, 1.46f, -5.6f);
 			Put(Job.Groom, new Transform3D(new Basis(Vector3.Up, turn), at), (p, time) =>
 				p.Show(clip, time + offset, excited, time + offset, leaning ? 0 : Ease(passes - 5, passes - 4, time) * (1 - Ease(passes + 2.5, passes + 3.5, time))));
 		}

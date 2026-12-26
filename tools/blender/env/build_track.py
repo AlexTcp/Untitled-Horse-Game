@@ -321,6 +321,22 @@ def rail_post():
     k.write("rail_post", [post], 150)
 
 
+def rail_pipe():
+    """The outer rail, where people lean and watch: two plain pipes. It runs along x like the other one."""
+    bar = Part("RailPipe")
+    for y, r in ((1.0, 0.043), (0.55, 0.030)):
+        bar.tube([(-0.5, y, 0), (0.5, y, 0)], r, "Rail", 8, up=(0, 1, 0), spin=22.5)
+    k.write("rail_pipe", [bar], 60)
+
+
+def rail_stake():
+    post = Part("RailStake")
+    post.tube([(0, 0.0, 0), (0, 0.55, 0), (0, 0.985, 0)], 0.034, "Rail", 6, up=(1, 0, 0), spin=30)
+    post.lathe([(0.075, 0.0), (0.075, 0.035), (0.040, 0.060)], "Rail", 8, 30)
+    post.paint(lambda p, n, tone, mat: k.times(tone, 0.74 + 0.26 * k.smooth(p.y / 0.35)))
+    k.write("rail_stake", [post], 90)
+
+
 # ------------------------------------------------------------------------------------------------- poles and the wire
 
 def pole():
@@ -525,7 +541,7 @@ def winners_circle():
     k.write("winners_circle", [ring, plate], 7000)
 
 
-MODELS = {"gate_stall": gate_stall, "gate_end": gate_end, "rail_post": rail_post, "rail_bar": rail_bar, "pole": pole,
+MODELS = {"gate_stall": gate_stall, "gate_end": gate_end, "rail_post": rail_post, "rail_bar": rail_bar, "rail_pipe": rail_pipe, "rail_stake": rail_stake, "pole": pole,
           "finish_post": finish_post,
           "tote": tote, "winners_circle": winners_circle}
 

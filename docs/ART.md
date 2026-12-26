@@ -48,6 +48,23 @@ The ground takes part in the race. It is seen from horse height, with a low sun 
   track spray.
 - Blades of grass grow within 40 m of the camera, on turf courses, on the lawns and longer under the rails.
 
+## Cameras of a race
+
+`game/Race/Director.cs` plans the shots of a race before it is shown, because the whole race is known by then. Rules that keep
+it readable and close:
+
+- Close first, wide in between. A wide shot (`Beside`, `High`) says who is where, the next one goes in: riding level with
+  the leaders 4 m from the outermost horse, falling back from the leader to the player's own, just over the riders of the
+  thickest bunch, or head-on in front of them. A shot lasts four to six seconds, none less than 2.4.
+- Every race has its set pieces: the horses jump out of the gate at a camera low in the dirt, they pass the packed stand
+  seen from over the inside rail, they come up past the grooms who lean on the rail of the backstretch, they swing into the
+  stretch, and they go through the wire at eye level.
+- Horses run from left to right. Only head-on and from behind may the camera cross the track.
+- Nobody and nothing stands between the camera and the horses by accident: in the stretch the camera rides on the track,
+  in front of the people at the rail.
+- A camera close by is held by hand: it sways a little (`Held`), not when "calm motion" is on.
+- Rails: inside the wide cover that leads a fallen rider over the posts, outside a plain pipe to lean on.
+
 ## Seasons
 
 Every meet has a time of year (`TimeOfYear`, after the meet's id), and everything that grows takes its colours from

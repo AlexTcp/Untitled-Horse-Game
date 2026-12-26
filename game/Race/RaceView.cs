@@ -112,7 +112,7 @@ public partial class RaceView : Control
 		// The player's own camera follows the best placed of the player's horses, or the winner.
 		var results = _show.Result.Runners;
 		var mine = results.Find(r => _show.Runners[r.Index].Mine) ?? results[0];
-		(_director, _order, _mood) = (new Director(_show, _field, _track, mine.Index), new RaceOrder(_show), new Mood(_show));
+		(_director, _order, _mood) = (new Director(_show, _field, _track, mine.Index, _life.Between), new RaceOrder(_show), new Mood(_show));
 		AddChild(_hud = RaceHud.Create(this, _show, _field, _order).Cover());
 		_cues.AddRange([(0, "bell"), (0, "gates"), (TurnForHome(), "roar"), (_wire, "wire"), (Official, "result")]);
 		if (results.Count > 1 && results[1].Behind < 0.5)

@@ -10,27 +10,32 @@ public static class Rails
 {
 	private const float PostStep = 3;
 
+	private readonly record struct Rail(List<Transform3D> Bars, List<Transform3D> Posts);
+
 	public static void Build(Node3D parent, Oval oval, RacePath path)
 	{
-		List<Transform3D> bars = [], posts = [];
+		// Inside, the wide cover that leads a fallen rider over the posts. Outside, plain pipes to lean on.
+		Rail inner = new([], []), outer = new([], []);
 		foreach (var band in oval.Bands)
 		{
-			Ring(oval, band.From, 1, bars, posts);
-			Ring(oval, band.To, -1, bars, posts);
+			Ring(oval, band.From, 1, inner);
+			Ring(oval, band.To, -1, outer);
 		}
 		if (oval.Chute > 0)
-			ChuteRails(oval, bars, posts);
+			ChuteRails(oval, inner, outer);
 		// White in the sun is brighter than the picture can show: a shade less keeps its form. Its cap is too slim for the
 		// shadow map and would be flecked with its own shadow.
 		var paint = new StandardMaterial3D { AlbedoColor = new Color("cfccc2"), Roughness = 0.55f, DisableReceiveShadows = true };
-		parent.Strew(Kit.Mesh("rail_bar"), bars, material: paint);
-		parent.Strew(Kit.Mesh("rail_post"), posts, material: paint, seen: 420);
+		parent.Strew(Kit.Mesh("rail_bar"), inner.Bars, material: paint);
+		parent.Strew(Kit.Mesh("rail_post"), inner.Posts, material: paint, seen: 420);
+		parent.Strew(Kit.Mesh("rail_pipe"), outer.Bars, material: paint);
+		parent.Strew(Kit.Mesh("rail_stake"), outer.Posts, material: paint, seen: 420);
 		Poles(parent, path);
 	}
 
 	/// <summary>A rail all the way round, open where the chute comes in.</summary>
 	/// <param name="faces">1 when the horses run outside it, -1 when inside.</param>
-	private static void Ring(Oval oval, float d, int faces, List<Transform3D> bars, List<Transform3D> posts)
+	private static void Ring(Oval oval, float d, int faces, Rail rail)
 	{
 		var lap = oval.Lap(d);
 		var radius = oval.Radius + d;
@@ -43,7 +48,7 @@ public static class Rails
 			var length = Math.Min(onStraight ? 12 : 2, end - u);
 			var place = oval.At(u + length / 2, d);
 			if (!oval.InChute(place.Origin, -0.2f))
-				bars.Add(Turned(place, faces, length + 0.01f));
+				rail.Bars.Add(Turned(place, faces, length + 0.01f));
 			u += length;
 		}
 		var count = Mathf.RoundToInt(lap / PostStep);
@@ -51,25 +56,24 @@ public static class Rails
 		{
 			var place = oval.At(i * lap / count, d);
 			if (!oval.InChute(place.Origin, -0.2f))
-				posts.Add(Turned(place, faces, 1));
+				rail.Posts.Add(Turned(place, faces, 1));
 		}
 	}
 
-	/// <summary>The outer rails are slim: their wide cap would lie across every picture taken from outside.</summary>
 	private static Transform3D Turned(Transform3D place, int faces, float length) =>
-		new(place.Basis * (faces > 0 ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi)) * Basis.FromScale(new Vector3(length, 1, faces > 0 ? 1 : 0.42f)), place.Origin);
+		new(place.Basis * (faces > 0 ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi)) * Basis.FromScale(new Vector3(length, 1, 1)), place.Origin);
 
-	private static void ChuteRails(Oval oval, List<Transform3D> bars, List<Transform3D> posts)
+	private static void ChuteRails(Oval oval, Rail inner, Rail outer)
 	{
 		var end = oval.Half + oval.Chute;
 		// Its inner rail starts where it leaves the outer rail of the turn.
-		var outer = oval.Radius + oval.Width;
-		var leaves = oval.Half + Mathf.Sqrt(outer * outer - oval.Radius * oval.Radius);
-		Line(new Vector3(leaves, 0, -oval.Radius), new Vector3(end, 0, -oval.Radius), Vector3.Forward);
-		Line(new Vector3(oval.Half, 0, -outer), new Vector3(end, 0, -outer), Vector3.Back);
-		Line(new Vector3(end, 0, -outer), new Vector3(end, 0, -oval.Radius), Vector3.Left);
+		var edge = oval.Radius + oval.Width;
+		var leaves = oval.Half + Mathf.Sqrt(edge * edge - oval.Radius * oval.Radius);
+		Line(inner, new Vector3(leaves, 0, -oval.Radius), new Vector3(end, 0, -oval.Radius), Vector3.Forward);
+		Line(outer, new Vector3(oval.Half, 0, -edge), new Vector3(end, 0, -edge), Vector3.Back);
+		Line(outer, new Vector3(end, 0, -edge), new Vector3(end, 0, -oval.Radius), Vector3.Left);
 
-		void Line(Vector3 from, Vector3 to, Vector3 faces)
+		void Line(Rail rail, Vector3 from, Vector3 to, Vector3 faces)
 		{
 			var length = from.DistanceTo(to);
 			if (to.X < from.X - 0.1f || length < 1)
@@ -78,10 +82,10 @@ public static class Rails
 			var basis = new Basis(Vector3.Up.Cross(faces), Vector3.Up, faces);
 			var pieces = Mathf.CeilToInt(length / 12);
 			for (var i = 0; i < pieces; i++)
-				bars.Add(new Transform3D(basis * Basis.FromScale(new Vector3(length / pieces, 1, 1)), from.Lerp(to, (i + 0.5f) / pieces)));
+				rail.Bars.Add(new Transform3D(basis * Basis.FromScale(new Vector3(length / pieces, 1, 1)), from.Lerp(to, (i + 0.5f) / pieces)));
 			var count = Mathf.CeilToInt(length / PostStep);
 			for (var i = 0; i <= count; i++)
-				posts.Add(new Transform3D(basis, from.Lerp(to, (float)i / count)));
+				rail.Posts.Add(new Transform3D(basis, from.Lerp(to, (float)i / count)));
 		}
 	}
 
