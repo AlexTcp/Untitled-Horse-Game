@@ -14,9 +14,23 @@ photo textures.
 | Accents | `#6E1F2B` burgundy, `#B8893B` brass, `#E3C27A` brass light |
 | Wood and leather | `#4A2E1E` walnut, `#7A5233` oak, `#5B3320` saddle leather |
 | Track | `#A47C56` dirt, `#7FA35A` turf light stripe, `#6C9149` turf dark stripe, `#8C8175` synthetic |
-| Sky | `#F6D9B0` horizon, `#9CC3D5` upper |
+| Sky | `#2F74B0` overhead in the morning, `#86BCD8` below it, `#F6DCB2` at the horizon toward the sun |
 
 Everything is made for this project or is CC0/OFL. No assets from other games, no real silks, brands or track names.
+
+## Light
+
+One low, warm sun does the work, and shade is deep and has a colour. `game/Lighting` holds it for everything in 3D:
+
+- `Daylight` is the light of a time of day (sun, shade, sky, clouds, the colour distance fades to): Morning, Afternoon,
+  Evening and Overcast. The track, the barn and the horses' pictures all build their sky, air and sun from it.
+- At a track the sun stands to one side of the stand, so that in the stretch it falls on the side of the horses the
+  camera sees, and the shadow of the stand ends on the lawn before the rail. Where the camera looks into the sun, a soft
+  light of its own keeps coats and silks readable.
+- `Grade.Finish` gives a scene its tones and is the only place for them: linear light goes into a table that eases what
+  is brighter than paper toward white, each colour by itself, then deepens the shade and strengthens the colours. Do not
+  switch on another tone curve beside it. White paint in the sun turns warm white, a yellow saddlecloth stays yellow.
+- Distance is blue, not beige: far things fade toward the sky of the hour, and stay clear for the first few hundred metres.
 
 ## Shared rules for every model
 
@@ -135,4 +149,4 @@ Everything faces +Z and tiles along X. Ends are built for the +X side; use `Scal
 | `rail_bar`, `rail_post` | Rail face | 1 m, a post every 3 m | |
 | `hedge` | Centre | 2 m | |
 
-Render with linear tonemapping: filmic washes the palette out. `scenes/dev/env_track.tscn` and `env_barn.tscn` show the kit.
+Light and tones come from `game/Lighting` (see Light above). `scenes/dev/env_track.tscn` and `env_barn.tscn` show the kit.

@@ -5,6 +5,7 @@ using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
+using HorseGame.Lighting;
 using HorseGame.Ui;
 
 namespace HorseGame.Barn;
@@ -203,29 +204,22 @@ public partial class BarnView : Node3D
 		AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(x1 - x0, z1 - z0) }, MaterialOverride = material, Position = new Vector3((x0 + x1) / 2, -0.02f, (z0 + z1) / 2), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 	}
 
-	/// <summary>Six in the morning, a little different in spring, summer and fall.</summary>
+	/// <summary>Six in the morning: the sun comes in low, under the eaves and onto the faces. A little different in spring, summer and fall.</summary>
 	private void AddLight()
 	{
-		var (top, low, sun, haze) = _season switch
+		var light = _season switch
 		{
-			"summer" => ("#6BA4C6", "#F6E3B8", "#FFEBC4", "#EFE0BE"),
-			"fall" => ("#8AA7BC", "#F2C79A", "#FFD9A2", "#E8C9A4"),
-			_ => ("#8DB2C4", "#EED9BE", "#FFE6CC", "#E4DCCB"),
+			"summer" => Daylight.Morning,
+			"fall" => Daylight.Morning.Toward(Daylight.Evening, 0.42f),
+			_ => Daylight.Morning.Toward(Daylight.Afternoon, 0.30f),
 		};
-		var sky = new ProceduralSkyMaterial
-		{
-			SkyTopColor = Color.FromHtml(top), SkyHorizonColor = Color.FromHtml(low), SkyCurve = 0.13f, GroundHorizonColor = Color.FromHtml(low), GroundBottomColor = Color.FromHtml("#8D9A72"), GroundCurve = 0.06f, SunAngleMax = 30, SunCurve = 0.10f,
-		};
-		AddChild(new WorldEnvironment
-		{
-			Environment = new Environment
-			{
-				BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky }, AmbientLightSource = Environment.AmbientSource.Color, AmbientLightColor = Color.FromHtml("#B4CFE0"), AmbientLightEnergy = 0.55f,
-				TonemapMode = Environment.ToneMapper.Linear, TonemapExposure = 1.12f, SsaoEnabled = true, SsaoRadius = 0.9f, SsaoIntensity = 1.4f,
-				FogEnabled = true, FogLightColor = Color.FromHtml(haze), FogDensity = _season == "summer" ? 0.0010f : 0.0030f, FogSkyAffect = 0, FogSunScatter = 0.10f,
-			},
-		});
-		var towards = new Vector3(-0.42f, 0.36f, 0.83f);
-		AddChild(new DirectionalLight3D { LightColor = Color.FromHtml(sun), LightEnergy = 1.08f, LightAngularDistance = 0.5f, ShadowEnabled = true, ShadowBlur = 1.2f, DirectionalShadowMaxDistance = 60, Basis = Basis.LookingAt(-towards, Vector3.Up) });
+		var toSun = Daylight.Toward(-33, 12);
+		var air = light.Sky(toSun, Color.FromHtml("#A8845A"), 3);
+		// Dust in the air: where the sun gets in between the posts it can be seen.
+		(air.VolumetricFogEnabled, air.VolumetricFogDensity, air.VolumetricFogAlbedo, air.VolumetricFogAnisotropy, air.VolumetricFogLength, air.VolumetricFogAmbientInject) = (true, 0.014f, Color.FromHtml("#FFE8C8"), 0.45f, 26, 0.10f);
+		AddChild(new WorldEnvironment { Environment = air });
+		var sun = light.Beam(toSun, 60);
+		sun.LightVolumetricFogEnergy = 1.6f;
+		AddChild(sun);
 	}
 }

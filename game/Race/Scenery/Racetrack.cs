@@ -19,6 +19,9 @@ public sealed partial class Racetrack : Node3D
 	/// <summary>World X of the wire.</summary>
 	public float Wire { get; private set; }
 
+	/// <summary>The way to the sun.</summary>
+	public Vector3 ToSun { get; private set; }
+
 	/// <summary>Where the tote board stands: in the infield, opposite the middle of the stand.</summary>
 	public Vector3 ToteAt => new(Wire - 34, 0, Oval.Radius + Oval.InnerEdge - 17);
 
@@ -38,7 +41,7 @@ public sealed partial class Racetrack : Node3D
 		var (x, z, _) = path.Place(0, 0);
 		if (z > 0)
 			track._gateCamera = (float)x;
-		var toSun = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain);
+		track.ToSun = Weather.Build(track, show.Sky, track.Land.Setting, show.Rain);
 		track.AddChild(track.Ground(show));
 		Rails.Build(track, track.Oval, path);
 		track.AddChild(track._gate = Gate.Create(show));
@@ -47,7 +50,7 @@ public sealed partial class Racetrack : Node3D
 		track._crowd = new Crowd();
 		Stand.Build(track, show, track._crowd);
 		track._crowd.Build(track);
-		var planting = new Planting(track, toSun, show.Track);
+		var planting = new Planting(track, track.ToSun, show.Track);
 		track._train = Landmarks.Build(track, planting);
 		planting.Build();
 		return track;

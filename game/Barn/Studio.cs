@@ -4,6 +4,7 @@ using HorseGame.App;
 using HorseGame.Core.Horses;
 using HorseGame.Core.Season;
 using HorseGame.Figures;
+using HorseGame.Lighting;
 using HorseGame.Ui;
 
 namespace HorseGame.Barn;
@@ -31,7 +32,6 @@ public partial class Studio : Node
 	private readonly HashSet<string> _asked = [];
 	private SubViewport _port;
 	private Camera3D _camera;
-	private DirectionalLight3D _sun;
 	private Node3D _circle;
 	private Label3D _sign;
 	private bool _busy;
@@ -41,21 +41,11 @@ public partial class Studio : Node
 		_it = this;
 		_port = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Size = new Vector2I(640, 480) };
 		AddChild(_port);
-		var sky = new ProceduralSkyMaterial
-		{
-			SkyTopColor = Color.FromHtml("#8FB4C4"), SkyHorizonColor = Color.FromHtml("#EBD9B4"), SkyCurve = 0.30f, GroundHorizonColor = Color.FromHtml("#DCC79A"), GroundBottomColor = Color.FromHtml("#8E9A6C"), GroundCurve = 0.05f, SunAngleMax = 1,
-		};
-		_port.AddChild(new WorldEnvironment
-		{
-			Environment = new Environment
-			{
-				BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky }, AmbientLightSource = Environment.AmbientSource.Color, AmbientLightColor = Color.FromHtml("#C9D6DC"), AmbientLightEnergy = 0.55f,
-				TonemapMode = Environment.ToneMapper.Linear, TonemapExposure = 1.1f,
-			},
-		});
-		_sun = new DirectionalLight3D { LightColor = Color.FromHtml("#FFE9C6"), LightEnergy = 1.1f, ShadowEnabled = true, DirectionalShadowMaxDistance = 24, Basis = Basis.LookingAt(new Vector3(-0.75f, -0.72f, -0.55f), Vector3.Up) };
-		_port.AddChild(_sun);
-		var grass = new StandardMaterial3D { AlbedoColor = Color.FromHtml("#8AA562"), Roughness = 1 };
+		// The same morning as over the barn, with the sun well to one side: it draws every muscle.
+		var toSun = Daylight.Toward(96, 30);
+		_port.AddChild(new WorldEnvironment { Environment = Daylight.Morning.Sky(toSun, Color.FromHtml("#8AA562"), 3) });
+		_port.AddChild(Daylight.Morning.Beam(toSun, 24));
+		var grass = new StandardMaterial3D { AlbedoColor = Color.FromHtml("#6E9246"), Roughness = 1 };
 		_port.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(80, 80) }, MaterialOverride = grass });
 		_port.AddChild(_camera = new Camera3D { Current = true, Near = 0.1f, Far = 200 });
 	}
