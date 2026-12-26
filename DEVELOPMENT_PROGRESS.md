@@ -21,20 +21,23 @@ it needs most is that opinion: is a horse worth caring about, is a week too long
 - **5 Depth.** Six barns, class levels 1 to 5, staff with their own cards, refinements, events, three-card rewards.
 - **6 Presentation.** Horse, jockey and tack models with gaits; environment kit; the race in 3D with gate, stands, tote
   board, three cameras, caller, photo finish, replay; every page of a season; title, new season with a silks designer,
-  options, help, the foreman's advice for the first weeks; synthesised sounds and music; three save slots.
-- **7 Validation.** 84 core tests, a walk through the real screens for a whole season (`tests/smoke`), the lab
+  options, help, the foreman's advice for the first weeks; synthesised sounds and music; three save slots. After that a visual
+  rework of 28 ideas, from the light to the title page: pairs of pictures in `docs/pictures/before_after`.
+- **7 Validation.** 91 core tests, a walk through the real screens for a whole season (`tests/smoke`), the lab
   (`tools/simlab`) with controlled race experiments and season bots for eleven plans, balance at classes 1, 3 and 5, frame
   times, two code reviews and a newcomer's playtest with all findings dealt with, a picture check of every page, the Windows
   version. Numbers in `docs/VALIDATION.md`.
 
 ## Next
 
+The art will be reworked (its owner, 2026-12-26): the look as it is now is not final, so nothing in it is polished until then.
+
 Nothing is half done. In the order I would take them:
 
 1. The owner's impressions, before anything new.
 2. Listen to the sounds; none has been heard by a person. The crowd's voices, the snort and the birds are the most doubtful.
 3. Something of their own for barns that specialise in long races (`lab plans --class 3 --plan routes`).
-4. Better people at the rail, and feet that stay put in the jump from the gate.
+4. With the new art: better people at the rail, and feet that stay put in the jump from the gate.
 5. Growth that was left out on purpose: `GAME_DESIGN.md`, section 12.
 
 ## Known gaps

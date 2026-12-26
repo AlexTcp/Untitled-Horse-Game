@@ -303,20 +303,28 @@ rival trainer has a different book of races.
 
 ### Speed on the screen
 
-GeForce GTX 1070 Ti, 1600x900, measured with `godot-perf`. Twelve horses over a mile and a quarter in the rain: 173 to 266
-frames a second on average at four moments of the race, 99 of 100 frames under 6.5 to 10.8 ms. The barn: 373 frames a
-second, 99 of 100 under 3.1 ms.
+GeForce GTX 1070 Ti, 1600x900, measured with `godot-perf` on 2026-12-26, after the visual rework and with the card free.
+Eleven horses over a mile and a quarter in the rain (`race_demo.tscn` with `seed=7 race=24`): 124 to 172 frames a second on
+average at four moments of the race, 99 of 100 frames under 6.5 to 13.6 ms. The pages: the horse's page 132, the sales ring
+149, the trophy room 165, title, barn, choosing a barn, standings, deck, paddock and the map between meets 190 to 211 frames
+a second. Before the rework the barn ran at 373 and a race with twelve horses at 173 to 266. A horse's page, the evening paper
+and the trophy room take one to two seconds after they open to develop their photos, with single frames of 50 to 300 ms.
+Nothing slower than this card was measured, so a weak one is an open question.
 
-The first race on a profile that has never run the game has shaders to compile, so every frame of it was timed, twice. The
-curtain stands still for 0.7 to 2.1 seconds. While the horses wait in the gate one to three frames take 33 to 88 ms. From
-the bell to the wire (from the 15th second on at four times the speed) one frame of about 7,000 takes more than 25 ms.
+Single frames of 120 to 145 ms that come every few seconds are not the game: an empty scene has them, too, while other
+programs use the card, and with the card free they are gone.
+
+The rest of this chapter is from before the rework and was not measured again. The first race on a profile that has never run
+the game has shaders to compile, so every frame of it was timed, twice. The curtain stands still for 0.7 to 2.1 seconds. While
+the horses wait in the gate one to three frames take 33 to 88 ms. From the bell to the wire (from the 15th second on at four
+times the speed) one frame of about 7,000 takes more than 25 ms.
 
 The finished Windows version shows the title 8 to 9 seconds after a very first start, on a machine that was busy with other
 work, and its start picture until then.
 
 ## 3. Tests
 
-`tests/core` holds 84 tests that need no engine: content, races, the experiments above in short form, the rules of a
+`tests/core` holds 91 tests that need no engine: content, races, the experiments above in short form, the rules of a
 season, saves, and whole seasons by nine kinds of bot with checks after every step: every dollar is in the books, never more
 horses than stalls, nobody runs outside the conditions or from the vet's list, no horse runs twice in a week, every runner
 has its own rider, no horse is past its ceiling. `tests/smoke` starts the real game without a window and presses its buttons

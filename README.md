@@ -7,7 +7,7 @@ This branch, `horse-game-reimagined`, is a new game made from scratch. `main` ho
 
 ![The barn on a Monday morning](docs/pictures/barn.jpg)
 
-![The final furlong of an allowance race](docs/pictures/race.jpg)
+![The first strides of a six-furlong race at Cinder Creek](docs/pictures/race.jpg)
 
 ## Play
 
