@@ -80,9 +80,10 @@ public partial class Booklet : Control
 
 	/// <summary>Gives it a thumb index at its right edge.</summary>
 	/// <param name="fill">The colour of the tab while another page is open.</param>
-	public Booklet Tab(string text, Color fill, bool open, string hint, Action pressed)
+	/// <param name="icon">Stands on it in the place of a number.</param>
+	public Booklet Tab(string text, Color fill, bool open, string hint, Action pressed, string icon = null)
 	{
-		_index.Add((ThumbIndex.Tab(text, fill, open, hint, pressed), open));
+		_index.Add((ThumbIndex.Tab(text, fill, open, hint, pressed, icon), open));
 		return this;
 	}
 
@@ -327,9 +328,10 @@ public static class ThumbIndex
 	public const float Wide = 34;
 
 	/// <summary>One tab. The open one is of the paper of the page itself.</summary>
-	public static Button Tab(string text, Color fill, bool open, string hint, Action pressed)
+	public static Button Tab(string text, Color fill, bool open, string hint, Action pressed, string icon = null)
 	{
-		var tab = Buttons.Make(text, open ? null : pressed, hint: hint, sound: open ? "click" : "page");
+		var tab = Buttons.Make(text, open ? null : pressed, icon: icon, hint: hint, sound: open ? "click" : "page");
+		tab.AddThemeConstantOverride("icon_max_width", 17);
 		var paper = open ? Skin.Paper : fill;
 		foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
 		{
@@ -343,6 +345,8 @@ public static class ThumbIndex
 		tab.AddThemeFontSizeOverride("font_size", open ? 23 : 19);
 		foreach (var state in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color" })
 			tab.AddThemeColorOverride(state, open ? Skin.Burgundy : fill.Luminance > 0.4f ? Skin.InkSoft : Skin.Paper);
+		foreach (var state in new[] { "icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color", "icon_hover_pressed_color" })
+			tab.AddThemeColorOverride(state, open ? Skin.Burgundy : Skin.Paper);
 		return tab;
 	}
 }

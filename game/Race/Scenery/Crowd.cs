@@ -14,6 +14,9 @@ public sealed class Crowd(bool rain)
 	private readonly ShaderMaterial _cloth = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/umbrella.gdshader") };
 	private readonly ShaderMaterial _rubber = new() { Shader = GD.Load<Shader>("res://game/Race/Scenery/balloon.gdshader") };
 
+	/// <summary>They are dressed for the evening: long sleeves, and nothing bright.</summary>
+	public bool Evening { init => _material.SetShaderParameter("evening", value ? 1 : 0); }
+
 	/// <summary>Somebody with the feet here, looking this way.</summary>
 	/// <param name="standing">On their feet from the start, on the lawn.</param>
 	/// <param name="far">Never close to a camera: the plain figure will do.</param>

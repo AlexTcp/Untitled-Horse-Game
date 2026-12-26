@@ -84,7 +84,7 @@ Three grades of day (`RaceShow.Occasion`): 1 an ordinary race, 2 a stakes race, 
 - **Paper** in the winner's colours, brass, cream and burgundy is shot up along both rails just ahead of the winner as it
   runs on. Every piece flies by a formula of the time since its shot (`confetti.gdshader`), so a pause, a seek and the slow motion work.
 
-## Portraits
+## Portraits of the horses
 
 Every page that shows a horse shows its portrait: head and upper neck, painted, in a gilt frame (`Ui/HorsePicture.cs`).
 `Barn/Studio.cs` makes each one from the 3D figure, once, a few frames after a page first asks for it.
@@ -239,7 +239,24 @@ the cards on offer, the foreman's pad, next week's program, the photo of a win. 
 - The paper is grey, not cream, so that the program and the cards stay the warm things on the desk.
 - `demo=Evening seed=5 week=5 until=win` opens one, `demo=Press seed=5 week=1 count=12` hangs many photos on a wall.
 
-## Portraits
+## The sales ring
+
+The horses for sale are led round the ring of a sales pavilion in the evening (`Sales/SalesRing.cs`), and you read the catalogue beside it
+(`Screens/SalesPage.cs`): a leaf for every lot, and a last one about your own horses and what they would bring.
+
+- The ring is the only bright place. One light comes from over the ring, one from over the desk for the outline of the horse, both with shadows; the dust
+  under the wheel of lamps shines (volumetric fog). Buyers and walls stay in the half-dark, and the evening is blue in the windows.
+- The house has eight sides and comes from `tools/blender/env/build_sales.py`. The two sides where the camera stands are left out.
+- Its air belongs to the camera (`Camera3D.Environment`), not to the world: the yard keeps standing, hidden, behind the other pages, with the morning in it.
+- One horse at a time. When you leaf, the lights go down (0.2 s) and come up with the next one already on its way past you; with calm motion it is simply
+  there. The number of the lot sticks on both hips (`HipNumber`, a decal at `HorseFigure.Hip`) and stands on the board over the auctioneer with the price.
+- The catalogue is print: number, name, a pedigree with its brace, the last races. What you make of it is in pencil, what your vet has found on the green
+  slip clipped to the page, with the five abilities. A horse you have bought keeps its leaf with SOLD stamped across, and every lot keeps its number.
+- All lots lie on cards under the ring, so that picture, price and your own estimate can be compared without leafing.
+- Everybody comes in the opening week of a meet. In other weeks half of the steps are empty.
+- `demo=Sales seed=5 week=9` opens the sale of an opening week, `seed=5 week=1` one with stalls and money to buy.
+
+## Portraits of the people
 
 Every rider, every trainer, everybody who may apply for a job and Dot, the foreman, has a drawn portrait in the manner of the prints. Nobody is drawn
 after a real person, a photograph or somebody else's picture: `tools/prints/sculpt.py` models each head out of distances (skull, jaw, nose, lids,
@@ -457,6 +474,8 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `yard_stall_a.glb`, `yard_stall_b.glb`, `yard_door.glb` | One door of the player's yard, 2.4 m wide, tiled sideways: with a flower basket or a lantern on its post. The door has a leaf below and two shutters |
 | `yard_end.glb`, `yard_loft.glb`, `yard_vane.glb` | The end of the row, the gable with the hay door over its middle, the horse that shows the wind |
 | `flower_tub.glb`, `pumpkins.glb`, `trough.glb` | What stands about in the yard |
+| `sales_wall.glb`, `sales_door.glb`, `sales_post.glb` | One of the eight sides of the sales pavilion, 8.4 m wide and 10.14 m from its middle, one with the great door, and the post in a corner with its beam to the middle |
+| `sales_kerb.glb`, `sales_wheel.glb`, `sales_rostrum.glb`, `sales_stand.glb` | The padded edge of the ring, the wheel of lamps, the desk of the auctioneer with its board, and the steps for the buyers |
 
 ### Placing the pieces
 

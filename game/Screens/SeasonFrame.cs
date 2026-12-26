@@ -204,6 +204,9 @@ public partial class SeasonFrame : Control
 
 	public void Tell(string text) => _toasts.Say(text);
 
+	/// <summary>Whether a sheet or a race lies over the page.</summary>
+	public bool Covered => _sheets.GetChildCount() > 0 || _race != null;
+
 	/// <summary>Lays a sheet over the page.</summary>
 	public Overlay Put(Overlay sheet)
 	{
@@ -307,7 +310,7 @@ public partial class SeasonFrame : Control
 
 	public override void _UnhandledKeyInput(InputEvent input)
 	{
-		if (input is not InputEventKey { Pressed: true, Echo: false } key || _sheets.GetChildCount() > 0 || _race != null)
+		if (input is not InputEventKey { Pressed: true, Echo: false } key || Covered)
 			return;
 		if (key.Keycode == Key.Escape)
 			Put(MenuSheet.Open(this));

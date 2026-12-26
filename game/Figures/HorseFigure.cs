@@ -339,6 +339,14 @@ public partial class HorseFigure : Node3D
 	/// <summary>Where a rein or a lead goes on, under the chin on the left or the right.</summary>
 	public Vector3 Bit(bool left) => OnHead(new Vector3(left ? 0.055f : -0.055f, 1.488f, 1.385f));
 
+	/// <summary>A place on its left or right hip, with Y away from the skin and Z down: there a sale sticks the number of the lot.</summary>
+	public Transform3D Hip(bool left)
+	{
+		var (pelvis, side) = (_model.Bone("Pelvis"), left ? 1 : -1);
+		var atRest = new Transform3D(new Basis(new Vector3(0, 0, -side), new Vector3(side, 0, 0), Vector3.Down), new Vector3(side * 0.24f, 1.36f, -0.47f));
+		return Transform * _horse.Transform * (Place(pelvis) * _model.RestInModel(pelvis).AffineInverse() * atRest);
+	}
+
 	/// <summary>Its nostrils, with Z the way its breath goes.</summary>
 	public Transform3D Nose
 	{

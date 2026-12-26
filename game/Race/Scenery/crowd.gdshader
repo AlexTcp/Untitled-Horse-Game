@@ -4,6 +4,7 @@ shader_type spatial;
 
 uniform float clock;                // seconds of the race, so that a pause stops them too
 uniform float mood;                 // 0 bored to 1 on their feet and shouting
+uniform float evening;              // 1 for dark clothes with long sleeves
 
 const float SHOULDER = 1.36;
 const float NECK = 1.44;
@@ -38,7 +39,7 @@ void vertex() {
 	float wild = smoothstep(patience + 0.06, patience + 0.40, mood);
 	bool hat = pick(seed, 1.0) < (small ? 0.3 : 0.5);
 	bool dress = pick(seed, 10.0) < 0.36;
-	bool bare = pick(seed, 11.0) < 0.45;                 // short sleeves
+	bool bare = pick(seed, 11.0) < 0.45 && evening < 0.5; // short sleeves
 
 	vec3 skin = SKINS[int(pick(seed, 4.0) * 5.0)];
 	tint = CLOTHES[int(pick(seed, 2.0) * 14.0)];
@@ -50,6 +51,8 @@ void vertex() {
 		tint = hat ? HATS[int(pick(seed, 5.0) * 6.0)] : HAIR[int(pick(seed, 6.0) * 4.0)];
 	if (part == 4 && !hat || part == 6 && !dress)
 		VERTEX = vec3(0.0, 1.2, 0.0);
+	if (part == 0 || part == 1 || part == 6 || part == 5 && !bare)
+		tint = mix(tint, mix(vec3(dot(tint, vec3(0.33))), tint, 0.6) * vec3(0.50, 0.47, 0.47), evening);
 	tint = pow(tint, vec3(2.2));                          // the palettes are written as they look
 
 	float beat = clock * (6.5 + 2.5 * pick(seed, 7.0)) + seed * 40.0;

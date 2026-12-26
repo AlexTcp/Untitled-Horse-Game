@@ -20,7 +20,7 @@ using Figures = HorseGame.Core.Season.Figures;
 /// </summary>
 public static class HorsePage
 {
-	private static readonly (Attr Attr, string Name, string Hint)[] Abilities =
+	internal static readonly (Attr Attr, string Name, string Hint)[] Abilities =
 	[
 		(Attr.Speed, "Speed", "How fast it can go, and how long above its cruising speed. Rules sprints."),
 		(Attr.Foot, "Turn of Foot", "How quickly it changes gear. Too little costs lengths. From about 60 on it mostly decides when to ask: plenty means a short, sharp run made late, less means a longer one that must start sooner."),

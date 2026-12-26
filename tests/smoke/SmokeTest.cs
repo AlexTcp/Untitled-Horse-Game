@@ -12,6 +12,7 @@ using HorseGame.Figures;
 using HorseGame.Mornings;
 using HorseGame.Nature;
 using HorseGame.Race;
+using HorseGame.Sales;
 using HorseGame.Screens;
 using HorseGame.Ui;
 
@@ -119,6 +120,20 @@ public partial class SmokeTest : Node
 		await Frames();
 	}
 
+	/// <summary>Leafs through the catalogue: whoever's page is open is in the ring.</summary>
+	private async Task Leaf(SeasonFrame frame)
+	{
+		var ring = frame.FindChildren("SalesRing", "", true, false).OfType<SalesRing>().Single();
+		var lots = Game.S.Market.Select(m => m.Horse).ToList();
+		Check(lots.Count > 1, "Hardly anything is for sale in the first week");
+		for (var i = 0; i < lots.Count; i++)
+		{
+			if (i > 0)
+				await Press(frame, (i + 1).ToString());
+			Check(ring.Shown == lots[i], $"Lot {i + 1} is not in the ring");
+		}
+	}
+
 	private async Task Title()
 	{
 		_main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate<Main>();
@@ -190,7 +205,11 @@ public partial class SmokeTest : Node
 
 		// Enter a horse from the condition book, and look at everything on the way.
 		foreach (var tab in new[] { "Sales", "Standings", "Deck & Crew", "Condition Book" })
+		{
 			await Press(frame, tab);
+			if (tab == "Sales")
+				await Leaf(frame);
+		}
 		foreach (var part in new[] { "Stakes calendar", "Week 2", "This week", "The field", "Your horses" })
 			await Press(frame, part);
 		var (race, runner) = (from r in s.ThisWeek from h in s.MyHorses where Game.Engine.WhyNotEnter(h, r) == null orderby Core.Season.Advice.Margin(h, r) descending select (r, h)).First();
