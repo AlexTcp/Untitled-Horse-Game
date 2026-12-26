@@ -199,12 +199,23 @@ public partial class SmokeTest : Node
 		OnTheWall(frame);
 	}
 
+	/// <summary>The picture behind the title is built bit by bit once the words are there. Then the horse wears the number of whatever is pointed at.</summary>
+	private async Task Daybreak(TitleScreen title)
+	{
+		await Until(() => title.FindChildren("Camera", nameof(Camera3D), true, false).FirstOrDefault(), "The picture behind the title");
+		await Frames(20);
+		foreach (var line in ButtonsOf(title))
+			line.EmitSignal(Control.SignalName.MouseEntered);
+		await Frames();
+	}
+
 	private async Task Title()
 	{
 		_main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate<Main>();
 		GetTree().Root.CallDeferred(Node.MethodName.AddChild, _main);
 		await Frames(3);
 		var title = await Screen<TitleScreen>();
+		await Daybreak(title);
 		foreach (var sheet in new[] { "How to play", "Options" })
 		{
 			await Press(title, sheet);
@@ -366,6 +377,7 @@ public partial class SmokeTest : Node
 		await Frames();
 		await Press(frame, "Save and go to the title page");
 		var title = await Screen<TitleScreen>();
+		await Daybreak(title);
 		await Press(title, "Continue");
 		await Screen<SeasonFrame>();
 		Check(Saves.Write(Game.S) == before, "The season that was loaded is not the one that was saved");
@@ -379,7 +391,7 @@ public partial class SmokeTest : Node
 			Check(Prints.Of(name) != null, $"{name} has no print");
 		foreach (var person in Game.Content.Trainers.Select(t => t.Trainer).Concat(Game.Content.Jockeys.Select(j => j.Name)).Concat(Game.Content.Names.People).Append("Dot").Append(Portrait.You))
 			Check(Faces.All.Contains(person) && Prints.Of("faces/" + Faces.File(person)) != null, $"{person} has no portrait");
-		var (meet, mine) = (Game.Content.Meet(Game.S.Week), BarnView.Mine);
+		var (meet, mine) = (Game.Content.Meet(Game.S.Week), Lodger.Mine);
 		var cards = Game.Content.Cards.ToLookup(c => Scenes.Of(c.Id));
 		foreach (var where in Enum.GetValues<Where>())
 		{

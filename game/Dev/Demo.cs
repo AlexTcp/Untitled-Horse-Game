@@ -11,8 +11,8 @@ namespace HorseGame.Dev;
 
 /// <summary>
 /// Opens the game in the middle of a season, for pictures and tests: `-- demo=Barn seed=5 week=6 barn=star`. A season
-/// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given; `calm=1` sets calm motion. The harness goes
-/// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
+/// bot plays the weeks before. Nothing is saved, unless `slot=1` gives the season that place on the desk, and the foreman keeps quiet unless
+/// `guide=1` is given; `calm=1` sets calm motion. The harness goes on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
 /// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand, `until=letter letter=lost_goat` brings this letter.
 /// `demo=Horse` opens the album of `focus=ID` or of `lot=1` in the sale, with `scouted=1` as a clocker has seen it.
@@ -45,7 +45,7 @@ public static class Demo
 		SeasonBot bot = null;
 		for (var seed = (ulong)Number("seed", 5); bot == null || moment != "" && Game.S.Phase == Phase.Over; seed++)
 		{
-			Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, slot: 0);
+			Game.Start(new SeasonOptions { Seed = seed, Barn = args.GetValueOrDefault("barn", "homebred"), Class = Number("class", 1), TrainerName = "Sam Ashdown" }, Number("slot", 0));
 			bot = new SeasonBot(Game.Engine, BotPlan.All.First(p => p.Name == args.GetValueOrDefault("plan", "careful")), seed);
 			while (Game.S.Phase != Phase.Over && (Game.S.Week < week || !(moment != "" ? Come(moment, ref focus) : Game.S.Phase == phase)))
 			{
@@ -71,6 +71,7 @@ public static class Demo
 			Game.S.Stalls = stalls;
 		if (args.ContainsKey("nobody"))
 			Game.S.Applicants.Clear();
+		Game.Save();
 		if (Game.S.Phase == Phase.Over)
 			return new EndScreen();
 		if (page == "Morning")

@@ -31,6 +31,7 @@ One low, warm sun does the work, and shade is deep and has a colour. `game/Light
   is brighter than paper toward white, each colour by itself, then deepens the shade and strengthens the colours. Do not
   switch on another tone curve beside it. White paint in the sun turns warm white, a yellow saddlecloth stays yellow.
 - Distance is blue, not beige: far things fade toward the sky of the hour, and stay clear for the first few hundred metres.
+- Even skies fall into bands on a screen. The project's debanding covers the 3D picture; a veil or gradient laid over it needs a grain of its own, of less than one step.
 
 ## Ground
 
@@ -353,6 +354,23 @@ A season ends on a winter evening in a panelled room (`Barn/TrophyRoom.cs`). At 
 - The room is seen straight from the front and built for one size of the window; it is built anew when that changes. The window shows more of itself the wider the screen is.
 - `demo=End seed=5 week=24 phase=Over` (one title), `seed=7 barn=star plan=star` (seven cups), `seed=7 plan=bigbarn` (title and Cup), `seed=3 barn=claiming plan=claiming` (three titles),
   `seed=2 plan=careless` (no stalls) show it; wait 420 frames until all photos are taken.
+
+## The title page
+
+The game opens in the dark. The words are there first, then the sun comes up behind the hills and a horse gallops out of the mist toward you, goes past, and you ride along
+(`Screens/TitleScreen.cs`, `Race/Daybreak.cs`).
+
+- It is a race with one runner: the track, the horse, its hoofprints and its breath are those of the races, and the picture follows from the time alone (`ShowAt`). The horse goes
+  five times round, about seven minutes; when nobody has done anything by then, night falls and the morning begins again.
+- **It is your morning**: the track and the leaves of the meet your newest season is in, your colours, and the horse that has won most for you in it, with its name on brass in the
+  corner. Before the first season it is summer at Alder Point, with a chestnut in the colours a new stable is offered first.
+- **The light is the story.** The sky is painted anew as the sun rises, the mist glows toward it and thins out, a bank of it lies across the end of the stretch until the horse has
+  come through. The brighter the sun, the less it lights the mist, or that burns out to white. Whatever crosses the sun is a flat dark outline without mist on it (`geese_far`).
+- **The name stands in that light too** (`title.gdshader`): cold letters that the sun reaches from the right. Under the words lies what is left of the night (`night.gdshader`): a
+  veil that multiplies, so a pink sky turns violet there and not grey.
+- What can be done is listed like the runners of a race, each line with its saddlecloth, the likeliest first and larger. Point at a line and the horse wears that number.
+- The picture is built bit by bit once the words stand (`Daybreak.Build`), because loading a track takes a second. With calm motion it is one still moment (`Best`).
+- `demo=Title` opens the page; `demo=Barn seed=5 week=21 slot=1` before it leaves a season on the desk.
 
 ## Choosing a barn
 

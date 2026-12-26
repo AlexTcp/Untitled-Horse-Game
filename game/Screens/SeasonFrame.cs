@@ -120,7 +120,7 @@ public partial class SeasonFrame : Control
 	{
 		if (_page.ShowsBarn && _barn == null)
 		{
-			_barn = Yard.Of(YardPlan.Now, BarnView.Mine);
+			_barn = Yard.Of(YardPlan.Now, Lodger.Mine);
 			Room();
 			AddChild(_barn);
 			MoveChild(_barn, 0);
@@ -175,7 +175,7 @@ public partial class SeasonFrame : Control
 	public void Visit(int horse)
 	{
 		_stage.Sync();
-		_barn?.Sync(Game.S.Stalls, BarnView.Mine);
+		_barn?.Sync(Game.S.Stalls, Lodger.Mine);
 		_barn?.Visit(horse, atOnce: !_visited);
 		_visited = true;
 	}

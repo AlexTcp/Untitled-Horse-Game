@@ -42,7 +42,7 @@ public sealed partial class Stage : Node
 	public void Sync()
 	{
 		foreach (var place in _places.Values)
-			place.Sync(BarnView.Mine);
+			place.Sync(Lodger.Mine);
 	}
 
 	/// <summary>Sets the scene of a card, with the horses it was played on.</summary>
@@ -69,13 +69,13 @@ public sealed partial class Stage : Node
 		if (_places.TryGetValue(where, out var place))
 			return place;
 		var meet = Game.Content.Meet(S.Week);
-		AddChild(place = _places[where] = Scenes.Build(where, Game.Content.Track(meet.Track), Foliage.Of(meet.Id), YardPlan.Now, BarnView.Mine));
+		AddChild(place = _places[where] = Scenes.Build(where, Game.Content.Track(meet.Track), Foliage.Of(meet.Id), YardPlan.Now, Lodger.Mine));
 		return place;
 	}
 
 	private static Party PartyOf(List<int> horses)
 	{
-		var mine = BarnView.Mine;
+		var mine = Lodger.Mine;
 		return new Party([.. mine.Where(l => horses.Contains(l.Id)).OrderBy(l => horses.IndexOf(l.Id))], [.. mine.Where(l => !horses.Contains(l.Id))], S.Me.Silks, Rng.Derive(S.Seed, "people"));
 	}
 }

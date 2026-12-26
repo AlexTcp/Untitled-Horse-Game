@@ -10,25 +10,28 @@ namespace HorseGame.Race.Scenery;
 /// </summary>
 public sealed partial class Geese : MultiMeshInstance3D
 {
-	private const int Birds = 17;
+	private const int Flock = 17;
 
 	/// <summary>Seconds the climb takes, and how fast they fly.</summary>
 	private const double Climb = 7, Pace = 13.5;
 
 	private readonly record struct Bird(Vector3 Rests, float Faces, double Leaves, Vector2 Slot, float Beat, float Size);
 
-	private readonly Bird[] _birds = new Bird[Birds];
+	private Bird[] _birds;
 	private Vector3 _middle;
+
+	/// <summary>Where the first of them is at a moment, when they only come past.</summary>
+	private Func<double, Transform3D> _way;
 
 	/// <param name="when">When the field is closest to a place.</param>
 	public static Geese Create(Racetrack track, Func<Vector3, double> when)
 	{
-		var geese = new Geese { Name = "Geese" };
+		var geese = Of(Flock, "geese");
 		var rng = Rng.Stream(0, "geese:" + track.Land.Setting);
 		var pond = track.Land.PondAt;
 		geese._middle = pond;
 		var leaves = when(pond) - 0.6;
-		for (var i = 0; i < Birds; i++)
+		for (var i = 0; i < Flock; i++)
 		{
 			// Somewhere on the water, in a loose bunch.
 			var at = pond;
@@ -44,21 +47,47 @@ public sealed partial class Geese : MultiMeshInstance3D
 			}
 			at.Y = Land.WaterLevel;
 			// In the air they string out in a wedge behind the first.
-			var side = i % 2 == 0 ? 1 : -1;
 			var rank = (i + 1) / 2;
-			geese._birds[i] = new Bird(at, (float)rng.Range(0, Math.Tau), leaves + rank * 0.16 + rng.Range(0, 0.5), new Vector2(-rank * 1.9f + (float)rng.Normal(0, 0.3), side * rank * 1.5f + (float)rng.Normal(0, 0.25)), (float)rng.Range(0, 1), (float)rng.Range(0.95, 1.2));
+			geese._birds[i] = new Bird(at, (float)rng.Range(0, Math.Tau), leaves + rank * 0.16 + rng.Range(0, 0.5), Slot(i, rng), (float)rng.Range(0, 1), (float)rng.Range(0.95, 1.2));
 		}
-		geese.Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = Goose(), InstanceCount = Birds };
-		geese.MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Race/Scenery/geese.gdshader") };
-		geese.CustomAabb = new Aabb(new Vector3(-600, -10, -400), new Vector3(1200, 80, 800));
 		return geese;
 	}
 
+	/// <summary>A flock that only comes past far off, in a wedge and against the light.</summary>
+	/// <param name="way">Where the first of them is at a moment, its Z the way they fly.</param>
+	public static Geese Past(Func<double, Transform3D> way, int birds)
+	{
+		var geese = Of(birds, "geese_far");
+		(geese._way, geese.CastShadow) = (way, ShadowCastingSetting.Off);
+		var rng = Rng.Stream(0, "geese coming past");
+		for (var i = 0; i < birds; i++)
+			geese._birds[i] = new Bird(Vector3.Zero, 0, 0, Slot(i, rng), (float)rng.Range(0, 1), (float)rng.Range(0.95, 1.2));
+		return geese;
+	}
+
+	private static Geese Of(int birds, string paint) => new()
+	{
+		Name = "Geese", _birds = new Bird[birds], CustomAabb = new Aabb(new Vector3(-600, -10, -400), new Vector3(1200, 80, 800)),
+		Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = Goose(), InstanceCount = birds },
+		MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>($"res://game/Race/Scenery/{paint}.gdshader") },
+	};
+
+	/// <summary>The place of a bird in the wedge: how far ahead of the first, and to which side.</summary>
+	private static Vector2 Slot(int i, Rng rng) => new(-((i + 1) / 2) * 1.9f + (float)rng.Normal(0, 0.3), (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 1.5f + (float)rng.Normal(0, 0.25));
+
 	public void ShowAt(double time)
 	{
-		for (var i = 0; i < Birds; i++)
+		for (var i = 0; i < _birds.Length; i++)
 		{
 			var bird = _birds[i];
+			if (_way != null)
+			{
+				// One arm of the wedge a little higher than the other, so that it is one from the ground as well.
+				var place = _way(time);
+				var sways = new Vector3(bird.Slot.Y, 0.35f * bird.Slot.Y + 0.35f * Mathf.Sin((float)time * 1.7f + bird.Beat * 6), bird.Slot.X);
+				Put(i, new Transform3D(place.Basis.Scaled(Vector3.One * bird.Size), place * sways), 1, (float)(time * 3.4 + bird.Beat));
+				continue;
+			}
 			var gone = time - bird.Leaves;
 			if (gone < 0)
 			{
@@ -97,7 +126,7 @@ public sealed partial class Geese : MultiMeshInstance3D
 	private void Put(int i, Transform3D place, float open, float beat)
 	{
 		Multimesh.SetInstanceTransform(i, place);
-		Multimesh.SetInstanceCustomData(i, new Color(open, beat - Mathf.Floor(beat), i / (float)Birds, 0));
+		Multimesh.SetInstanceCustomData(i, new Color(open, beat - Mathf.Floor(beat), i / (float)_birds.Length, 0));
 	}
 
 	/// <summary>A goose looking along +Z, the water at 0, wings spread. COLOR.r is what a part is: 0 white, 0.5 the dark ends of the wings, 1 bill and feet. COLOR.g is 1 on a wing, and UV.x how far out.</summary>

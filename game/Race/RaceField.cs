@@ -81,6 +81,9 @@ public sealed partial class RaceField : Node3D
 		}
 	}
 
+	/// <summary>Gives a horse another number.</summary>
+	public void Wear(int runner, int number) => _horses[runner].Number(number);
+
 	/// <summary>The mud of this track.</summary>
 	public void Earth(Color mud)
 	{

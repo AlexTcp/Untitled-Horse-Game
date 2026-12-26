@@ -18,6 +18,9 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 	public static readonly Daylight Overcast = new(new("dfe7ea"), 0.34f, 1.02f, new("66778a"), new("8c9aa5"), new("c3c9c6"), new("c4ccd0"), new("76838f"), 0.97f, new("a4b0b5"), 0.0021f);
 	public static readonly Daylight Rain = new(new("cdd8de"), 0.20f, 0.84f, new("46535f"), new("64737d"), new("bcc5c4"), new("8b97a0"), new("404c57"), 1.0f, new("8d9aa3"), 0.0026f);
 
+	/// <summary>The minutes before the sun comes over the hills: they are dark, and the sky behind them burns already.</summary>
+	public static readonly Daylight First = new(new("ff8f55"), 0.55f, 0.40f, new("263a70"), new("7d74a4"), new("f4a06c"), new("e8a08a"), new("555a88"), 0.30f, new("8c8aac"), 0.0018f);
+
 	/// <summary>Long before the sun: whatever light there is comes from the sky.</summary>
 	public static readonly Daylight Night = new(new("8ea8e6"), 0.24f, 0.30f, new("0e1c40"), new("20345f"), new("4a5f92"), new("47598a"), new("1a2749"), 0.38f, new("26365c"), 0.0030f);
 
@@ -39,6 +42,27 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 	public Environment Sky(Vector3 toSun, Color ground, int country, bool rain = false)
 	{
 		var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/Lighting/sky.gdshader") };
+		paint.SetShaderParameter("cover", Cover);
+		paint.SetShaderParameter("ground", ground);
+		paint.SetShaderParameter("country", country);
+		paint.SetShaderParameter("rain", rain ? 1 : 0);
+		var air = new Environment
+		{
+			BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = paint, RadianceSize = Godot.Sky.RadianceSizeEnum.Size128 },
+			// Half of the shade's light has the colour of the sky above and the ground below, the other half none: white paint stays white.
+			AmbientLightSource = Environment.AmbientSource.Sky, AmbientLightSkyContribution = 0.55f, AmbientLightColor = new Color("e6dccb"),
+			ReflectedLightSource = Environment.ReflectionSource.Sky,
+			SsaoEnabled = true, SsaoRadius = 1.0f, SsaoIntensity = 1.8f,
+			FogEnabled = true, FogSkyAffect = 0, FogSunScatter = 0.16f,
+		}.Finish();
+		Paint(air, toSun);
+		return air;
+	}
+
+	/// <summary>Paints a sky and its air in this light. While the sun moves that is done again and again.</summary>
+	public void Paint(Environment air, Vector3 toSun)
+	{
+		var paint = (ShaderMaterial)air.Sky.SkyMaterial;
 		paint.SetShaderParameter("top", Top);
 		paint.SetShaderParameter("middle", Middle);
 		paint.SetShaderParameter("horizon", Horizon);
@@ -46,20 +70,8 @@ public readonly record struct Daylight(Color Sun, float Strength, float Shade, C
 		paint.SetShaderParameter("cloud_shade", CloudShade);
 		paint.SetShaderParameter("sun_glow", Sun);
 		paint.SetShaderParameter("to_sun", toSun);
-		paint.SetShaderParameter("cover", Cover);
 		paint.SetShaderParameter("air", Air);
-		paint.SetShaderParameter("ground", ground);
-		paint.SetShaderParameter("country", country);
-		paint.SetShaderParameter("rain", rain ? 1 : 0);
-		return new Environment
-		{
-			BackgroundMode = Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = paint, RadianceSize = Godot.Sky.RadianceSizeEnum.Size128 },
-			// Half of the shade's light has the colour of the sky above and the ground below, the other half none: white paint stays white.
-			AmbientLightSource = Environment.AmbientSource.Sky, AmbientLightSkyContribution = 0.55f, AmbientLightColor = new Color("e6dccb"), AmbientLightEnergy = Shade,
-			ReflectedLightSource = Environment.ReflectionSource.Sky,
-			SsaoEnabled = true, SsaoRadius = 1.0f, SsaoIntensity = 1.8f,
-			FogEnabled = true, FogLightColor = Air, FogDensity = Thick, FogSkyAffect = 0, FogSunScatter = 0.16f,
-		}.Finish();
+		(air.AmbientLightEnergy, air.FogLightColor, air.FogDensity) = (Shade, Air, Thick);
 	}
 
 	/// <param name="reach">Metres from the camera to which there are shadows.</param>

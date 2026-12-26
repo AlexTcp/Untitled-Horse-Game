@@ -16,6 +16,7 @@ uniform vec3 air : source_color = vec3(0.62, 0.74, 0.82);       // what the land
 uniform vec3 ground : source_color = vec3(0.45, 0.42, 0.28);    // what the land throws back up
 uniform int country = 3;                    // the number of its Setting: 0 shore, 1 town, 2 lake, 3 park
 uniform float rain = 0.0;                   // 1 when it falls in the distance too
+uniform float turned = 0.0;                 // the heaped clouds, taken round by this angle
 uniform vec3 woods : source_color = vec3(0.220, 0.357, 0.294);             // on the hills
 uniform vec3 woods_other : source_color = vec3(0.290, 0.416, 0.271);
 
@@ -128,7 +129,7 @@ void sky() {
 			// (right as we look at the cloud, up, toward us)
 			for (int ring = 0; ring < 3; ring++) {
 				float n = float(ring);
-				vec4 heap = heaps(around, rise, n, 34.0 - 10.0 * n, 0.062 + 0.060 * n + 0.03 * n * n, cover * (1.25 - 0.12 * n), seen);
+				vec4 heap = heaps(around + turned, rise, n, 34.0 - 10.0 * n, 0.062 + 0.060 * n + 0.03 * n * n, cover * (1.25 - 0.12 * n), seen);
 				float pale = 0.52 - 0.20 * n;
 				c = mix(c, mix(heap.rgb, low, pale), heap.a * (1.0 - 0.5 * pale));
 			}

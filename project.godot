@@ -36,5 +36,6 @@ project/assembly_name="HorseGame"
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/use_debanding=true
 environment/defaults/default_clear_color=Color(0.07, 0.15, 0.11, 1)
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

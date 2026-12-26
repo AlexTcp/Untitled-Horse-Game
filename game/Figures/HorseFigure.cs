@@ -122,8 +122,18 @@ public partial class HorseFigure : Node3D
 	{
 		gear ??= new Gear();
 		Wear(gear, "Leather", "Steel", "Cloth", "Girth", "Saddle", "Iron", gear.Blinkers ? "Blinkers" : "");
-		var (cloth, figure) = number == 0 ? (gear.Hood, gear.Trim) : Ui.Skin.Cloth(number);
 		_tack.SetShaderParameter("numbers", ClothNumbers.Sheet);
+		_tack.SetShaderParameter("cloth", gear.Hood);
+		_tack.SetShaderParameter("number_colour", gear.Trim);
+		_tack.SetShaderParameter("number", 0);
+		if (number > 0)
+			Number(number);
+	}
+
+	/// <summary>Puts another number on its cloth, and with it the colours of that number. Once tacked up.</summary>
+	public void Number(int number)
+	{
+		var (cloth, figure) = Ui.Skin.Cloth(number);
 		_tack.SetShaderParameter("cloth", cloth);
 		_tack.SetShaderParameter("number_colour", figure);
 		_tack.SetShaderParameter("number", number);

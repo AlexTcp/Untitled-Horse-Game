@@ -44,11 +44,11 @@ public partial class MorningDemo : Control
 			var where = Scenes.Of(card);
 			if (!_places.TryGetValue(where, out var place))
 			{
-				AddChild(place = _places[where] = Scenes.Build(where, Game.Content.Track(meet.Track), Foliage.Of(meet.Id), YardPlan.Now, BarnView.Mine));
+				AddChild(place = _places[where] = Scenes.Build(where, Game.Content.Track(meet.Track), Foliage.Of(meet.Id), YardPlan.Now, Lodger.Mine));
 				GD.Print($"the place took {(Time.GetTicksUsec() - clock) / 1000} ms");
 				clock = Time.GetTicksUsec();
 			}
-			var mine = BarnView.Mine;
+			var mine = Lodger.Mine;
 			place.Play(card, new Party([mine[0]], mine[1..], s.Me.Silks, Rng.Derive(s.Seed, "people")));
 			GD.Print($"{card} took {(Time.GetTicksUsec() - clock) / 1000} ms");
 			if (_on != null && _on != place)
