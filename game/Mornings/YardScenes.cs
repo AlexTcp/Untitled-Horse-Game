@@ -11,6 +11,8 @@ public sealed partial class YardPlace
 {
 	protected override Scene Make(string card, Party party)
 	{
+		if (card.StartsWith("letters/"))
+			return Letter(card[8..], party);
 		_yard.Without([.. party.Horses.Select(h => h.Id)]);
 		_yard.Night(card is "early_start" or "film_study");
 		_yard.Clear(card is "race_routine" or "quiet_morning" or "feed_program" or "point_for_race" or "pedigree_study" or "film_study" or "repeat_dose" or "favourite_groom" or "rider_up");
@@ -109,7 +111,7 @@ public sealed partial class YardPlace
 	/// <summary>Cold water on the legs, and steam off a back that has just come in from work.</summary>
 	private Scene ColdLegs(Party party)
 	{
-		var scene = new Scene { Cues = [(1.7, "snort", 0.6f)], Mist = 0.8f, Camera = t => new View(V(3.2 - 0.10 * t, 1.55, 1.9), V(0.35, 1.38, 9.4), 30) };
+		var scene = new Scene { Cues = [(1.7, "snort", 0.6f)], Mist = 0.8f, Camera = t => new View(V(3.2 - 0.10 * t, 1.55, 1.9), V(0.35, 1.38, 9.4), 30), Easel = _ => new View(V(2.05, 1.28, 4.0), V(0.30, 1.42, 9.6), 27) };
 		Put(Stuff.WashRack(_yard.Colours), At(0.5f, 8.2f));
 		var horse = Stands(scene, party.InHand(0), At(0.75f, 10.0f, 180 + 24, 0.07f), "stand", t => (0.30f + Sway(t, 0.7, 0.05), 0.22f));
 		horse.Soak(0.85f, 0);

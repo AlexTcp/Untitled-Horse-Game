@@ -28,7 +28,6 @@ public partial class Main : Control
 		GetTree().Root.MinSize = new Vector2I(960, 540);
 		AddChild(new Sound());
 		AddChild(new Studio());
-		AddChild(new Press());
 		Settings.Load();
 		_curtain = new ColorRect { Color = Skin.GreenDeep, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 100 }.Cover();
 		AddChild(_curtain);

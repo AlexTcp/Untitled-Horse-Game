@@ -264,6 +264,8 @@ public partial class SmokeTest : Node
 	/// <summary>Every training card is played at its place, for a horse, for two and for a barn without any. An error of the engine fails the test.</summary>
 	private async Task Mornings()
 	{
+		foreach (var name in Game.Content.Cards.Select(c => c.Id).Concat(Game.Content.Events.Select(e => "letters/" + e.Id)).Append("letters/no_runners"))
+			Check(Prints.Of(name) != null, $"{name} has no print");
 		var (meet, mine) = (Game.Content.Meet(Game.S.Week), BarnView.Mine);
 		var cards = Game.Content.Cards.ToLookup(c => Scenes.Of(c.Id));
 		foreach (var where in Enum.GetValues<Where>())

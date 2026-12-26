@@ -39,6 +39,8 @@ public abstract partial class Place : SubViewport
 		(OwnWorld3D, Msaa3D, RenderTargetUpdateMode, HandleInputLocally) = (true, Msaa.Msaa4X, UpdateMode.Disabled, false);
 	}
 
+	public Camera3D Eye => _camera;
+
 	/// <summary>Camera and the light that goes with it. Called once the place is there.</summary>
 	protected void SetUp()
 	{

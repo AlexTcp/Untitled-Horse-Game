@@ -178,6 +178,28 @@ Only told* switches it off.
   race=2 pause sky=Afternoon`, 28.2 s on, twelve a second, the part at 760,215 to 1264,593 of 1280x720), eight in a row.
 - `demo=Morning seed=5 week=6 card=swim at=1.6` shows one scene at one moment.
 
+## The prints
+
+Every training card and every letter carries a hand-coloured print: ink lines, washes, hatching that follows the form, cream paper with a ragged edge.
+None is drawn from a picture of somebody else. They are printed from the game's own scenes, in two steps:
+
+1. `demo=Prints to=C:/dir [only=swim,letters/]` (`game/Dev/PrintRoom.cs`) poses each scene at its best moment (`Scene.Still`) and saves five plates:
+   its colours, which way the surfaces face, how far away they are, the figures alone, and steam and breath on black.
+2. `python tools/prints/press.py C:/dir [names] --out assets/prints` prints them. New files need `compress/mode=2`, `compress/high_quality=true`,
+   `mipmaps/generate=true` and `detect_3d/compress_to=0` in their `.import`, else they flicker when they are small.
+
+- A card's scene is the one it opens into when it is played, posed once more for the print: `Easel` is the camera when the usual one is not close enough.
+  The picture grows out of the print. A letter's scene (`game/Mornings/Letters.cs`) exists only for its print.
+- One stable colour per family of cards (`Words.FamilyColor`), the green of the game for letters.
+- The figures are what counts: the press crops round them (`USUAL`, `WIDE`, own numbers in `FRAMES`), draws them with the thick line and full colour, and
+  lets what is far away fade into the paper. Mist is lifted, because fog is grey on paper.
+- Steam stays white paper with a few curls. Fireworks and lamps keep their colour (`NIGHT`). Dust is left out.
+- A card is 178 by 270 units, its print 172 by 112 at the top, with two tabs over the corners: cost at the left, family at the right. The name has one
+  line, what a refined card is called comes below it in italics. When the words need more room the print gives way at its sky.
+- A letter's print is 620 by 232, and gives way when there are cards to choose from.
+- `demo=Cards percent=64 [refined=1] [showing=120]` hangs up all cards and logs the ones with the least room. Whoever adds a card or a letter adds its
+  print; the smoke test looks for every one of them.
+
 ## Written over a race
 
 The race fills the screen; what is written over it (`game/Race/Hud`) keeps to the edges and is seen through:

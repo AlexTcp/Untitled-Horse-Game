@@ -14,7 +14,9 @@ namespace HorseGame.Dev;
 /// bot plays the weeks before. Nothing is saved, and the foreman keeps quiet unless `guide=1` is given. The harness goes
 /// on from there with <see cref="Main.Stage"/>. With `until=letter` (or runner, win, full, cheap, winner, cup) the bot plays on, into
 /// the next season number if need be, until there is such a moment. `demo=Race` goes straight to the gate with the first race
-/// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand.
+/// one of the barn's horses runs in from that week on, with `until=won` (or wonstakes, woncup) with the first one it wins. `hand=walk_the_course,blowout` puts these cards in hand, `until=letter letter=lost_goat` brings this letter.
+/// `demo=Prints to=C:/dir` poses the scenes for the pictures on the cards.
+/// `demo=Cards percent=64` hangs up all training cards.
 /// `demo=Gallery` shows the studio's pictures of many horses, `demo=Morning card=steady_gallop at=1.6` the scene of a training card.
 /// </summary>
 public static class Demo
@@ -53,10 +55,16 @@ public static class Demo
 			Game.S.Hand.Clear();
 			Game.S.Hand.AddRange(hand.Split(',').Select(card => new Card { Id = Game.S.NextCard++, Def = card }));
 		}
+		if (args.TryGetValue("letter", out var letter))
+			Game.S.Event.Def = letter;
 		if (Game.S.Phase == Phase.Over)
 			return new EndScreen();
 		if (page == "Morning")
 			return MorningDemo.Of(args.GetValueOrDefault("card", "steady_gallop"), double.Parse(args.GetValueOrDefault("at", "1.6"), System.Globalization.CultureInfo.InvariantCulture));
+		if (page == "Prints")
+			return PrintRoom.Of(args.GetValueOrDefault("to", "user://prints"), args.GetValueOrDefault("only", ""));
+		if (page == "Cards")
+			return CardWall.Of(Number("percent", 64) / 100f, args.ContainsKey("refined"), Number("showing", 0), Number("from", 0));
 		if (page == "Gallery")
 			return Gallery.Of(Enum.Parse<Barn.Shot>(args.GetValueOrDefault("shot", "Head")), Number("wide", 300), Number("high", 375), Number("from", 0));
 		var frame = new SeasonFrame { Opening = page, Focus = focus };

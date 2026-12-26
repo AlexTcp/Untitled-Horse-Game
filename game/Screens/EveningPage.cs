@@ -34,7 +34,7 @@ public partial class EveningPage : Page
 			column.AddChild(row);
 		}
 		if (S.Results.All(r => r.Week != S.Week || !r.Mine))
-			column.AddChild(Lay.Row(14, Engraving.Of("graze", 116, Skin.Walnut), Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18).Wide()));
+			column.AddChild(Lay.Column(8, Prints.Letter("no_runners", 232), Say.Quote("No runners today. The barn is quiet, and the horses are asleep by nine.", 18)));
 		var news = S.News.Where(n => n.Week == S.Week && n.Kind is not "win").Reverse().ToList();
 		if (news.Count > 0)
 		{

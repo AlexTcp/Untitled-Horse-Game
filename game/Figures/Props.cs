@@ -58,6 +58,9 @@ public sealed class HeldCamera
 		_grip = person.Limb("Hand.R").AffineInverse() * person.Limb("Head") * new Transform3D(Basis.Identity, new Vector3(0, 0.088f, 0.195f));
 	}
 
+	/// <summary>It can be put away.</summary>
+	public void Seen(bool seen) => _camera.Visible = seen;
+
 	/// <param name="up">1 at the eye, 0 at the belt.</param>
 	public void Show(double seconds, float up)
 	{

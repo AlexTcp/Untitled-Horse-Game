@@ -13,7 +13,7 @@ public static class Scenes
 {
 	private static readonly HashSet<string> InYard = ["hand_graze", "massage", "farrier", "vet_scan", "bran_mash", "ice_bandages", "swim", "turnout", "race_routine", "quiet_morning", "favourite_groom", "feed_program", "point_for_race", "pedigree_study", "film_study", "extra_set", "early_start", "bloodstock_agent", "owners_breakfast", "repeat_dose", "rider_up"];
 
-	public static Where Of(string card) => InYard.Contains(card) ? Where.Yard : card is "paddock_schooling" or "claim_eye" ? Where.Paddock : Where.Track;
+	public static Where Of(string card) => InYard.Contains(card) || card.StartsWith("letters/") && card is not ("letters/track_super" or "letters/clinic") ? Where.Yard : card is "paddock_schooling" or "claim_eye" ? Where.Paddock : Where.Track;
 
 	/// <summary>The card in whose scene there is most of what is ever seen at a place.</summary>
 	public static string Sampler(Where where) => where switch { Where.Yard => "extra_set", Where.Paddock => "claim_eye", _ => "gate_schooling" };

@@ -1,76 +1,76 @@
 [
-  { "id": "rain_barrel", "picture": "stall", "title": "The Roof Leaks", "text": "Water is coming in over the end stall, and the forecast has more of it.", "weight": 1,
+  { "id": "rain_barrel", "title": "The Roof Leaks", "text": "Water is coming in over the end stall, and the forecast has more of it.", "weight": 1,
     "choices": [
       { "text": "Pay for a proper repair", "cost": 1800, "result": "Dry by noon. The horses sleep well.", "effects": [ { "kind": "allFreshness", "amount": 6 } ] },
       { "text": "Tarp and buckets", "result": "It holds, mostly. Nobody gets much sleep.", "effects": [ { "kind": "allFreshness", "amount": -5 } ] } ] },
-  { "id": "good_hay", "picture": "feed", "title": "The Good Hay", "text": "The hay man has eighty bales of the second cutting he only offers to people he likes.", "weight": 1.2,
+  { "id": "good_hay", "title": "The Good Hay", "text": "The hay man has eighty bales of the second cutting he only offers to people he likes.", "weight": 1.2,
     "choices": [
       { "text": "Take the lot", "cost": 2400, "result": "The whole barn smells of June.", "effects": [ { "kind": "allFreshness", "amount": 10 }, { "kind": "allFitness", "amount": 2 } ] },
       { "text": "Not this week", "result": "He shrugs and drives on to the next barn." } ] },
-  { "id": "young_rider", "picture": "canter", "title": "A Kid with a Helmet", "text": "A teenager with a borrowed helmet and good hands asks if you need anyone to get on one or two.", "weight": 1,
+  { "id": "young_rider", "title": "A Kid with a Helmet", "text": "A teenager with a borrowed helmet and good hands asks if you need anyone to get on one or two.", "weight": 1,
     "choices": [
       { "text": "Put the kid on two or three", "result": "Light as a feather, and the horses like it.", "effects": [ { "kind": "sets", "amount": 1 } ] },
       { "text": "Give a full tryout, and a week's wage", "cost": 600, "result": "Best six hundred you spent this month.", "effects": [ { "kind": "sets", "amount": 2 } ] } ] },
-  { "id": "film_crew", "picture": "stand", "title": "Local News", "text": "The local station wants a horse for the morning show. Lights, cables, a presenter in unsuitable shoes.", "weight": 0.8,
+  { "id": "film_crew", "title": "Local News", "text": "The local station wants a horse for the morning show. Lights, cables, a presenter in unsuitable shoes.", "weight": 0.8,
     "choices": [
       { "text": "Say yes", "result": "The segment runs twice. People recognise the barn.", "effects": [ { "kind": "reputation", "amount": 3 }, { "kind": "allFreshness", "amount": -4 } ] },
       { "text": "The horses are working", "result": "They film somebody else's horse. It sneezes on the presenter." } ] },
-  { "id": "owner_visit", "picture": "pair", "title": "The Owners Drop In", "text": "Three partners, one box of pastries, and a great many questions about when their horse will run.", "weight": 1,
+  { "id": "owner_visit", "title": "The Owners Drop In", "text": "Three partners, one box of pastries, and a great many questions about when their horse will run.", "weight": 1,
     "choices": [
       { "text": "Give them two whole mornings", "result": "They leave happy and leave a cheque.", "effects": [ { "kind": "cash", "amount": 4500 }, { "kind": "sets", "amount": -2 } ] },
       { "text": "Ten minutes and a handshake", "result": "They understand. The pastries are very good.", "effects": [ { "kind": "cash", "amount": 800 } ] } ] },
-  { "id": "old_trainer", "picture": "paddock", "title": "The Man on the Bucket", "text": "An old trainer nobody has introduced sits on a bucket outside your shedrow every morning. Today he says: \"Bring me the one you cannot figure out.\"", "weight": 0.8, "once": true,
+  { "id": "old_trainer", "title": "The Man on the Bucket", "text": "An old trainer nobody has introduced sits on a bucket outside your shedrow every morning. Today he says: \"Bring me the one you cannot figure out.\"", "weight": 0.8, "once": true,
     "choices": [
       { "text": "Bring him the one you cannot figure out", "result": "He looks for a long time, says four words, and all four are right.", "effects": [ { "kind": "readMystery", "noise": 3 } ] },
       { "text": "Ask him about gates instead", "result": "Two hours. You take notes.", "effects": [ { "kind": "gainCard", "what": "gate_breeze" } ] },
       { "text": "Ask him about staying", "result": "\"Miles,\" he says. Then he explains miles.", "effects": [ { "kind": "gainCard", "what": "gallop_out" } ] } ] },
-  { "id": "shipping_fever", "picture": "stall", "title": "Coughing Next Door", "text": "Two horses in the next barn are coughing.", "weight": 0.9,
+  { "id": "shipping_fever", "title": "Coughing Next Door", "text": "Two horses in the next barn are coughing.", "weight": 0.9,
     "choices": [
       { "text": "Move your horses to the far end for the week", "cost": 1500, "result": "Nobody in your barn so much as clears a throat.", "effects": [ { "kind": "sets", "amount": -1 } ] },
       { "text": "Wash hands, keep an eye on them", "result": "You take temperatures twice a day and hope.", "effects": [ { "kind": "coughRisk", "amount": 0.35 } ] } ] },
-  { "id": "tack_sale", "picture": "feed", "title": "A Barn Closes", "text": "A trainer two rows down is retiring to a boat. Everything must go.", "weight": 0.8,
+  { "id": "tack_sale", "title": "A Barn Closes", "text": "A trainer two rows down is retiring to a boat. Everything must go.", "weight": 0.8,
     "choices": [
       { "text": "Buy the training notebooks", "cost": 1500, "result": "Forty years of small handwriting.", "effects": [ { "kind": "cardChoice" } ] },
       { "text": "Buy the good blankets", "cost": 700, "result": "Warm horses, quiet nights.", "effects": [ { "kind": "allFreshness", "amount": 7 } ] },
       { "text": "Wish them fair winds", "result": "They promise to send a postcard." } ] },
-  { "id": "track_super", "picture": "rail", "title": "The Horsemen's Committee", "text": "\"There is one free afternoon with the big harrow,\" says the track superintendent. \"The horsemen's committee decides what I do with it. This week you are the committee.\"", "weight": 0.9,
+  { "id": "track_super", "title": "The Horsemen's Committee", "text": "\"There is one free afternoon with the big harrow,\" says the track superintendent. \"The horsemen's committee decides what I do with it. This week you are the committee.\"", "weight": 0.9,
     "choices": [
       { "text": "Roll the rail tight", "result": "The rail rides quick all week. Speed horses with inside posts send their thanks.", "effects": [ { "kind": "rail", "what": "quick" } ] },
       { "text": "Loosen the rail up deep", "result": "He gives it an extra pass. This week the outside is the place to be.", "effects": [ { "kind": "rail", "what": "deep" } ] },
       { "text": "Make it fair for everyone", "result": "He does the whole track twice. People notice who sat on the committee.", "effects": [ { "kind": "reputation", "amount": 2 } ] } ] },
-  { "id": "school_visit", "picture": "graze", "title": "Twenty-Two Small Visitors", "text": "The primary school would like to see a real racehorse. All twenty-two of them. At once.", "weight": 0.8,
+  { "id": "school_visit", "title": "Twenty-Two Small Visitors", "text": "The primary school would like to see a real racehorse. All twenty-two of them. At once.", "weight": 0.8,
     "choices": [
       { "text": "Bring out the kindest one", "result": "Twenty-two carrots. One very round horse.", "effects": [ { "kind": "reputation", "amount": 2 }, { "kind": "settleAll", "amount": 0.05 } ] },
       { "text": "Let them watch the works from the rail", "result": "They count in fifths by the end of it.", "effects": [ { "kind": "reputation", "amount": 1 } ] } ] },
-  { "id": "vet_bill", "picture": "stand", "title": "The Vet's Van", "text": "The vet is on the backstretch all day and has a gap at ten.", "weight": 1,
+  { "id": "vet_bill", "title": "The Vet's Van", "text": "The vet is on the backstretch all day and has a gap at ten.", "weight": 1,
     "choices": [
       { "text": "Have the whole barn looked over", "cost": 2200, "result": "One warm spot found early. Everyone else is clean.", "effects": [ { "kind": "soundAll" } ] },
       { "text": "They all look fine", "result": "They do all look fine." } ] },
-  { "id": "bad_night", "picture": "loose", "title": "Fireworks", "text": "Somebody's wedding, somebody's fireworks, eleven at night. Every horse on the grounds is up.", "weight": 0.7,
+  { "id": "bad_night", "title": "Fireworks", "text": "Somebody's wedding, somebody's fireworks, eleven at night. Every horse on the grounds is up.", "weight": 0.7,
     "choices": [
       { "text": "Sit up with them", "result": "You are asleep on a hay bale at dawn. So is most of the barn.", "effects": [ { "kind": "allFreshness", "amount": -2 }, { "kind": "settleAll", "amount": 0.04 }, { "kind": "sets", "amount": -1 } ] },
       { "text": "They will settle", "result": "Eventually.", "effects": [ { "kind": "allFreshness", "amount": -7 } ] } ] },
-  { "id": "lost_goat", "picture": "stall", "title": "The Goat", "text": "Someone's goat has moved into your barn and refuses to leave. The nervous one has stopped pacing.", "weight": 0.7, "once": true,
+  { "id": "lost_goat", "title": "The Goat", "text": "Someone's goat has moved into your barn and refuses to leave. The nervous one has stopped pacing.", "weight": 0.7, "once": true,
     "choices": [
       { "text": "The goat stays", "result": "You are now a person with a goat.", "effects": [ { "kind": "settleAll", "amount": 0.12 }, { "kind": "cash", "amount": -200 } ] },
       { "text": "Find the owner", "result": "A grateful neighbour, and a jar of pickles.", "effects": [ { "kind": "cash", "amount": 500 } ] } ] },
-  { "id": "sponsor", "picture": "walk", "title": "A Name on the Blankets", "text": "A feed company would like its name on your blankets for a month.", "weight": 0.9, "once": true,
+  { "id": "sponsor", "title": "A Name on the Blankets", "text": "A feed company would like its name on your blankets for a month.", "weight": 0.9, "once": true,
     "choices": [
       { "text": "Sign", "result": "The blankets are orange. The cheque is green.", "effects": [ { "kind": "cash", "amount": 6000 } ] },
       { "text": "Your colours are your colours", "result": "Word gets round. People like that.", "effects": [ { "kind": "reputation", "amount": 4 } ] } ] },
-  { "id": "two_opinions", "picture": "string", "title": "Two Opinions", "text": "Your groom thinks the string needs a quiet week. Your best rider thinks they are ready to do more.", "weight": 1,
+  { "id": "two_opinions", "title": "Two Opinions", "text": "Your groom thinks the string needs a quiet week. Your best rider thinks they are ready to do more.", "weight": 1,
     "choices": [
       { "text": "Listen to the groom", "result": "Long walks, long naps.", "effects": [ { "kind": "allFreshness", "amount": 9 }, { "kind": "allEdge", "amount": -5 } ] },
       { "text": "Listen to the rider", "result": "They come back blowing and bright-eyed.", "effects": [ { "kind": "allFitness", "amount": 5 }, { "kind": "allEdge", "amount": 7 }, { "kind": "allFreshness", "amount": -6 } ] } ] },
-  { "id": "clinic", "picture": "work", "title": "A Morning at the Clinic", "text": "The university is measuring stride and wants volunteers. They share what they find.", "weight": 0.8,
+  { "id": "clinic", "title": "A Morning at the Clinic", "text": "The university is measuring stride and wants volunteers. They share what they find.", "weight": 0.8,
     "choices": [
       { "text": "Send your youngest", "result": "Eleven pages of graphs. Page nine is interesting.", "effects": [ { "kind": "readYoungest", "noise": 4 } ] },
       { "text": "Send your best", "result": "The graduate student whistles. That is all the graph you needed.", "effects": [ { "kind": "readBest", "noise": 3 } ] } ] },
-  { "id": "spare_stall", "picture": "stall", "title": "Room for One More", "text": "The stall man has miscounted. There is one spare at the end of your row, if you move fast.", "weight": 0.6, "once": true,
+  { "id": "spare_stall", "title": "Room for One More", "text": "The stall man has miscounted. There is one spare at the end of your row, if you move fast.", "weight": 0.6, "once": true,
     "choices": [
       { "text": "Take it", "cost": 1000, "result": "You sweep it out before he can count again.", "effects": [ { "kind": "stalls", "amount": 1 } ] },
       { "text": "You have enough to feed", "result": "Someone else sweeps it out." } ] },
-  { "id": "jocks_room", "picture": "company", "title": "Soup in the Jocks' Room", "text": "It is a slow day, there is soup, and the riders are talking about horses. Not all of them are discreet.", "weight": 0.8,
+  { "id": "jocks_room", "title": "Soup in the Jocks' Room", "text": "It is a slow day, there is soup, and the riders are talking about horses. Not all of them are discreet.", "weight": 0.8,
     "choices": [
       { "text": "Stay for a second bowl", "result": "You learn who is live this week and who is only eating.", "effects": [ { "kind": "scout", "noise": 4 } ] },
       { "text": "Talk about your own", "result": "A good rider says to call.", "effects": [ { "kind": "riders", "amount": 8 } ] } ] }

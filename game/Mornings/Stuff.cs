@@ -9,7 +9,7 @@ namespace HorseGame.Mornings;
 /// What people have in their hands on a morning, and what stands about where they work, put together from simple forms.
 /// Whatever is read lies with its face up and its top edge toward +Z.
 /// </summary>
-public static class Stuff
+public static partial class Stuff
 {
 	private static readonly Color Steel = new("b4b9b7"), Paper = new("f4eddc"), Ink = new("4b4338"), Red = new("b3262c"), Black = new("232428"), Wood = new("936c48"), Dark = new("5f4531"), Brass = new("c79a4b"), White = new("f1ecdf");
 

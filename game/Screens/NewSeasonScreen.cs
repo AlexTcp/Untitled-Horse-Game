@@ -88,7 +88,7 @@ public partial class NewSeasonScreen : Control
 		var common = Game.Content.Barns.Select(b => b.Deck.Distinct()).Aggregate((a, b) => a.Intersect(b)).ToHashSet();
 		var cards = Lay.Flow(14);
 		foreach (var pile in barn.Deck.Where(c => !common.Contains(c)).GroupBy(c => c))
-			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, Lay.Narrow(this) ? 0.72f : 0.88f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
+			cards.AddChild(Lay.Row(2, CardView.Of(Game.Content.Card(pile.Key), null, Lay.Narrow(this) ? 0.72f : 0.80f), Say.Bold(pile.Count() > 1 ? $"× {pile.Count()}" : "", 17, Skin.InkSoft)));
 		var text = Lay.Column(4, Say.Head("The training deck"), Say.Para($"{Words.Count(barn.Deck.Length, "card")}. Beside the gallops, breezes and care that every barn starts with, {barn.Name} brings these.", 16)).Sized(210);
 		return Lay.Row(18, text, cards.Wide());
 	}

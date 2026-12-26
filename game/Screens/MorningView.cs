@@ -9,8 +9,8 @@ using HorseGame.Ui;
 namespace HorseGame.Screens;
 
 /// <summary>
-/// A card has been played, and for a few seconds the page cuts to the horse doing it: the picture opens out of the card and
-/// covers the yard. A click, a key or the next card ends it, and nothing in the game waits for it.
+/// A card has been played, and for a few seconds the page cuts to the horse doing it: the print on the card grows, comes to
+/// life and covers the yard. A click, a key or the next card ends it, and nothing in the game waits for it.
 /// </summary>
 public sealed partial class MorningView : Control
 {
@@ -22,6 +22,7 @@ public sealed partial class MorningView : Control
 	private Place _place;
 	private readonly TextureRect _shade;
 	private Rect2 _from;
+	private Texture2D _print;
 	private double _time, _left;
 	private int _heard;
 	private bool _alone;
@@ -29,7 +30,7 @@ public sealed partial class MorningView : Control
 	public MorningView()
 	{
 		(MouseFilter, Visible) = (MouseFilterEnum.Ignore, false);
-		AddChild((_shade = BarnPage.Shade(false)).Place(0, 1, 1, 1, 0, -230, 0, 0));
+		AddChild((_shade = BarnPage.Shade(false)).Place(0, 1, 1, 1, 0, -258, 0, 0));
 	}
 
 	/// <summary>A scene is on, and is not on its way out yet.</summary>
@@ -39,11 +40,12 @@ public sealed partial class MorningView : Control
 	public float Hand { set => _shade.Modulate = new Color(1, 1, 1, Mathf.Lerp(0.45f, 1, value)); }
 
 	/// <summary>Shows what a card looks like when it is done.</summary>
-	/// <param name="from">Where the card lay, on the whole screen.</param>
+	/// <param name="from">Where the print on the card was, on the whole screen.</param>
 	public void Open(Stage stage, string card, List<int> horses, Rect2 from)
 	{
 		End();
 		_place = stage.Set(card, horses);
+		_print = Prints.Of(card);
 		(_from, _time, _heard, _left, _alone, On) = (new Rect2(from.Position - GlobalPosition, from.Size), 0, 0, Goes, false, true);
 		(MouseFilter, Visible, Modulate) = (MouseFilterEnum.Stop, true, Colors.White);
 		_Process(0);
@@ -135,6 +137,8 @@ public sealed partial class MorningView : Control
 			DrawStyleBox(Skin.Box(Skin.Paper, 7, Skin.Brass, 1, 0, (int)(22 * (1 - open)) + 4), rect.Grow(edge));
 		}
 		DrawTextureRectRegion(picture, rect, new Rect2((middle - wide / 2) * full.X, (1 - high) / 2 * full.Y, wide * full.X, high * full.Y));
+		if (open < 0.8f && _print != null)
+			DrawTextureRect(_print, rect, false, new Color(1, 1, 1, 1 - Mathf.SmoothStep(0.1f, 0.8f, open)));
 	}
 
 	public override void _GuiInput(InputEvent input)

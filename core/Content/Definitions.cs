@@ -286,9 +286,6 @@ public sealed class EventDef
 	public string Id { get; set; } = "";
 	public string Title { get; set; } = "";
 	public string Text { get; set; } = "";
-
-	/// <summary>Which of the engraved scenes goes with it.</summary>
-	public string Picture { get; set; } = "";
 	public string When { get; set; } = "";
 	public double Weight { get; set; } = 1;
 	public bool Once { get; set; }

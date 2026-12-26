@@ -24,7 +24,7 @@ public partial class BarnPage : Page
 	private static int _looking;
 
 	/// <summary>Width of the paper on the right, and how much of the hand shows over the lower edge.</summary>
-	private const int Paper = 386, HandHigh = 188;
+	private const int Paper = 386, HandHigh = 216;
 
 	/// <summary>How many lines the notebook had when it was last looked at, and in which week.</summary>
 	private static (int Week, int Lines) _read;
@@ -305,7 +305,7 @@ public partial class BarnPage : Page
 		_hand.Clear();
 		// Side by side while there is room, then one over the other.
 		var wide = Math.Max(400, Size.X - Paper - 24 - 196);
-		var gap = S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -110, 8);
+		var gap = S.Hand.Count < 2 ? 0 : (int)Math.Clamp((wide - S.Hand.Count * CardView.Face.X) / (S.Hand.Count - 1), -130, 8);
 		var cards = Lay.Row(gap);
 		cards.Alignment = BoxContainer.AlignmentMode.Center;
 		cards.MouseFilter = MouseFilterEnum.Ignore;
@@ -339,8 +339,8 @@ public partial class BarnPage : Page
 	private float _sunk;
 	private Control _sets;
 
-	/// <summary>What still shows of the cards then: their names.</summary>
-	private const int Peek = 64;
+	/// <summary>What still shows of the cards then: the upper half of their prints.</summary>
+	private const int Peek = 70;
 
 	/// <summary>Where the cards begin at the moment, from the top of the page.</summary>
 	public float HandTop => _hand.Position.Y;
@@ -417,7 +417,8 @@ public partial class BarnPage : Page
 	{
 		var (card, horses) = (_card, _chosen.ToArray());
 		var family = E.Def(card).Family;
-		var from = _dropped ? new Rect2(GetGlobalMousePosition() - CardView.Face / 2, CardView.Face) : _hand.FindChildren("*", nameof(Control), true, false).OfType<CardView>().FirstOrDefault(v => v.Card == card)?.GetGlobalRect() ?? new Rect2(Size / 2, CardView.Face);
+		var lies = _dropped ? null : _hand.FindChildren("*", nameof(Control), true, false).OfType<CardView>().FirstOrDefault(v => v.Card == card);
+		var from = lies == null ? new Rect2((_dropped ? GetGlobalMousePosition() : Size / 2) - CardView.Plate.Size / 2, CardView.Plate.Size) : lies.GetGlobalTransform() * CardView.Plate;
 		_dropped = false;
 		_before = Looking == null ? null : (_looking, E.Look(Looking));
 		if (Frame.Do(E.Play(card.Id, horses), "stamp"))

@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using HorseGame.App;
-using HorseGame.Barn;
 using HorseGame.Core.Content;
 using HorseGame.Core.Season;
 using HorseGame.Core.Training;
@@ -12,7 +12,10 @@ namespace HorseGame.Ui;
 /// <summary>The face of a training card. Drawn by hand so that a hand of them, a deck of them and a drag preview are all the same thing.</summary>
 public partial class CardView : Control
 {
-	public static readonly Vector2 Face = new(178, 246);
+	public static readonly Vector2 Face = new(178, 270);
+
+	/// <summary>Where its print is.</summary>
+	public static readonly Rect2 Plate = new(3, 3, 172, 112);
 
 	public Card Card { get; private set; }
 	public CardDef Def { get; private set; }
@@ -41,11 +44,11 @@ public partial class CardView : Control
 	private float _showing = Face.X;
 	private float _scale = 1;
 
-	public static CardView Of(Card card, float scale = 1) => Of(Effects.Resolve(Game.Content.Card(card.Def), card.Refined), card, scale);
+	public static CardView Of(Card card, float scale = 1) => Of(Core.Training.Effects.Resolve(Game.Content.Card(card.Def), card.Refined), card, scale);
 
 	public static CardView Of(CardDef def, Card card = null, float scale = 1)
 	{
-		var view = new CardView { Card = card, Def = def, _scale = scale, CustomMinimumSize = Face * scale, SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+		var view = new CardView { Card = card, Def = def, _scale = scale, TextureFilter = TextureFilterEnum.LinearWithMipmaps, CustomMinimumSize = Face * scale, SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkCenter };
 		view.TooltipText = def.About;
 		return view;
 	}
@@ -92,50 +95,67 @@ public partial class CardView : Control
 		// Stock: cream inside a coloured frame, brass round a refined one.
 		DrawStyleBox(Skin.Box(Skin.Paper, 9, null, 0, 0, Picked ? 16 : 8), all);
 		DrawTextureRect(Sheet.Grain, all.Grow(-3), true, new Color(1, 1, 1, 0.5f));
+		var names = Def.Name.Split(", ", 2);
+		var lines = CardText.Lines(Def, withCondition: false);
+		var (size, text, foot) = (14, Plate.End.Y + 23 + (names.Length > 1 ? 13 : 0) + (Conditions() > 0 ? 36 : 3), Face.Y - 9);
+		while (size > 12 && Effects(lines, size, text, false) > foot - 14)
+			size--;
+		// The few that say very much take a little off the top of their print.
+		Spare = foot - 14 - Effects(lines, size, text, false);
+		var less = _showing < Face.X ? 0 : Mathf.Max(0, -Spare);
+		Picture(less);
 		var rim = Skin.Box(new Color(0, 0, 0, 0), 9, Picked ? Skin.BrassLight : refined ? Skin.Brass : family.Darkened(0.25f), Picked ? 4 : 3);
 		DrawStyleBox(rim, all);
 
-		// Head: what kind of work it is, and what it costs in sets.
-		var head = Skin.Box(family, 6);
-		head.CornerRadiusBottomLeft = head.CornerRadiusBottomRight = 0;
-		DrawStyleBox(head, new Rect2(3, 3, Face.X - 6, 26));
-		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(_showing - 27, 7, 18, 18), false, Skin.Paper);
-		DrawString(Skin.Heading, new Vector2(_showing - 122, 21), Def.Family.ToString().ToUpperInvariant(), HorizontalAlignment.Right, 90, 13, new Color(Skin.Paper, 0.92f));
-		Cost(new Vector2(10, 16));
+		// Two tabs over the corners of the print: what it costs in sets, and what kind of work it is.
+		Tab(family, true, Def.Sets == 0 ? 43 : 13 + Def.Sets * 18);
+		Cost(new Vector2(9, 14));
+		var kind = Def.Family.ToString().ToUpperInvariant();
+		var wide = Skin.Heading.GetStringSize(kind, HorizontalAlignment.Left, -1, 12).X;
+		Tab(family, false, _showing < 140 ? 25 : wide + 33);
+		DrawTextureRect(Icons.Get(Words.FamilyIcon(Def.Family)), new Rect2(_showing - 22, 5, 16, 16), false, Skin.Paper);
+		if (_showing >= 140)
+			DrawString(Skin.Heading, new Vector2(_showing - 27 - wide, 18), kind, HorizontalAlignment.Left, -1, 12, new Color(Skin.Paper, 0.94f));
 
-		// Name, on one line or two.
-		var y = 34f;
-		_text.Clear();
-		_text.Width = _showing - 22;
-		_text.Alignment = HorizontalAlignment.Center;
-		_text.LineSpacing = -5;
-		_text.AddString(Def.Name, Skin.Title, Def.Name.Length > 30 || _showing < 140 ? 14 : 16);
-		_text.Draw(GetCanvasItem(), new Vector2(11, y), Skin.Ink);
-		y += _text.GetSize().Y + 3;
-
-		y = Condition(y);
-
+		// The name on one line. What has been refined about it stands below.
+		Line(names[0], Skin.Title, 16, Plate.End.Y - less + 17, Skin.Ink);
+		if (names.Length > 1)
+			Line(names[1], Skin.TitleItalic, 13, Plate.End.Y - less + 32, Skin.Brass.Darkened(0.28f));
+		if (Conditions() > 0)
+			Condition(text - less - 36);
 		// The other effects, one paragraph each. Set a little smaller when there are many.
-		var lines = CardText.Lines(Def, withCondition: false);
-		var size = lines.Sum(l => 1 + l.Length / 31) > 7 ? 13 : 14;
-		foreach (var line in lines)
-		{
-			_text.Clear();
-			_text.Width = _showing - (_showing < 140 ? 14 : 24);
-			_text.Alignment = HorizontalAlignment.Center;
-			_text.LineSpacing = -2;
-			_text.AddString(line, Skin.Data, size);
-			_text.Draw(GetCanvasItem(), new Vector2(_showing < 140 ? 7 : 12, y), Skin.Ink);
-			y += _text.GetSize().Y + 2.5f;
-		}
+		Effects(lines, size, text - less, true);
 
 		// Foot: whom it is for.
-		var foot = Face.Y - 9;
-		Picture(family, y, foot - 16);
 		DrawLine(new Vector2(16, foot - 15), new Vector2(Face.X - 16, foot - 15), new Color(Skin.PaperEdge, 0.9f), 1);
 		DrawString(Skin.DataBold, new Vector2(10, foot), Target(), HorizontalAlignment.Left, 110, 13, Skin.InkSoft);
 		if (Def.Rarity != Rarity.Starter && _showing == Face.X)
 			DrawString(Skin.DataBold, new Vector2(Face.X - 80, foot), Def.Rarity.ToString(), HorizontalAlignment.Right, 70, 13, Def.Rarity switch { Rarity.Rare => Skin.Burgundy, Rarity.Uncommon => Skin.Brass.Darkened(0.2f), _ => Skin.InkSoft });
+	}
+
+	/// <summary>A line in the middle of what shows, smaller when it would be too wide.</summary>
+	private void Line(string text, Font font, int size, float y, Color ink)
+	{
+		while (size > 10 && font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X > _showing - 12)
+			size--;
+		DrawString(font, new Vector2(4, y), text, HorizontalAlignment.Center, _showing - 8, size, ink);
+	}
+
+	/// <summary>Writes the effects, or only finds out how far down they would come.</summary>
+	private float Effects(List<string> lines, int size, float y, bool write)
+	{
+		foreach (var line in lines)
+		{
+			_text.Clear();
+			_text.Width = _showing - 16;
+			_text.Alignment = HorizontalAlignment.Center;
+			_text.LineSpacing = -2;
+			_text.AddString(line, Skin.Data, size);
+			if (write)
+				_text.Draw(GetCanvasItem(), new Vector2(8, y), Skin.Ink);
+			y += _text.GetSize().Y + (size > 13 ? 2.5f : 1);
+		}
+		return y;
 	}
 
 	/// <summary>One horseshoe for each set of the crew's time. On the left, where a hand of cards still shows it.</summary>
@@ -150,56 +170,40 @@ public partial class CardView : Control
 			DrawTextureRect(Icons.Get("gallop"), new Rect2(left.X - 1 + i * 18, left.Y - 8, 16, 16), false, Skin.BrassLight);
 	}
 
-	/// <summary>The engraving, printed in the ink of its family in whatever room the text leaves.</summary>
-	private void Picture(Color family, float top, float bottom)
+	/// <summary>Room left between the text and the foot. Less than nothing when there is so much of it that the print gives way.</summary>
+	public float Spare { get; private set; }
+
+	/// <summary>The print. When the next card lies over this one, its middle is what shows.</summary>
+	/// <param name="less">How much lower it is than usual.</param>
+	private void Picture(float less)
 	{
-		var room = bottom - top - 2;
-		if (room < 30)
+		if (Prints.Of(Def.Id) is not { } print)
 			return;
-		if (Press.Of(Def.Id) is not { } plate)
-		{
-			if (Press.Pictured(Def.Id))
-				return;
-			var side = Mathf.Min(room - 6, 58);
-			DrawTextureRect(Icons.Get(CardIcon()), new Rect2((_showing - side) / 2, bottom - side - (room - side) / 2, side, side), false, new Color(family, 0.30f));
-			return;
-		}
-		// Whole plate when it fits, otherwise its middle.
-		var width = _showing - 14;
-		var height = Mathf.Min(room, width * Press.Plate.Y / Press.Plate.X);
-		var part = new Vector2(Press.Plate.X, Press.Plate.X * height / width);
-		if (height < 62)
-		{
-			// Too low for a whole horse across the card: show it smaller instead of cutting it.
-			part = Press.Plate;
-			width = height * Press.Plate.X / Press.Plate.Y;
-		}
-		DrawTextureRectRegion(plate, new Rect2((_showing - width) / 2, bottom - height, width, height), new Rect2(0, (Press.Plate.Y - part.Y) / 2, part), family.Darkened(0.25f));
+		var (size, part, cut) = (print.GetSize(), Mathf.Min(1, (_showing - Plate.Position.X) / Plate.Size.X), less / Plate.Size.Y);
+		DrawTextureRectRegion(print, new Rect2(Plate.Position, new Vector2(Plate.Size.X * part, Plate.Size.Y - less)), new Rect2(size.X * (1 - part) / 2, size.Y * cut, size.X * part, size.Y * (1 - cut)));
 	}
 
-	private string CardIcon() => Def.Id switch
+	/// <summary>A tab in the colour of the family, in the upper left or right corner of what shows.</summary>
+	private void Tab(Color family, bool left, float wide)
 	{
-		"clockers_notebook" => "work", "point_for_race" => "target", "secretary" or "extra_set" => "quill", "pedigree_study" => "leaf", "film_study" => "eye", "early_start" => "sun", "claim_eye" => "glass", "bloodstock_agent" => "letter",
-		"owners_breakfast" => "coin", "repeat_dose" => "cards", "call_a_favour" => "cap", _ => Words.FamilyIcon(Def.Family),
-	};
+		var box = Skin.Box(family, 0);
+		(box.CornerRadiusTopLeft, box.CornerRadiusBottomRight, box.CornerRadiusTopRight, box.CornerRadiusBottomLeft) = left ? (6, 8, 0, 0) : (0, 0, _showing < Face.X ? 0 : 6, 8);
+		DrawStyleBox(box, new Rect2(left ? 2 : _showing - 2 - wide, 2, wide, 22));
+	}
 
-	/// <summary>The picture may not be cut yet when the card is first shown.</summary>
-	public override void _Process(double delta)
+	/// <summary>How many of the three it changes.</summary>
+	private int Conditions()
 	{
-		if (Press.Pictured(Def.Id) && Press.Of(Def.Id) == null)
-			return;
-		SetProcess(false);
-		QueueRedraw();
+		var (fitness, freshness, edge) = CardText.Condition(Def);
+		return new[] { fitness, freshness, edge }.Count(amount => Math.Abs(amount) > 0.4);
 	}
 
 	/// <summary>What it does to condition, as up to three numbers in the colours of the bars.</summary>
-	private float Condition(float y)
+	private void Condition(float y)
 	{
 		var (fitness, freshness, edge) = CardText.Condition(Def);
 		(string Name, double Amount, Color Color)[] parts = [("Fitness", fitness, Skin.Fitness), ("Freshness", freshness, Skin.Freshness.Darkened(0.12f)), ("Edge", edge, Skin.Edge)];
 		var shown = parts.Where(p => Math.Abs(p.Amount) > 0.4).ToArray();
-		if (shown.Length == 0)
-			return y + 2;
 		var small = _showing < shown.Length * 50 + 12;
 		var wide = small ? (_showing - 6) / shown.Length : 50;
 		var x = _showing / 2 - shown.Length * wide / 2;
@@ -209,7 +213,6 @@ public partial class CardView : Control
 			DrawString(Skin.Data, new Vector2(x, y + 31), name, HorizontalAlignment.Center, wide, small ? 10 : 12, Skin.InkSoft);
 			x += wide;
 		}
-		return y + 37;
 	}
 
 	private string Target() => Def.Target switch

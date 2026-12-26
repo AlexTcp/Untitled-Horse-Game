@@ -34,8 +34,9 @@ public static class EventLetter
 			var engine = Game.Engine;
 			var def = engine.EventNow;
 			var column = Lay.Column(12, Say.Head($"Week {Game.S.Week}"), Say.Title(def.Title, 30), Sheet.Rule(), Say.Para(def.Text, 19));
+			// Cards to choose from take the place of the picture.
 			if (Game.S.Offer.Count == 0)
-				column.AddChild(Engraving.Of(def.Picture, 196, Skin.Green));
+				column.AddChild(Prints.Letter(def.Id));
 			if (answered < 0)
 			{
 				column.AddChild(Lay.Push());
@@ -75,7 +76,7 @@ public static class EventLetter
 					column.AddChild(Lay.Row(0, Lay.Push(), Buttons.Primary("Back to work", () => sheet.Close())));
 			}
 			return Sheet.Of(column, 30, ruled: true);
-		}, new Vector2(680, 580), must: true);
+		}, new Vector2(680, 640), must: true);
 		return sheet;
 	}
 }

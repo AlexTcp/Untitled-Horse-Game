@@ -21,6 +21,9 @@ public sealed record Outfit
 	/// <summary>Height against the model: a man of 1.77 m, a woman of 1.67.</summary>
 	public float Height { get; init; } = 1;
 
+	/// <summary>The head against the model's. That of a child is large for the rest of it.</summary>
+	public float Head { get; init; } = 1;
+
 	/// <summary>0 young to 1 old: lines and grey hair.</summary>
 	public float Age { get; init; } = 0.3f;
 
@@ -93,6 +96,8 @@ public sealed partial class Person : Node3D
 		var person = new Person { Name = "Person", Outfit = outfit, _model = Model(outfit), _paint = Paint(outfit) };
 		person._body = person._model.Make(person._paint);
 		person._body.Scale = Vector3.One * outfit.Height;
+		if (outfit.Head != 1)
+			person._body.SetBonePoseScale(person._model.Bone("Head"), Vector3.One * outfit.Head);
 		person.AddChild(person._body);
 		(person._pose, person._last) = (new Pose(person._model.Clips), new Pose(person._model.Clips));
 		person.Show("stand", 0);

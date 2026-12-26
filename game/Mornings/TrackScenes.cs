@@ -51,6 +51,7 @@ public sealed partial class TrackPlace
 		"watch_works" => OnTheRail(party),
 		"secretary" => BothAProblem(party),
 		"call_a_favour" => HeHatesThat(party),
+		_ when card.StartsWith("letters/") => Letter(card[8..], party),
 		_ => Nameless(card, party),
 	};
 
@@ -97,7 +98,7 @@ public sealed partial class TrackPlace
 	private Scene FirstSet(Party party)
 	{
 		RaceField field = null;
-		var scene = new Scene { Seconds = 4.2, Mist = 0.16f, Hooves = 0.5f, Camera = t => { var at = At(Home + 26.5 + 9.4 * t, 8, 0); return new View(Against(At(Home + 48, 8, 0), 46, 1.5f, -3), at + Vector3.Up * 2.5f, 11.5f); } };
+		var scene = new Scene { Seconds = 4.2, Mist = 0.16f, Hooves = 0.5f, Camera = t => { var at = At(Home + 26.5 + 9.4 * t, 8, 0); return new View(Against(At(Home + 48, 8, 0), 46, 1.5f, -3), at + Vector3.Up * 2.5f, 11.5f); }, Easel = t => new View(At(Home + 42.5 + 10.6 * t, 3.6, 1.25), At(Home + 27.4 + 10.6 * t, 7.6, 1.32), 22) };
 		field = Gallop(scene, party, Surface.Dirt, new Mount(0, Home + 30, 8, 10.6), new Mount(1, Home + 24.5, 8.6, 10.6), new Mount(2, Home + 19, 7.7, 10.6));
 		return scene;
 	}
@@ -186,7 +187,7 @@ public sealed partial class TrackPlace
 	{
 		RaceField field = null;
 		var at = Wire - 130;
-		var scene = new Scene { Seconds = 3.6, Mist = 0.3f, Hooves = 1, Camera = t => From(At(at + 78, 4.6, 0.95), field, t, 9.5f - 0.6f * (float)t, 0.5, 1.45) };
+		var scene = new Scene { Seconds = 3.6, Mist = 0.3f, Hooves = 1, Camera = t => From(At(at + 78, 4.6, 0.95), field, t, 9.5f - 0.6f * (float)t, 0.5, 1.45), Easel = t => Along(field, t, 8.4, 5.6, 0.75, 25, 0.5, 1.40) };
 		field = Gallop(scene, party, Surface.Dirt, new Mount(0, at, 2.6, 17.4, Asked));
 		return scene;
 	}
@@ -225,8 +226,8 @@ public sealed partial class TrackPlace
 		RaceField field = null;
 		const double opens = 0.9;
 		var (gate, across) = (Back + 110, 4.0);
-		var scene = new Scene { Hooves = 0.8f, Cues = [(opens, "gate_bell", 0.8f)], Camera = t => { var at = field.At(t - opens, 0); return new View(At(gate + 9.4, across + 8.4, 1.2), At(Mathf.Lerp(gate + 0.4, at.Along + 0.4, Ease(opens, opens + 0.8, t)), across + 2.2, 1.5), 31); } };
-		field = Breaks(scene, party, gate, across, opens, 5, 2);
+		var scene = new Scene { Hooves = 0.8f, Cues = [(opens, "gate_bell", 0.8f)], Camera = t => { var at = field.At(t - opens, 0); return new View(At(gate + 9.4, across + 8.4, 1.2), At(Mathf.Lerp(gate + 0.4, at.Along + 0.4, Ease(opens, opens + 0.8, t)), across + 2.2, 1.5), 31); }, Still = opens + 0.52, Easel = t => new View(At(gate + 8.6, across + 7.4, 1.15), At(gate + 2.0, across + 3.4, 1.42), 27) };
+		field = Breaks(scene, party, gate, across, opens, 0, 5, 2);
 		Works(scene, party.Hand(Job.GateCrew, "crew"), Beside(gate + 0.9, across + 6.6, 120), "hips");
 		return scene;
 	}
@@ -276,7 +277,7 @@ public sealed partial class TrackPlace
 	{
 		RaceField field = null;
 		var at = Wire - 90;
-		var scene = new Scene { Hooves = 1, Camera = t => new View(At(at - 2.0, Width + 4.1, 1.72), At(at + 2.6, 4, 1.42), 34) };
+		var scene = new Scene { Hooves = 1, Still = 1.88, Camera = t => new View(At(at - 2.0, Width + 4.1, 1.72), At(at + 2.6, 4, 1.42), 34) };
 		field = Gallop(scene, party, Surface.Dirt, new Mount(0, at - 28, 7.0, 17.6, Asked));
 		var clocker = Put(Person.Create(party.Hand(Job.Trainer, "clocker") with { Hat = Hat.FlatCap, Jacket = true, Coat = "#5a5648" }));
 		clocker.Transform = Beside(at - 1.75, Width + 1.15, 78);
@@ -302,8 +303,8 @@ public sealed partial class TrackPlace
 		RaceField field = null;
 		const double opens = 1.7;
 		var (gate, across) = (Back + 110, 4.0);
-		var scene = new Scene { Seconds = 4.4, Hooves = 0.6f, Cues = [(opens, "gate_bell", 0.7f)], Camera = t => new View(At(gate + 7.2, across + 6.2, 1.5), At(gate + 0.4 + 2.2 * Ease(opens, opens + 1.6, t), across + 2.3, 1.62), 30) };
-		field = Breaks(scene, party, gate, across, opens, 5, 2);
+		var scene = new Scene { Seconds = 4.4, Hooves = 0.6f, Cues = [(opens, "gate_bell", 0.7f)], Camera = t => new View(At(gate + 7.2, across + 6.2, 1.5), At(gate + 0.4 + 2.2 * Ease(opens + 0.3, opens + 1.9, t), across + 2.3, 1.62), 30), Still = 2.02, Easel = t => new View(At(gate + 6.4, across + 1.7, 1.55), At(gate + 0.5, across + 2.45, 1.50), 27) };
+		field = Breaks(scene, party, gate, across, opens, 0.4, 5, 2);
 		// One of the crew stands on the ledge at its head.
 		Works(scene, party.Hand(Job.GateCrew, "crew"), Beside(gate + 0.72, across + 3 * RaceSim.StallWidth - 0.30, 180) * new Transform3D(Basis.Identity, new Vector3(0, 0.54f, 0)), "hold");
 		return scene;
@@ -313,8 +314,8 @@ public sealed partial class TrackPlace
 	private Scene LikeStatues(Party party)
 	{
 		var (gate, across) = (Back + 110, 4.0);
-		var scene = new Scene { Camera = t => new View(At(gate + 8.6 - 0.2 * t, across + 5.6, 1.45), At(gate + 0.4, across + 2.5, 1.55), 31) };
-		Breaks(scene, party, gate, across, 60, 5, 1, 3);
+		var scene = new Scene { Camera = t => new View(At(gate + 8.6 - 0.2 * t, across + 5.6, 1.45), At(gate + 0.4, across + 2.5, 1.55), 31), Easel = t => new View(At(gate + 6.4, across + 3.9, 1.35), At(gate + 1.0, across + 1.9, 1.42), 28) };
+		Breaks(scene, party, gate, across, 60, 0, 5, 1, 3);
 		Works(scene, party.Hand(Job.GateCrew, "gate man") with { Hat = Hat.Cap, Beard = 0.9f }, Beside(gate + 2.5, across + 1.5, 180 - 34), "point");
 		return scene;
 	}
@@ -333,7 +334,7 @@ public sealed partial class TrackPlace
 	{
 		var gate = Back + 110;
 		var scene = new Scene { Hooves = 0.1f, Camera = t => new View(At(gate + 6.4 + 0.3 * t, 13.4, 1.4), At(gate + 0.3 + 1.1 * t, 8.9, 1.45), 32) };
-		Breaks(scene, party, gate - 2.5, 1.6, 60, 5);
+		Breaks(scene, party, gate - 2.5, 1.6, 60, 0, 5);
 		Jogs(scene, party, 0, gate - 1.8, 9.9, 1.55, false, false);
 		Pony(scene, party, gate - 1.0, 8.4, 1.55, false);
 		return scene;
@@ -420,12 +421,23 @@ public sealed partial class TrackPlace
 	{
 		RaceField field = null;
 		var at = Wire - 40;
-		var scene = new Scene { Hooves = 0.4f, Camera = t => new View(At(at - 3.6 + 0.10 * t, Width - 2.6, 1.66), At(at + 0.10, Width + 1.2, 1.38), 19) };
+		var scene = new Scene { Hooves = 0.4f, Camera = t => new View(At(at - 3.6 + 0.10 * t, Width - 2.6, 1.66), At(at + 0.10, Width + 1.2, 1.38), 19), Still = -1, Easel = _ => new View(At(at - 2.3, Width + 3.6, 1.62), At(at + 0.35, Width - 0.4, 1.30), 32) };
 		field = Gallop(scene, party, Surface.Dirt, new Mount(1, at - 50, 6, 11));
 		var clocker = Put(Person.Create(party.Hand(Job.Trainer, "clocker") with { Hat = Hat.FlatCap, Jacket = true, Coat = "#5a5648" }));
 		clocker.Transform = Beside(at, Width + 1.15, 118);
+		// For the picture he writes: that is at a moment before the first horse comes by.
 		var glasses = new HeldCamera(clocker, false);
-		scene.Acts.Add(time => glasses.Show(time, (float)Ease(0.4, 1.2, time)));
+		var notes = Has(scene, clocker, Stuff.Clipboard(), "cup", Read(42));
+		scene.Acts.Insert(0, time =>
+		{
+			notes.Visible = time < 0;
+			if (time < 0)
+				clocker.Show("cup", 1);
+			else
+				glasses.Show(time, (float)Ease(0.4, 1.2, time));
+			glasses.Seen(time >= 0);
+			clocker.TurnHead(0, time < 0 ? 0.30f : 0);
+		});
 		return scene;
 	}
 
@@ -459,7 +471,7 @@ public sealed partial class TrackPlace
 	{
 		RaceField field = null;
 		var at = Wire - 100;
-		var scene = new Scene { Seconds = 4.4, Hooves = 0.5f, Camera = t => new View(At(at - 3.4 + 0.15 * t, Width + 4.6, 1.75), At(at + 2.2, 6, 1.35), 33) };
+		var scene = new Scene { Seconds = 4.4, Hooves = 0.5f, Still = 2.85, Camera = t => new View(At(at - 3.4 + 0.15 * t, Width + 4.6, 1.75), At(at + 2.2, 6, 1.35), 33) };
 		field = Gallop(scene, party, Surface.Dirt, new Mount(0, at - 26, 7.5, 10.8), new Mount(1, at - 33, 8.4, 10.8));
 		var place = 0;
 		foreach (var (job, who, clip, x) in new[] { (Job.Trainer, "assistant", "lean", -3.2), (Job.Owner, "owner", "lean", -2.1), (Job.Groom, "hotwalker", "folded", -0.75) })

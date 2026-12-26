@@ -143,7 +143,8 @@ public sealed partial class TrackPlace : Place
 	}
 
 	/// <summary>A gate on the course, some of its stalls taken. It opens at a moment of the scene.</summary>
-	private RaceField Breaks(Scene scene, Party party, double along, double across, double opens, int stalls, params int[] taken)
+	/// <param name="late">Seconds they stand before the open doors.</param>
+	private RaceField Breaks(Scene scene, Party party, double along, double across, double opens, double late, int stalls, params int[] taken)
 	{
 		var recording = new RaceRecording(On(Surface.Dirt), taken.Length);
 		double Pace(double t) => t < 0.8 ? 8 * t : 16.2 - 9.8 * Math.Exp(-(t - 0.8) / 2.1);
@@ -159,7 +160,7 @@ public sealed partial class TrackPlace : Place
 		frame.Frames.Add([.. Enumerable.Range(0, stalls).Select(i => new RunnerFrame { S = (float)along, D = (float)D(i) })]);
 		var gate = Put(Gate.Create(new RaceShow { Recording = frame, Runners = [.. Enumerable.Range(1, stalls).Select(i => new ShowRunner { Number = i })] }));
 		scene.Acts.Add(time => gate.ShowAt(time - opens));
-		return Runs(scene, recording, [.. taken.Select((_, k) => party.Out(k, k))], -opens);
+		return Runs(scene, recording, [.. taken.Select((_, k) => party.Out(k, k))], -opens - late);
 	}
 
 	/// <summary>The course as it is, but with the ground they run on: a turf course lies some way in from the dirt.</summary>
