@@ -203,7 +203,8 @@ None is drawn from a picture of somebody else. They are printed from the game's 
   `Behind` or loses the figures' layer, else it is drawn with their strong line. Judge the compositions with `proofs=1` first.
 - The three tracks from above are prints too (`game/Dev/CoursePlace.cs`, `only=courses/`), redrawn as a map: trees, stand and sails larger than they are,
   no mist. `CourseView` is the camera of the picture and of the line `CourseMap` draws on it, so the two always agree.
-- The printer's ornaments (vines behind a number, head and tail pieces) come from `tools/prints/ornaments.py`, in black, and are inked by the page.
+- The printer's ornaments (vines behind a number, head and tail pieces) come from `tools/prints/ornaments.py`, in black, and are inked by the page. The damask of the trophy room
+  comes from there too: a tile that repeats without a seam.
 - `demo=Cards percent=64 [refined=1] [showing=120]` hangs up all cards and logs the ones with the least room. Whoever adds a card or a letter adds its
   print; the smoke test looks for every one of them.
 
@@ -331,6 +332,25 @@ the map. When the vans are loaded the papers go away and we drive along to the n
 - The trip takes ten and a half seconds. A click, Escape or "Go on" ends it, with calm motion the camera stays where it is, and without training scenes there is none.
 - `demo=Between_Meets seed=5 week=8 phase=Break` shows the first break, `seed=9 week=16 barn=claiming plan=claiming phase=Break` the second, `stalls=5` one with too many horses, `nobody=1` one
   where nobody asks for work; `scenes/dev/road.tscn` the map alone.
+
+## The trophy room
+
+A season ends on a winter evening in a panelled room (`Barn/TrophyRoom.cs`). At the left the yearbook lies over it (`EndScreen`), everything else is what the season left behind.
+
+- **Every win hangs on the wall** as the photo from the winner's circle, in the order they came, a stakes win in gilt, the others in dark wood. One or two of them, the greatest, are
+  large and have the horse's name by hand on their card. The grid finds itself for any number up to thirty (`Arrange`). Nothing won: a hook, and a pale patch on the cloth.
+- **A cup for every stakes race** stands on the mantel, the greatest in the middle. Without one the clock stands there. A plank under the ceiling for every meet you led.
+- **The horse of the season** is the one that brought home the most: its portrait hangs over the fire, with its name lettered on the canvas.
+- When the barn had to close early (`Shut`) there are embers instead of a fire, no garland, no lamp, and things are half packed.
+- Whatever hangs or stands there comes a little nearer under the mouse and says what it is; a click shows the photo large, and one can leaf on from it. The lines of the
+  yearbook hold up their picture on the wall the same way.
+- **The light** is the fire: a warm one that flickers from the grate, a weak lamp of the room without shadows from the beams, small lamps over the pictures. The night at the window
+  is the only cold colour. Brass, gilt and cups need something to reflect, a sky of their own that is never seen (`den_shine`).
+- **Materials are shaders**, seen this close: `den_wood` (grain along the piece), `den_cloth` (damask from `tools/prints/ornaments.py`, a horseshoe in every mesh), `den_gilt` (carved
+  leaves under gold, red clay where it is worn), `den_floor`, `den_rug`, `den_night`, `den_photo`. Flames are cards with `den_fire`, the glow under the logs is `den_ember`.
+- The room is seen straight from the front and built for one size of the window; it is built anew when that changes. The window shows more of itself the wider the screen is.
+- `demo=End seed=5 week=24 phase=Over` (one title), `seed=7 barn=star plan=star` (seven cups), `seed=7 plan=bigbarn` (title and Cup), `seed=3 barn=claiming plan=claiming` (three titles),
+  `seed=2 plan=careless` (no stalls) show it; wait 420 frames until all photos are taken.
 
 ## Portraits of the people
 
@@ -556,6 +576,9 @@ Separate files so the game can place them. Origin at ground level, on the piece'
 | `tack_bench.glb`, `tack_rail.glb`, `tack_hook.glb`, `tack_sign.glb`, `tack_pin.glb` | The tack room: 4.4 m of the bench (top at y = 0) and of the board for the hooks, a hook, a sign for a family of cards (`Plate` is painted by the game), a pin |
 | `tack_bridle.glb`, `tack_halter.glb`, `tack_silks.glb` | What hangs from the hooks, hook at the origin, wall at z = 0. The silks are painted by the game (nodes `Body`, `Sleeves`, `Cap`) |
 | `tack_saddle.glb`, `tack_box.glb`, `tack_soap.glb`, `tack_rugs.glb`, `tack_jar.glb`, `tack_slate.glb` | What lies on the bench: a saddle on its stand, the grooming box, saddle soap, folded rugs, brushes in a jar, a slate to write on (node `Slate`) |
+| `den_wall.glb`, `den_breast.glb`, `den_hearth.glb`, `den_window.glb`, `den_curtain.glb` | The trophy room (`build_den.py`): 0.9 m of panelling with its crown, the chimney breast, the fireplace (z = 0 is the face of the breast, the firebox reaches 0.42 m back), a sash window, its left curtain |
+| `den_grate.glb`, `den_fender.glb`, `den_irons.glb`, `den_basket.glb`, `den_garland.glb`, `den_candle.glb`, `den_clock.glb` | What belongs to the fire. `den_grate` has the nodes `Dogs`, `Logs`, `Ash` |
+| `den_shelf.glb`, `den_chair.glb`, `den_lamp.glb`, `den_lamplet.glb`, `den_crate.glb` | Bookcase, wing chair, reading lamp (node `Screen` is its shade), the small lamp over a picture (node `Glow`), a crate for moving out |
 | `sales_kerb.glb`, `sales_wheel.glb`, `sales_rostrum.glb`, `sales_stand.glb` | The padded edge of the ring, the wheel of lamps, the desk of the auctioneer with its board, and the steps for the buyers |
 
 ### Placing the pieces

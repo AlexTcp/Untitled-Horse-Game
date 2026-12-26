@@ -472,6 +472,17 @@ public partial class SmokeTest : Node
 		AddChild(end);
 		await Frames(3);
 		Check(SaveFiles.HallOfFame().Count == 1, "No plaque for the finished season");
+		for (var leaf = 2; leaf >= 0; leaf--)
+		{
+			end.Turn(leaf);
+			await Frames(1);
+		}
+		Check(Game.S.Pictures.Count == Game.S.Me.Wins, $"{Game.S.Pictures.Count} photos for the wall, but {Game.S.Me.Wins} wins");
+		foreach (var index in Enumerable.Range(0, Game.S.Pictures.Count).Where(i => i == 0 || i == Game.S.Pictures.Count - 1))
+		{
+			end.Enlarge(index);
+			await Frames(1);
+		}
 		end.QueueFree();
 	}
 }

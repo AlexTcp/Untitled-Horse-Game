@@ -6,6 +6,7 @@ head   a horseshoe between two branches of laurel that end in scrolls, for the t
 tail   the same, small, for the end of one
 block  the ground for an initial: a vine in a double frame, with room in its middle for a number
 corner a scroll for the corner of a frame
+damask what is woven into the cloth on the wall of the trophy room: a tile that goes on at every edge
 Everything is made of curves in this file. No picture goes into it.
 """
 import argparse, os
@@ -41,9 +42,12 @@ class Plate:
         x, y, r = at[0] * FINE, at[1] * FINE, radius * FINE
         self.draw.ellipse((x - r, y - r, x + r, y + r), fill=ink)
 
-    def save(self, path):
+    def save(self, path, tiled=False):
         """Ink with soft edges, a little uneven like a print that was wiped by hand."""
-        a = np.asarray(self.image.resize(self.size, Image.LANCZOS)).astype(np.float32) / 255
+        image, (w, h), rim = self.image, self.size, 8 if tiled else 0
+        if tiled:
+            image = Image.fromarray(np.pad(np.asarray(image), rim * FINE, mode="wrap"))
+        a = np.asarray(image.resize((w + 2 * rim, h + 2 * rim), Image.LANCZOS).crop((rim, rim, w + rim, h + rim))).astype(np.float32) / 255
         rng = np.random.default_rng(7)
         rough = np.asarray(Image.fromarray((rng.random((self.size[1] // 2 + 1, self.size[0] // 2 + 1)) * 255).astype(np.uint8)).resize(self.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(.6))).astype(np.float32) / 255
         a = np.clip(a * (.93 + .16 * (rough - .3)), 0, 1)
@@ -236,6 +240,34 @@ def corner():
     return p
 
 
+def damask():
+    """A net of laurel, and in every mesh of it a shoe between two branches. Each row is moved by half a mesh."""
+    w, h, over = 384, 512, 64
+    p = Plate(w + 2 * over, h + 2 * over)
+    at = lambda x, y: (x + over, y + over)
+    # The left half: the net from one knot down to the next, and what fills the mesh.
+    branch(p, at(192, 4), (at(192, 104), at(0, 150)), at(0, 250), 10, 40, 16, first=.05)
+    branch(p, at(0, 260), (at(0, 360), at(192, 406)), at(192, 506), 10, 40, 16, first=.05)
+    branch(p, at(186, 366), (at(128, 372), at(88, 318)), at(96, 214), 7, 38, 15)
+    leaf(p, at(190, 184), -np.pi * .72, 50, 19, bend=.3)
+    mirrored(p)
+    leaf(p, at(192, 190), -np.pi * .5, 74, 26, bend=0)
+    horseshoe(p, at(192, 268), 50)
+    for y in (92, 398):
+        p.dot(at(192, y), 6)
+    # What reaches over an edge comes in again on the other side, and the next row lies half a mesh further.
+    a, (W, H, o) = np.asarray(p.image), (w * FINE, h * FINE, over * FINE)
+    tile = np.zeros((H, W), np.uint8)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            ys, xs = slice(max(0, o + dy * H), min(a.shape[0], o + dy * H + H)), slice(max(0, o + dx * W), min(a.shape[1], o + dx * W + W))
+            part = a[ys, xs]
+            y, x = ys.start - (o + dy * H), xs.start - (o + dx * W)
+            tile[y:y + part.shape[0], x:x + part.shape[1]] = np.maximum(tile[y:y + part.shape[0], x:x + part.shape[1]], part)
+    p.size, p.image = (w, h), Image.fromarray(np.maximum(tile, np.roll(tile, (H // 2, W // 2), (0, 1))))
+    return p
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--out", default="assets/prints/ornaments")
@@ -243,6 +275,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     for make in (head, tail, block, corner):
         make().save(f"{out}/{make.__name__}.webp")
+    damask().save(f"{out}/damask.webp", tiled=True)
     print()
 
 
