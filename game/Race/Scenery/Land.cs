@@ -74,7 +74,7 @@ public sealed class Land
 				var hills = Ease(-720, -1000, z) * (34 + 30 * Hills(x, 7, 420));
 				return basin + hills + Ease(0, 160, free) * (1 - back) * (4 + 5 * Hills(x, z, 190));
 			case Setting.Town:
-				return Ease(0, 60, free) * 0.7f * Hills(x, z, 90);
+				return Ease(0, 60, free) * Ease(0, 30, Streets.Off(_oval, x, z)) * 0.7f * Hills(x, z, 90);
 			default:
 				return Ease(0, 220, free) * (5 + 9 * Hills(x, z, 330)) + Ease(0, 40, free) * 0.5f * Hills(x, z, 60);
 		}

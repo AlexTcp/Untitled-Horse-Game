@@ -221,11 +221,15 @@ public partial class Leader : Control
 	{
 		float Wide(Font font, string text, int size) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 		var foot = Mathf.Round(Size.Y / 2 + 0.35f * Math.Max(_size, _large));
-		var (end, what) = (Size.X - Wide(_bold, _text, _large), _what);
+		// In a narrow column the figure is printed smaller before a word is cut.
+		var large = _large;
+		while (large > _large * 3 / 4 && Wide(_font, _what, _size) + Wide(_bold, _text, large) + 14 > Size.X)
+			large--;
+		var (end, what) = (Size.X - Wide(_bold, _text, large), _what);
 		while (what.Length > 4 && Wide(_font, what, _size) > end - 8)
 			what = what[..^2].TrimEnd() + "…";
 		DrawString(_font, new Vector2(0, foot), what, HorizontalAlignment.Left, -1, _size, _ink);
-		DrawString(_bold, new Vector2(end, foot), _text, HorizontalAlignment.Left, -1, _large, _figure);
+		DrawString(_bold, new Vector2(end, foot), _text, HorizontalAlignment.Left, -1, large, _figure);
 		var from = Wide(_font, what, _size) + 7;
 		for (var x = end - 8; x > from; x -= 5.5f)
 			DrawCircle(new Vector2(x, foot - 1.5f), 0.85f, new Color(Skin.InkSoft, 0.7f), antialiased: true);

@@ -1,45 +1,45 @@
 # Every page once, for `godot-shot --path . --steps tests/visual/pages.txt --sheet`.
-wait 40
+wait 440
 shot title
 eval get_node("/root/Main").Stage("demo=New")
-wait 20
+wait 90
 shot new_season
 eval get_node("/root/Main").Stage("demo=Barn seed=5 week=1")
-wait 50
+wait 90
 shot barn_first
 eval get_node("/root/Main").Stage("demo=Barn seed=5 week=6 planned=1")
-wait 60
+wait 90
 shot barn
 eval get_node("/root/Main/SeasonFrame").Open("Condition Book")
-wait 20
+wait 60
 shot book
 eval get_node("/root/Main/SeasonFrame").Open("Sales")
-wait 20
+wait 90
 shot sales
 eval get_node("/root/Main/SeasonFrame").Open("Standings")
-wait 10
+wait 90
 shot standings
 eval get_node("/root/Main/SeasonFrame").Open("Deck & Crew")
-wait 10
+wait 90
 shot deck
 eval get_node("/root/Main").Stage("demo=Horse seed=5 week=6")
-wait 40
+wait 260
 shot horse
 eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 until=runner")
-wait 40
+wait 90
 shot race_day
 eval get_node("/root/Main").Stage("demo=Evening seed=5 week=6 phase=Evening")
-wait 40
+wait 110
 shot evening
 eval get_node("/root/Main").Stage("demo=Between_Meets seed=5 week=8 phase=Break")
-wait 30
+wait 60
 shot between_meets
 eval get_node("/root/Main").Stage("demo=End seed=5 week=24 phase=Over")
-wait 40
+wait 420
 shot end
 eval get_node("/root/Main").Stage("demo=Race_Day seed=5 week=6 until=runner")
 wait 20
-click text=To the gate
+click text=Riders up
 wait 200
 shot race_gate
 wait 420
@@ -47,8 +47,8 @@ shot race_start
 wait 1500
 shot race_middle
 eval get_node("/root/Main/SeasonFrame").find_children("RaceView", "", true, false)[0].SkipToEnd()
-wait 30
+wait 200
 shot race_result
 click text=Continue
-wait 40
+wait 60
 shot chart

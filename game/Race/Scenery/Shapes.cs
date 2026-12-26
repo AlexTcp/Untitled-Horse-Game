@@ -36,7 +36,8 @@ public sealed class Shapes
 		return Box(new Transform3D(side * thick, along, side.Cross(along.Normalized()) * thick, (from + to) / 2), color);
 	}
 
-	private Shapes Box(Transform3D place, Color color)
+	/// <summary>A box that is turned: <paramref name="place"/> holds its size, too.</summary>
+	public Shapes Box(Transform3D place, Color color)
 	{
 		for (var axis = 0; axis < 3; axis++)
 			foreach (var end in new[] { -0.5f, 0.5f })

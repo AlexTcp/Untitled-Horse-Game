@@ -442,6 +442,10 @@ barns, tote board and finish post take from it.
   the section, `meridian_tower` for the middle). All share the seating of `build_stand.py`, so the crowd fits any of them.
 - The stand turns its back to the sun. The soft light from the camera, made for the horses, falls on stand and crowd, too.
 - Every race opens with three seconds along the stand (`Director.Opening`), then goes to the gate.
+- What stands behind a gate is seen at eye level by everybody who watches a race from there, so no wall is bare. The streets of Cinder Creek (`Streets.cs`, meshes made by the
+  code): brick houses with windows on all four sides, steps and painted doors toward the track, yards with the washing out, allotments at the end of a row and an old painted
+  advertisement on its last wall. The ground under them is level (`Streets.Off`), trees keep out of them. Signs say what is sold, never a name.
+- To see every start of a track in one run: `race_demo.tscn` with `eval get_tree().current_scene.Over("cinder", "Dirt", 6.0)`, then `Seek(4.0)`.
 
 ## Rain
 

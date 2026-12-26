@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using HorseGame.App;
 using HorseGame.Core.Bots;
 using HorseGame.Core.Content;
 using HorseGame.Core.Horses;
@@ -86,6 +87,17 @@ public partial class RaceDemo : Node
 		AddChild(_view = RaceView.Create(_show));
 		_view.Theme = Theming.Make();
 		_view.Circle(WinnersCircle.Flash);
+	}
+
+	/// <summary>For captures: the same horses over another course.</summary>
+	public void Over(string track, string surface, double furlongs)
+	{
+		(_options["track"], _options["surface"], _options["furlongs"]) = (track, surface, furlongs.ToString(CultureInfo.InvariantCulture));
+		Move(_show, Game.Content, ulong.Parse(Option("seed", "7")));
+		_view.Free();
+		AddChild(_view = RaceView.Create(_show));
+		_view.Theme = Theming.Make();
+		_view.Paused = true;
 	}
 
 	/// <summary>The winner of this race as if it were the player's. With other numbers another picture is taken.</summary>

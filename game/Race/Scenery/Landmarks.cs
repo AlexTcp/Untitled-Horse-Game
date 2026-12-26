@@ -56,18 +56,7 @@ public static class Landmarks
 		// The mills on the other side, with their stacks.
 		foreach (var (x, far, wide, floors, stacks) in new[] { (-250f, 60f, 74f, 4, 2), (-120f, 95f, 58f, 3, 1), (40f, 70f, 90f, 5, 2), (190f, 88f, 64f, 4, 1), (320f, 64f, 70f, 3, 1), (-380f, 90f, 60f, 4, 1), (450f, 100f, 66f, 4, 1) })
 			Mill(track, new Vector3(x, 0, z - far), wide, floors, stacks, rng);
-		// Rows of small houses at both ends of the town.
-		var houses = new List<Transform3D>();
-		foreach (var side in new[] { -1, 1 })
-			for (var street = 0; street < 3; street++)
-				for (var i = 0; i < 15; i++)
-				{
-					var at = new Vector3(side * (track.Oval.Half + track.Oval.Radius + track.Oval.Edge + 74 + street * 26), 0, 120 - i * 10.4f - i / 5 * 9);
-					if (planting.Free(at.X, at.Z, 6))
-						houses.Add(new Transform3D(new Basis(Vector3.Up, -side * Mathf.Pi / 2).Scaled(Vector3.One * (float)rng.Range(0.94, 1.08)), at));
-				}
-		foreach (var (house, i) in Houses())
-			track.Strew(house, houses.FindAll(p => (int)Math.Abs(p.Origin.X + p.Origin.Z * 3) % 3 == i), square: 150);
+		Streets.Build(track, planting);
 		return train;
 	}
 
@@ -132,22 +121,6 @@ public static class Landmarks
 			mill.Drum(foot, foot + new Vector3(0, height, 0), 2.1f, 1.25f, brick.Darkened(0.08f), 14).Drum(foot + new Vector3(0, height - 3.4f, 0), foot + new Vector3(0, height - 2.2f, 0), 1.6f, 1.6f, band, 14).Drum(foot + new Vector3(0, height - 0.9f, 0), foot + new Vector3(0, height + 0.3f, 0), 1.62f, 1.62f, band, 14);
 		}
 		track.AddChild(mill.Stand(at));
-	}
-
-	private static IEnumerable<(ArrayMesh, int)> Houses()
-	{
-		var walls = new[] { new Color("a8644c"), new Color("c9b48f"), new Color("8d6a5b") };
-		for (var kind = 0; kind < walls.Length; kind++)
-		{
-			var house = new Shapes().Box(new Vector3(0, 3, 0), new Vector3(8.6f, 6, 9), walls[kind]);
-			foreach (var side in new[] { -1, 1 })
-				house.Face(Slate, new Vector3(-side * 4.7f, 5.8f, side * 5), new Vector3(-side * 4.7f, 9, 0), new Vector3(side * 4.7f, 9, 0), new Vector3(side * 4.7f, 5.8f, side * 5))
-					.Face(walls[kind], new Vector3(side * 4.3f, 6, side * 4.5f), new Vector3(side * 4.3f, 8.7f, 0), new Vector3(side * 4.3f, 6, -side * 4.5f));
-			foreach (var (x, y) in new[] { (-2.5f, 1.1f), (2.5f, 1.1f), (-2.5f, 3.9f), (0f, 3.9f), (2.5f, 3.9f) })
-				house.Box(new Vector3(x, y + 0.7f, 4.5f), new Vector3(1.3f, 1.6f, 0.12f), Cream).Box(new Vector3(x, y + 0.7f, 4.55f), new Vector3(1, 1.3f, 0.12f), new Color("4b565c"));
-			house.Box(new Vector3(0, 1.1f, 4.5f), new Vector3(1.2f, 2.2f, 0.16f), new Color("3e5a45")).Box(new Vector3(3, 8.8f, -1), new Vector3(0.9f, 2, 0.9f), walls[kind].Darkened(0.2f));
-			yield return (house.Build(), kind);
-		}
 	}
 
 	// ---- Alder Point ----
